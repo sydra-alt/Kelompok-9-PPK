@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
+import { AppIcon } from '@/components/AppIcon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
@@ -88,7 +89,7 @@ export default function RegisterScreen() {
 
         <View style={styles.card}>
           <View style={styles.rolePill}>
-            <Text style={styles.rolePillIcon}>🎓</Text>
+            <AppIcon name="person" size={18} color={AppColors.primary} />
             <Text style={styles.rolePillText}>Peran Akun: Praktikan (Terkunci)</Text>
           </View>
 

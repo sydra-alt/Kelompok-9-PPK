@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/AppButton';
+import { AppIcon } from '@/components/AppIcon';
 import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
 
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
@@ -341,7 +342,7 @@ function SessionFormContent({
               onPress={() => setActivePicker('date')}
               style={styles.pickerButton}>
               <Text style={styles.pickerButtonText}>{formatDateLabel(date)}</Text>
-              <Text style={styles.pickerIcon}>▦</Text>
+              <AppIcon name="calendar" size={18} color={AppColors.primary} />
             </Pressable>
           </View>
 
@@ -350,14 +351,14 @@ function SessionFormContent({
               <Text style={styles.label}>Waktu Mulai</Text>
               <Pressable disabled={submitting} onPress={() => setActivePicker('start')} style={styles.pickerButton}>
                 <Text style={styles.pickerButtonText}>{startTime || 'Pilih jam'}</Text>
-                <Text style={styles.pickerIcon}>◷</Text>
+                <AppIcon name="time" size={18} color={AppColors.primary} />
               </Pressable>
             </View>
             <View style={[styles.field, styles.flex]}>
               <Text style={styles.label}>Waktu Selesai</Text>
               <Pressable disabled={submitting || !startTime} onPress={() => setActivePicker('end')} style={styles.pickerButton}>
                 <Text style={styles.pickerButtonText}>{endTime || 'Pilih jam'}</Text>
-                <Text style={styles.pickerIcon}>◷</Text>
+                <AppIcon name="time" size={18} color={AppColors.primary} />
               </Pressable>
             </View>
           </View>

@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
+import { AppIcon } from '@/components/AppIcon';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
@@ -35,7 +36,7 @@ export function ConfirmActionModal({
         <ModalMotion variant="popup" style={styles.card}>
         <View accessibilityViewIsModal>
           <View style={[styles.iconWrap, !isOpening && styles.closeIconWrap]}>
-            <Text style={[styles.icon, !isOpening && styles.closeIcon]}>{isOpening ? '↗' : '✓'}</Text>
+            <AppIcon name={isOpening ? 'arrowRight' : 'check'} size={24} color={isOpening ? AppColors.primary : AppColors.danger} />
           </View>
           <Text style={styles.title}>{isOpening ? 'Buka sesi praktikum?' : 'Tutup sesi praktikum?'}</Text>
           <Text style={styles.message}>
@@ -85,8 +86,6 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.three,
   },
   closeIconWrap: { backgroundColor: AppColors.dangerSoft },
-  icon: { color: AppColors.primary, fontSize: 24, fontWeight: '800' },
-  closeIcon: { color: AppColors.danger },
   title: { color: AppColors.text, fontSize: 20, fontWeight: '800' },
   message: { color: AppColors.textMuted, fontSize: 14, lineHeight: 21, marginTop: Spacing.two },
   actions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.four },

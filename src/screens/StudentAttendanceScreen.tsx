@@ -5,6 +5,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 import { WebView } from 'react-native-webview';
 
 import { AppButton } from '@/components/AppButton';
+import { AppIcon } from '@/components/AppIcon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { EmptyState } from '@/components/EmptyState';
@@ -286,7 +287,7 @@ export default function StudentAttendanceScreen() {
       accessibilityLabel="Scan QR presensi"
       onPress={() => router.push('/student/scan' as any)}
       style={({ pressed }) => [styles.qrFab, pressed && styles.qrFabPressed]}>
-      <Text style={styles.qrFabIcon}>▦</Text>
+      <AppIcon name="qr" size={22} color={AppColors.textOnPrimary} />
       <Text style={styles.qrFabText}>Scan QR</Text>
     </Pressable>
     <AnimatedModal
@@ -296,7 +297,7 @@ export default function StudentAttendanceScreen() {
       <View style={styles.modalBackdrop}>
         <ModalMotion variant="popup" style={styles.successModal}>
         <View accessibilityViewIsModal>
-          <View style={styles.successIcon}><Text style={styles.successIconText}>✓</Text></View>
+          <View style={styles.successIcon}><AppIcon name="success" size={30} color={AppColors.success} /></View>
           <Text style={styles.successTitle}>Presensi Berhasil</Text>
           <Text style={styles.successMessage}>{successModalMessage}</Text>
           <AppButton

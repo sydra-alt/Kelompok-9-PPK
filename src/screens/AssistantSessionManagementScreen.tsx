@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
+import { AppIcon } from '@/components/AppIcon';
 import { ConfirmActionModal } from '@/components/ConfirmActionModal';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { EmptyState } from '@/components/EmptyState';
@@ -340,7 +341,7 @@ export default function AssistantSessionManagementScreen() {
         accessibilityLabel="Tampilkan QR presensi sesi ini"
         onPress={() => navigateTo.assistantQr(session.id)}
         style={({ pressed }) => [styles.qrFab, pressed && styles.qrFabPressed]}>
-        <Text style={styles.qrFabIcon}>▦</Text>
+        <AppIcon name="qr" size={22} color={AppColors.textOnPrimary} />
         <Text style={styles.qrFabText}>QR Presensi</Text>
       </Pressable>
 

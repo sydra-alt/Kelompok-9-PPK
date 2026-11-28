@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
+import { AppIcon } from '@/components/AppIcon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
@@ -264,7 +265,7 @@ export default function StudentSessionDetailScreen() {
 
           {myRecord ? (
             <View style={[styles.statusBox, styles.statusBoxSuccess]}>
-              <Text style={styles.statusIcon}>✅</Text>
+              <AppIcon name="success" size={18} color={AppColors.success} />
               <View style={styles.statusTextBlock}>
                 <Text style={[styles.statusTitle, { color: AppColors.success }]}>
                   {myRecord.attendanceStatus === 'excused_absence'
@@ -288,7 +289,7 @@ export default function StudentSessionDetailScreen() {
                 styles.statusBox,
                 session.status === 'closed' ? styles.statusBoxNeutral : styles.statusBoxWarning,
               ]}>
-              <Text style={styles.statusIcon}>{session.status === 'closed' ? '🔒' : '⏳'}</Text>
+              <AppIcon name={session.status === 'closed' ? 'lock' : 'pending'} size={18} color={session.status === 'closed' ? AppColors.neutral : AppColors.warning} />
               <View style={styles.statusTextBlock}>
                 <Text style={styles.statusTitle}>Presensi tidak tersedia</Text>
                 <Text testID="attendance-block-reason" style={styles.statusMessage}>
@@ -298,7 +299,7 @@ export default function StudentSessionDetailScreen() {
             </View>
           ) : (
             <View style={[styles.statusBox, styles.statusBoxPrimary]}>
-              <Text style={styles.statusIcon}>🟢</Text>
+              <AppIcon name="success" size={18} color={AppColors.success} />
               <View style={styles.statusTextBlock}>
                 <Text style={[styles.statusTitle, { color: AppColors.primaryDark }]}>
                   Sesi sedang dibuka
@@ -356,9 +357,7 @@ export default function StudentSessionDetailScreen() {
                       ? styles.statusBoxSuccess
                       : styles.statusBoxDanger,
                   ]}>
-                  <Text style={styles.statusIcon}>
-                    {myPermission.status === 'approved' ? '✅' : '❌'}
-                  </Text>
+                  <AppIcon name={myPermission.status === 'approved' ? 'success' : 'error'} size={18} color={myPermission.status === 'approved' ? AppColors.success : AppColors.danger} />
                   <View style={styles.statusTextBlock}>
                     <Text style={styles.statusTitle}>
                       Keputusan Asisten:{' '}
@@ -420,7 +419,7 @@ export default function StudentSessionDetailScreen() {
 function InfoRow({ icon, label, value }: { icon: string; label: string; value: string }) {
   return (
     <View style={styles.infoRow}>
-      <Text style={styles.infoIcon}>{icon}</Text>
+      <AppIcon name={icon} size={16} color={AppColors.primary} />
       <Text style={styles.infoLabel}>{label}</Text>
       <Text style={styles.infoValue}>{value}</Text>
     </View>

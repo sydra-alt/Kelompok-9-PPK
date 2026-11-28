@@ -21,6 +21,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppColors, Radius } from '@/constants/app-theme';
+import { AppIcon } from '@/components/AppIcon';
 import { Spacing } from '@/constants/theme';
 import type { FeedbackType } from '@/components/FeedbackBanner';
 
@@ -48,9 +49,9 @@ interface FeedbackToastContextValue {
 const FeedbackToastContext = createContext<FeedbackToastContextValue | null>(null);
 
 const META: Record<FeedbackType, { icon: string; color: string; background: string }> = {
-  success: { icon: '✅', color: AppColors.success, background: AppColors.successSoft },
-  error: { icon: '⛔', color: AppColors.danger, background: AppColors.dangerSoft },
-  info: { icon: 'ℹ️', color: AppColors.warning, background: AppColors.warningSoft },
+  success: { icon: 'success', color: AppColors.success, background: AppColors.successSoft },
+  error: { icon: 'error', color: AppColors.danger, background: AppColors.dangerSoft },
+  info: { icon: 'info', color: AppColors.warning, background: AppColors.warningSoft },
 };
 
 const FEEDBACK_DURATION_MS = 5000;
@@ -193,7 +194,7 @@ function FeedbackToastHost({ feedback, dismiss, finishDismiss }: FeedbackToastHo
           testID={feedback.testID}
           accessibilityRole="alert"
           style={[styles.banner, { backgroundColor: meta.background, borderColor: meta.color }]}>
-          <Text style={styles.icon}>{meta.icon}</Text>
+          <AppIcon name={meta.icon} size={20} color={meta.color} />
           <View style={styles.content}>
             <Text style={[styles.title, { color: meta.color }]}>{feedback.title}</Text>
             <Text style={styles.message}>{feedback.message}</Text>
@@ -203,7 +204,7 @@ function FeedbackToastHost({ feedback, dismiss, finishDismiss }: FeedbackToastHo
             hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel="Tutup pesan">
-            <Text style={[styles.close, { color: meta.color }]}>×</Text>
+            <AppIcon name="close" size={18} color={meta.color} />
           </Pressable>
           <View pointerEvents="none" style={styles.progressTrack}>
             <Animated.View style={[styles.progressFill, { backgroundColor: meta.color }, progressStyle]} />
@@ -241,11 +242,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.18,
     shadowRadius: 12,
   },
-  icon: { fontSize: 18 },
   content: { flex: 1, gap: 2 },
   title: { fontSize: 14, fontWeight: '700' },
   message: { fontSize: 13, lineHeight: 19, color: AppColors.text },
-  close: { fontSize: 18, lineHeight: 20, fontWeight: '700' },
   progressTrack: {
     position: 'absolute',
     left: 0,

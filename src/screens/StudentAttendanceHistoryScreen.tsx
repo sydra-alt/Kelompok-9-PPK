@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { AppIcon } from '@/components/AppIcon';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
@@ -42,31 +43,31 @@ const HISTORY_META: Record<
     label: 'Hadir',
     color: AppColors.success,
     background: AppColors.successSoft,
-    icon: '✓',
+    icon: 'success',
   },
   late: {
     label: 'Terlambat',
     color: AppColors.warning,
     background: AppColors.warningSoft,
-    icon: '⏱',
+    icon: 'time',
   },
   excused: {
     label: 'Izin Disetujui',
     color: AppColors.primaryDark,
     background: AppColors.primarySoft,
-    icon: '📝',
+    icon: 'permission',
   },
   absent: {
     label: 'Tidak Hadir',
     color: AppColors.danger,
     background: AppColors.dangerSoft,
-    icon: '✕',
+    icon: 'close',
   },
   pending: {
     label: 'Belum Presensi',
     color: AppColors.warning,
     background: AppColors.warningSoft,
-    icon: '…',
+    icon: 'pending',
   },
 };
 
@@ -237,7 +238,7 @@ function HistoryItem({ entry, onPress }: { entry: HistoryEntry; onPress: () => v
       onPress={onPress}
       style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
       <View style={[styles.itemIcon, { backgroundColor: meta.background }]}>
-        <Text style={[styles.itemIconText, { color: meta.color }]}>{meta.icon}</Text>
+        <AppIcon name={meta.icon} size={18} color={meta.color} />
       </View>
       <View style={styles.itemBody}>
         <Text style={styles.itemTitle}>{entry.session.practicalName}</Text>

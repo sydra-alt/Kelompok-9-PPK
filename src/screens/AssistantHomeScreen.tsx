@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
+import { AppIcon } from '@/components/AppIcon';
 import { ClassFormModal } from '@/components/ClassFormModal';
 import { ConfirmActionModal } from '@/components/ConfirmActionModal';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
@@ -517,7 +518,7 @@ export default function AssistantHomeScreen() {
                                       )
                                     }
                                     style={styles.deleteIconButton}>
-                                    <Text style={styles.deleteIconText}>🗑️</Text>
+                                    <AppIcon name="delete" size={18} color={AppColors.danger} />
                                   </Pressable>
                                 </View>
                               </View>

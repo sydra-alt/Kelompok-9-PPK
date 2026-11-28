@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
+import { AppIcon } from '@/components/AppIcon';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
@@ -33,7 +34,7 @@ export function ConfirmDeleteModal({
         <ModalMotion variant="popup" style={styles.card}>
         <View accessibilityViewIsModal>
           <View style={styles.iconWrap}>
-            <Text style={styles.icon}>🗑️</Text>
+            <AppIcon name="delete" size={24} color={AppColors.danger} />
           </View>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.message}>{message}</Text>

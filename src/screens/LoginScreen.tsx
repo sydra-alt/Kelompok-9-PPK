@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/AppButton';
+import { AppIcon } from '@/components/AppIcon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
 import { LoadingState } from '@/components/LoadingState';
@@ -76,7 +77,7 @@ export default function LoginScreen() {
         <StatusBar style="dark" />
         <ScrollView contentContainerStyle={styles.centeredScroll}>
           <View style={styles.card}>
-            <Text style={styles.configIcon}>⚙️</Text>
+            <AppIcon name="settings" size={32} color={AppColors.primary} />
             <Text style={styles.cardTitle}>Konfigurasi Firebase Belum Lengkap</Text>
             <Text style={styles.cardSubtitle}>
               Salin berkas <Text style={styles.mono}>.env.example</Text> menjadi{' '}
@@ -102,7 +103,7 @@ export default function LoginScreen() {
         <StatusBar style="dark" />
         <View style={styles.centeredScroll}>
           <View style={styles.card}>
-            <Text style={styles.configIcon}>⚠️</Text>
+            <AppIcon name="warning" size={32} color={AppColors.warning} />
             <Text style={styles.cardTitle}>Gagal Memuat Profil</Text>
             <Text style={styles.cardSubtitle}>
               {errorMessage ?? 'Profil akun tidak dapat dimuat. Periksa koneksi lalu coba lagi.'}
@@ -374,7 +375,7 @@ export default function LoginScreen() {
               </View>
 
               <View style={styles.roleInfoCard}>
-                <Text style={styles.roleInfoTitle}>🔒 Informasi Peran & Otorisasi</Text>
+                <View style={styles.roleInfoHeading}><AppIcon name="lock" size={16} color={AppColors.primary} /><Text style={styles.roleInfoTitle}>Informasi Peran & Otorisasi</Text></View>
                 <Text style={styles.roleInfoText}>
                   Registrasi mandiri hanya membuat akun dengan peran{' '}
                   <Text style={styles.roleInfoBold}>Praktikan</Text>. Peran{' '}
@@ -575,6 +576,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: AppColors.primaryDark,
   },
+  roleInfoHeading: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   roleInfoText: {
     fontSize: 12,
     lineHeight: 18,

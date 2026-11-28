@@ -1,0 +1,72 @@
+import { SymbolView } from 'expo-symbols';
+import type { SFSymbol } from 'sf-symbols-typescript';
+import { StyleSheet, View, type ColorValue, type ViewStyle } from 'react-native';
+
+/** Shared Google Material Symbols vocabulary with SF Symbols equivalents on iOS. */
+const ICONS = {
+  home: ['house.fill', 'home'],
+  schedule: ['calendar', 'calendar_month'],
+  calendar: ['calendar', 'calendar_month'],
+  time: ['clock.fill', 'schedule'],
+  location: ['mappin.and.ellipse', 'location_on'],
+  school: ['building.2.fill', 'school'],
+  class: ['tag.fill', 'label'],
+  person: ['person.fill', 'person'],
+  assistant: ['person.crop.rectangle.stack.fill', 'support_agent'],
+  search: ['magnifyingglass', 'search'],
+  map: ['map.fill', 'map'],
+  receipt: ['receipt.fill', 'receipt_long'],
+  history: ['clock.arrow.circlepath', 'history'],
+  checklist: ['checklist', 'assignment'],
+  qr: ['qrcode', 'qr_code_2'],
+  close: ['xmark', 'close'],
+  delete: ['trash', 'delete'],
+  warning: ['exclamationmark.triangle.fill', 'warning'],
+  error: ['xmark.octagon.fill', 'error'],
+  success: ['checkmark.circle.fill', 'check_circle'],
+  info: ['info.circle.fill', 'info'],
+  lock: ['lock.fill', 'lock'],
+  pending: ['hourglass', 'hourglass_top'],
+  permission: ['note.text', 'edit_note'],
+  connection: ['wifi', 'wifi'],
+  robot: ['sparkles', 'smart_toy'],
+  settings: ['gearshape.fill', 'settings'],
+  folder: ['folder.fill', 'folder'],
+  inbox: ['tray.fill', 'inbox'],
+  add: ['plus', 'add'],
+  arrowRight: ['chevron.right', 'chevron_right'],
+  check: ['checkmark', 'check'],
+} as const satisfies Record<string, readonly [SFSymbol, string]>;
+
+const LEGACY_NAMES: Record<string, keyof typeof ICONS> = {
+  '🗓️': 'schedule', '📅': 'calendar', '⏰': 'time', '◷': 'time', '📍': 'location',
+  '🏫': 'school', '🏷️': 'class', '🎓': 'person', '🧑‍🏫': 'assistant', '🔎': 'search',
+  '🔍': 'search', '🗺️': 'map', '📋': 'checklist', '🧾': 'receipt', '📝': 'permission',
+  '🔒': 'lock', '⌛': 'pending', '⚠️': 'warning', '✅': 'success', '❌': 'error',
+  '⛔': 'error', 'ℹ️': 'info', '📡': 'connection', '🤖': 'robot', '⚙️': 'settings',
+  '🗂️': 'folder', '📭': 'inbox', '🗑️': 'delete', '✓': 'check', '✕': 'close', '▦': 'qr',
+  '⏱': 'time', '…': 'pending', '🟢': 'success',
+};
+
+interface AppIconProps {
+  name: keyof typeof ICONS | string;
+  size?: number;
+  color: ColorValue;
+  style?: ViewStyle;
+}
+
+export function AppIcon({ name, size = 20, color, style }: AppIconProps) {
+  const key = (name in ICONS ? name : LEGACY_NAMES[name]) as keyof typeof ICONS | undefined;
+  if (!key) return <View style={[styles.iconBox, { width: size, height: size }, style]} />;
+  const [ios, material] = ICONS[key];
+  return (
+    <SymbolView
+      name={{ ios, android: material as never, web: material as never }}
+      size={size}
+      tintColor={color}
+      style={style}
+    />
+  );
+}
+
+const styles = StyleSheet.create({ iconBox: { alignItems: 'center', justifyContent: 'center' } });

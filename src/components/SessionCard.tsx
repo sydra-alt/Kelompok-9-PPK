@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { PERMISSION_STATUS_META } from '@/components/PermissionStatusBadge';
+import { AppIcon } from '@/components/AppIcon';
 import { StatusBadge } from '@/components/StatusBadge';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
@@ -67,11 +68,11 @@ export function SessionCard({
         </View>
 
         <View style={styles.metaRow}>
-          <MetaChip icon="🏷️" text={session.className} />
-          <MetaChip icon="📅" text={formatDate(session.date)} />
-          <MetaChip icon="⏰" text={formatTimeRange(session.startTime, session.endTime)} />
+          <MetaChip icon="class" text={session.className} />
+          <MetaChip icon="calendar" text={formatDate(session.date)} />
+          <MetaChip icon="time" text={formatTimeRange(session.startTime, session.endTime)} />
           {session.labName || session.room ? (
-            <MetaChip icon="📍" text={session.labName ?? session.room ?? ''} />
+            <MetaChip icon="location" text={session.labName ?? session.room ?? ''} />
           ) : null}
         </View>
 
@@ -96,7 +97,7 @@ export function SessionCard({
 function MetaChip({ icon, text }: { icon: string; text: string }) {
   return (
     <View style={styles.metaChip}>
-      <Text style={styles.metaIcon}>{icon}</Text>
+      <AppIcon name={icon} size={14} color={AppColors.textMuted} />
       <Text style={styles.metaText}>{text}</Text>
     </View>
   );

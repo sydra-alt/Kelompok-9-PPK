@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/AppButton';
+import { AppIcon } from '@/components/AppIcon';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
@@ -149,7 +150,7 @@ export function PermissionRequestSheet({
           </View>
 
           <View style={styles.aiHintBox}>
-            <Text style={styles.aiHintIcon}>🤖</Text>
+            <AppIcon name="robot" size={18} color={AppColors.primary} />
             <Text style={styles.aiHintText}>
               Model EDOM menganalisis sentimen alasan di perangkat (positif, netral, atau negatif). Hasil
               ini bersifat eksperimental, bukan kategori atau keputusan izin; asisten tetap meninjau
