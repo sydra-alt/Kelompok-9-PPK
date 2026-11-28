@@ -11,13 +11,10 @@ import {
 
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
-import { ClassFormModal } from '@/components/ClassFormModal';
-import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
 import { LoadingState } from '@/components/LoadingState';
-import { MemberFormModal } from '@/components/MemberFormModal';
 import { PermissionDecisionModal } from '@/components/PermissionDecisionModal';
 import { AiSentimentChip, PermissionStatusBadge } from '@/components/PermissionStatusBadge';
 import { SessionCard } from '@/components/SessionCard';
@@ -28,20 +25,18 @@ import { useAssistantData } from '@/context/AssistantDataContext';
 import { useAuth } from '@/context/AuthContext';
 import { getUserById } from '@/data/users';
 import { navigateTo } from '@/navigation/AppNavigator';
-import { findStudentByIdentifier } from '@/services/assistant-data-service';
 import { getErrorMessage } from '@/services/errors';
 import { buildNotificationFeedback } from '@/services/notification-dispatch-service';
 import { hasPushPermission, registerPushToken } from '@/services/notification-service';
 import type {
   PermissionRequest,
   PermissionStatus,
-  PracticeClass,
   PracticeSession,
   SessionStatus,
 } from '@/types';
 import { formatDate, getInitials } from '@/utils/format';
 
-type Tab = 'sessions' | 'permissions' | 'classes';
+type Tab = 'sessions' | 'permissions';
 type SessionFilter = 'all' | SessionStatus;
 type PermissionFilter = 'all' | PermissionStatus;
 
@@ -81,17 +76,11 @@ export default function AssistantHomeScreen() {
     sessions,
     attendance,
     permissionRequests,
-    members,
     loading,
     error,
     fromCache,
     isOffline,
     retry,
-    createClass,
-    updateClass,
-    deleteClass,
-    addMember,
-    removeMember,
     createSession,
     updateSession,
     decidePermission,
@@ -139,26 +128,12 @@ export default function AssistantHomeScreen() {
   };
 
   // Modals state
-  const [classModalVisible, setClassModalVisible] = useState(false);
-  const [editingClass, setEditingClass] = useState<PracticeClass | null>(null);
-
-
   const [sessionModalVisible, setSessionModalVisible] = useState(false);
   const [editingSession, setEditingSession] = useState<PracticeSession | null>(null);
-
-  const [memberModalVisible, setMemberModalVisible] = useState(false);
-  const [targetMemberClass, setTargetMemberClass] = useState<PracticeClass | null>(null);
 
   const [decisionModalVisible, setDecisionModalVisible] = useState(false);
   const [selectedPermission, setSelectedPermission] = useState<PermissionRequest | null>(null);
 
-  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
-  const [deleteConfig, setDeleteConfig] = useState<{
-    title: string;
-    message: string;
-    action: () => Promise<void>;
-  } | null>(null);
-  const [deleting, setDeleting] = useState(false);
 
   // Filtered Sessions
   const filteredSessions = useMemo(() => {
@@ -178,33 +153,6 @@ export default function AssistantHomeScreen() {
   const todayKey = new Date().toISOString().slice(0, 10);
   const todaySessionsCount = sessions.filter((s) => s.date === todayKey).length;
 
-  const handleDeleteItem = (title: string, message: string, action: () => Promise<void>) => {
-    setDeleteConfig({ title, message, action });
-    setDeleteModalVisible(true);
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!deleteConfig) return;
-    setDeleting(true);
-    try {
-      await deleteConfig.action();
-      setFeedback({
-        type: 'success',
-        title: 'Berhasil dihapus',
-        message: 'Data berhasil dihapus dari server.',
-      });
-    } catch (err: unknown) {
-      setFeedback({
-        type: 'error',
-        title: 'Gagal menghapus',
-        message: getErrorMessage(err, 'Gagal menghapus data.'),
-      });
-    } finally {
-      setDeleting(false);
-      setDeleteModalVisible(false);
-      setDeleteConfig(null);
-    }
-  };
 
   if (loading && sessions.length === 0 && classes.length === 0) {
     return (
@@ -341,19 +289,7 @@ export default function AssistantHomeScreen() {
                     <Text style={styles.tabBadgeText}>{pendingPermissionsCount}</Text>
                   </View>
                 ) : null}
-              </Pressable>
-
-              <Pressable
-                onPress={() => setActiveTab('classes')}
-                style={[styles.tabItem, activeTab === 'classes' && styles.tabItemActive]}>
-                <Text
-                  numberOfLines={1}
-                  style={[styles.tabLabel, activeTab === 'classes' && styles.tabLabelActive]}>
-                  Kelas ({classes.length})
-                </Text>
-              </Pressable>
-
-            </View>
+              </Pressable></View>
 
             {/* TAB CONTENT: SESI PRAKTIKUM */}
             {activeTab === 'sessions' ? (
@@ -523,156 +459,12 @@ export default function AssistantHomeScreen() {
                   </View>
                 )}
               </View>
-            ) : null}
-
-            {/* TAB CONTENT: KELAS & PESERTA */}
-            {activeTab === 'classes' ? (
-              <View style={styles.section}>
-                <View style={styles.sectionHeaderRow}>
-                  <View>
-                    <Text style={styles.sectionTitle}>Kelas & Anggota Praktikum</Text>
-                    <Text style={styles.sectionSubtitle}>
-                      Kelola daftar kelas dan praktikan terdaftar.
-                    </Text>
-                  </View>
-                  <Pressable
-                    onPress={() => {
-                      setEditingClass(null);
-                      setClassModalVisible(true);
-                    }}
-                    style={styles.addButton}
-                    accessibilityRole="button">
-                    <Text style={styles.addButtonText}>+ Kelas Baru</Text>
-                  </Pressable>
-                </View>
-
-                {classes.length === 0 ? (
-                  <EmptyState
-                    icon="🏫"
-                    title="Belum Ada Kelas"
-                    message="Belum ada kelas praktikum yang diampu. Buat kelas baru untuk memulai."
-                    actionLabel="+ Tambah Kelas"
-                    onAction={() => {
-                      setEditingClass(null);
-                      setClassModalVisible(true);
-                    }}
-                  />
-                ) : (
-                  <View style={styles.classList}>
-                    {classes.map((cls) => {
-                      const classMembers = members.filter((m) => m.classId === cls.id);
-                      return (
-                        <View key={cls.id} style={styles.classCard}>
-                          <View style={styles.classHeader}>
-                            <View style={styles.classTitleBlock}>
-                              <Text style={styles.classNameText}>{cls.name}</Text>
-                              <Text style={styles.classPracticalText}>{cls.practicalName}</Text>
-                            </View>
-                            <View style={styles.classActions}>
-                              <Pressable
-                                onPress={() => {
-                                  setEditingClass(cls);
-                                  setClassModalVisible(true);
-                                }}
-                                style={styles.editClassButton}>
-                                <Text style={styles.editClassText}>Edit</Text>
-                              </Pressable>
-                              <Pressable
-                                onPress={() =>
-                                  handleDeleteItem(
-                                    'Hapus Kelas?',
-                                    `Apakah Anda yakin ingin menghapus kelas "${cls.name}"? Semua data sesi dan peserta terkait kelas ini mungkin terpengaruh.`,
-                                    () => deleteClass(cls.id),
-                                  )
-                                }
-                                style={styles.deleteClassButton}>
-                                <Text style={styles.deleteClassText}>Hapus</Text>
-                              </Pressable>
-                            </View>
-                          </View>
-
-                          <View style={styles.memberSection}>
-                            <View style={styles.memberHeader}>
-                              <Text style={styles.memberCount}>
-                                Peserta Terdaftar ({classMembers.length})
-                              </Text>
-                              <Pressable
-                                onPress={() => {
-                                  setTargetMemberClass(cls);
-                                  setMemberModalVisible(true);
-                                }}
-                                style={styles.addMemberButton}>
-                                <Text style={styles.addMemberText}>+ Tambah Peserta</Text>
-                              </Pressable>
-                            </View>
-
-                            {classMembers.length === 0 ? (
-                              <Text style={styles.emptyMemberText}>
-                                Belum ada praktikan di kelas ini.
-                              </Text>
-                            ) : (
-                              <View style={styles.memberList}>
-                                {classMembers.map((m) => (
-                                  <View key={m.id} style={styles.memberRow}>
-                                    <View style={styles.memberInfo}>
-                                      <Text style={styles.memberName}>{m.studentName}</Text>
-                                      <Text style={styles.memberNim}>
-                                        NIM: {m.studentIdentifier}
-                                      </Text>
-                                    </View>
-                                    <Pressable
-                                      onPress={() =>
-                                        handleDeleteItem(
-                                          'Hapus Peserta?',
-                                          `Keluarkan "${m.studentName}" dari kelas ${cls.name}?`,
-                                          () => removeMember(m.id),
-                                        )
-                                      }
-                                      style={styles.removeMemberButton}>
-                                      <Text style={styles.removeMemberText}>✕</Text>
-                                    </Pressable>
-                                  </View>
-                                ))}
-                              </View>
-                            )}
-                          </View>
-                        </View>
-                      );
-                    })}
-                  </View>
-                )}
-              </View>
-            ) : null}
-          </View>
+            ) : null}</View>
         }
         renderItem={() => null}
       />
 
-      {/* MODALS */}
-      <ClassFormModal
-        visible={classModalVisible}
-        initialData={editingClass}
-        onClose={() => {
-          setClassModalVisible(false);
-          setEditingClass(null);
-        }}
-        onSubmit={async (data) => {
-          try {
-            if (editingClass) {
-              await updateClass(editingClass.id, data);
-              setFeedback({ type: 'success', title: 'Kelas diperbarui', message: `Kelas "${data.name}" berhasil diperbarui.` });
-            } else {
-              await createClass(data);
-              setFeedback({ type: 'success', title: 'Kelas dibuat', message: `Kelas "${data.name}" berhasil ditambahkan.` });
-            }
-          } catch (error) {
-            reportActionError('Kelas gagal disimpan', error, 'Periksa koneksi dan izin Firebase lalu coba lagi.');
-            throw error;
-          }
-        }}
-      />
-
-      <SessionFormModal
+      {/* MODALS */}`n<SessionFormModal
         visible={sessionModalVisible}
         classes={classes}
         labs={labs}
@@ -707,28 +499,7 @@ export default function AssistantHomeScreen() {
             throw error;
           }
         }}
-      />
-
-      <MemberFormModal
-        visible={memberModalVisible}
-        targetClass={targetMemberClass}
-        onLookup={findStudentByIdentifier}
-        onClose={() => {
-          setMemberModalVisible(false);
-          setTargetMemberClass(null);
-        }}
-        onSubmit={async (data) => {
-          try {
-            await addMember(data);
-            setFeedback({ type: 'success', title: 'Peserta ditambahkan', message: `${data.studentName} (${data.studentIdentifier}) berhasil ditambahkan ke kelas.` });
-          } catch (error) {
-            reportActionError('Peserta gagal ditambahkan', error, 'Periksa NIM, koneksi, dan izin Firebase.');
-            throw error;
-          }
-        }}
-      />
-
-      <PermissionDecisionModal
+      />`n<PermissionDecisionModal
         visible={decisionModalVisible}
         request={selectedPermission}
         onClose={() => {
@@ -744,21 +515,7 @@ export default function AssistantHomeScreen() {
             throw error;
           }
         }}
-      />
-
-      <ConfirmDeleteModal
-        visible={deleteModalVisible}
-        title={deleteConfig?.title ?? 'Konfirmasi Hapus'}
-        message={deleteConfig?.message ?? 'Tindakan ini tidak dapat dibatalkan.'}
-        loading={deleting}
-        onCancel={() => {
-          setDeleteModalVisible(false);
-          setDeleteConfig(null);
-        }}
-        onConfirm={() => void handleConfirmDelete()}
-      />
-
-    </View>
+      />`n</View>
   );
 }
 
@@ -1265,3 +1022,5 @@ const styles = StyleSheet.create({
     color: AppColors.textMuted,
   },
 });
+
+

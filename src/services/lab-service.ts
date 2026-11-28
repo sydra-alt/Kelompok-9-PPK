@@ -32,12 +32,9 @@ export type OnError = (error: unknown) => void;
 
 export interface LabInput {
   name: string;
-  practicalName: string;
   latitude: number;
   longitude: number;
   radiusMeters: number;
-  gracePeriodMinutes: number;
-  lateFineAmount: number;
   building?: string;
   description?: string;
 }
@@ -60,7 +57,6 @@ export function validateLabInput(input: LabInput): string | null {
   if (name.length > MAX_LAB_NAME_LENGTH) {
     return `Nama laboratorium maksimal ${MAX_LAB_NAME_LENGTH} karakter.`;
   }
-  if (!input.practicalName.trim()) return 'Mata kuliah wajib dipilih atau diisi.';
   if (!Number.isFinite(input.latitude) || input.latitude < -90 || input.latitude > 90) {
     return 'Latitude harus berupa angka valid antara -90 sampai 90.';
   }
@@ -73,12 +69,6 @@ export function validateLabInput(input: LabInput): string | null {
     input.radiusMeters > MAX_RADIUS_METERS
   ) {
     return `Radius presensi harus antara 1 sampai ${MAX_RADIUS_METERS} meter.`;
-  }
-  if (!Number.isInteger(input.gracePeriodMinutes) || input.gracePeriodMinutes < 0 || input.gracePeriodMinutes > 1440) {
-    return 'Batas toleransi harus berupa bilangan bulat antara 0 sampai 1440 menit.';
-  }
-  if (!Number.isInteger(input.lateFineAmount) || input.lateFineAmount < 0 || input.lateFineAmount > 100000000) {
-    return 'Nominal denda harus berupa bilangan bulat rupiah dan tidak boleh negatif.';
   }
   return null;
 }
@@ -107,12 +97,9 @@ export async function createLab(input: LabInput): Promise<string> {
   const ref = await withTimeout<DocumentReference>(
     addDoc(collection(getDb(), COLLECTIONS.labs), {
       name: input.name.trim(),
-      practicalName: input.practicalName.trim(),
       latitude: input.latitude,
       longitude: input.longitude,
       radiusMeters: Math.round(input.radiusMeters),
-      gracePeriodMinutes: input.gracePeriodMinutes,
-      lateFineAmount: input.lateFineAmount,
       building: input.building?.trim() || null,
       description: input.description?.trim() || null,
       createdAt: serverTimestamp(),
@@ -131,12 +118,9 @@ export async function updateLab(labId: string, input: LabInput): Promise<void> {
   await withTimeout(
     updateDoc(doc(getDb(), COLLECTIONS.labs, labId), {
       name: input.name.trim(),
-      practicalName: input.practicalName.trim(),
       latitude: input.latitude,
       longitude: input.longitude,
       radiusMeters: Math.round(input.radiusMeters),
-      gracePeriodMinutes: input.gracePeriodMinutes,
-      lateFineAmount: input.lateFineAmount,
       building: input.building?.trim() || null,
       description: input.description?.trim() || null,
       updatedAt: serverTimestamp(),

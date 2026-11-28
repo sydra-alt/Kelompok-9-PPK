@@ -55,6 +55,11 @@ export interface PracticeClass {
   name: string;
   /** Nama mata kuliah, mis. "Pemrograman Mobile". */
   practicalName: string;
+  /** Lab fisik yang digunakan kelas; radius validasi dibaca dari dokumen lab. */
+  labId?: string;
+  labName?: string;
+  /** Masa toleransi presensi khusus kelas, dalam menit. */
+  gracePeriodMinutes?: number;
   /** uid asisten pengampu. */
   assistantIds: string[];
 }
@@ -75,15 +80,9 @@ export interface ClassMembership {
 export interface Lab {
   id: string;
   name: string;
-  /** Mata kuliah yang menjadi cakupan laboratorium. */
-  practicalName?: string;
   latitude: number;
   longitude: number;
   radiusMeters: number;
-  /** Toleransi presensi tepat waktu; default 15 menit. */
-  gracePeriodMinutes?: number;
-  /** Nominal denda tetap untuk satu keterlambatan, dalam rupiah. */
-  lateFineAmount?: number;
   building?: string;
   description?: string;
 }

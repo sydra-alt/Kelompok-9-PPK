@@ -125,10 +125,8 @@ function SessionFormContent({
     initialData?.classId ?? classes[0]?.id ?? '',
   );
   const selectedClass = classes.find((item) => item.id === selectedClassId);
-  const availableLabs = labs.filter(
-    (lab) => !lab.practicalName || lab.practicalName === selectedClass?.practicalName,
-  );
-  const [preferredLabId, setPreferredLabId] = useState(initialData?.labId ?? labs[0]?.id ?? '');
+  const availableLabs = labs.filter((lab) => !selectedClass?.labId || lab.id === selectedClass.labId);
+  const [preferredLabId, setPreferredLabId] = useState(initialData?.labId ?? selectedClass?.labId ?? labs[0]?.id ?? '');
   const selectedLabId = availableLabs.some((lab) => lab.id === preferredLabId)
     ? preferredLabId
     : availableLabs[0]?.id ?? '';
@@ -229,7 +227,7 @@ function SessionFormContent({
         practicalName: selectedClass?.practicalName ?? initialData?.practicalName ?? 'Praktikum',
         labId: selectedLab.id,
         labName: selectedLab.name,
-        gracePeriodMinutes: selectedLab.gracePeriodMinutes ?? initialData?.gracePeriodMinutes ?? 15,
+        gracePeriodMinutes: selectedClass?.gracePeriodMinutes ?? initialData?.gracePeriodMinutes ?? 15,
         date: trimmedDate,
         startTime: trimmedStart,
         endTime: trimmedEnd,
@@ -297,6 +295,7 @@ function SessionFormContent({
                         testID={`session-class-option-${c.id}`}
                         onPress={() => {
                           setSelectedClassId(c.id);
+                          if (c.labId) setPreferredLabId(c.labId);
                           clearFieldErrors();
                         }}
                         accessibilityRole="button"

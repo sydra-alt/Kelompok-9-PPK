@@ -62,7 +62,7 @@ service cloud.firestore {
 
     // Aslab berwenang lintas kelas. Asisten hanya berwenang pada kelasnya.
     function canManageClass(classId) {
-      return isLabAssistant() || isAssistantForClass(classId);
+      return isAssistantForClass(classId);
     }
 
     function isStudentInClass(classId) {
@@ -184,51 +184,47 @@ service cloud.firestore {
     match /classes/{classId} {
       allow read: if isAuthenticated();
 
-      allow create: if (
-          (
-            isAssistant()
-            && request.resource.data.assistantIds is list
-            && request.resource.data.assistantIds.size() == 1
-            && request.resource.data.assistantIds[0] == request.auth.uid
-          )
-          || isLabAssistant()
-        )
+      // Kelas, lab yang dipakai, dan kebijakan presensi hanya dikelola Aslab.
+      allow create: if isLabAssistant()
         && request.resource.data.keys().hasAll([
-          'name', 'practicalName', 'assistantIds', 'createdAt', 'updatedAt'
+          'name', 'practicalName', 'labId', 'labName', 'gracePeriodMinutes',
+          'assistantIds', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.keys().hasOnly([
-          'name', 'practicalName', 'assistantIds', 'createdAt', 'updatedAt'
+          'name', 'practicalName', 'labId', 'labName', 'gracePeriodMinutes',
+          'assistantIds', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.practicalName is string
         && request.resource.data.practicalName.size() > 0
+        && exists(labPath(request.resource.data.labId))
+        && request.resource.data.labName == get(labPath(request.resource.data.labId)).data.name
+        && request.resource.data.gracePeriodMinutes is int
+        && request.resource.data.gracePeriodMinutes >= 0
+        && request.resource.data.gracePeriodMinutes <= 1440
         && request.resource.data.assistantIds is list
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
 
-      allow update: if (
-          (
-            isLabAssistant()
-            && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['name', 'practicalName', 'assistantIds', 'updatedAt'])
-          )
-          || (
-            isAssistantForClass(classId)
-            && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['name', 'practicalName', 'updatedAt'])
-            && request.resource.data.assistantIds == resource.data.assistantIds
-          )
-        )
+      allow update: if isLabAssistant()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'practicalName', 'labId', 'labName',
+            'gracePeriodMinutes', 'assistantIds', 'updatedAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.practicalName is string
         && request.resource.data.practicalName.size() > 0
+        && exists(labPath(request.resource.data.labId))
+        && request.resource.data.labName == get(labPath(request.resource.data.labId)).data.name
+        && request.resource.data.gracePeriodMinutes is int
+        && request.resource.data.gracePeriodMinutes >= 0
+        && request.resource.data.gracePeriodMinutes <= 1440
         && request.resource.data.assistantIds is list
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.updatedAt == request.time;
 
-      allow delete: if isLabAssistant() || isAssistantForClass(classId);
+      allow delete: if isLabAssistant();
     }
 
     // -----------------------------------------------------------------------
@@ -260,9 +256,9 @@ service cloud.firestore {
           && isStudentInClass(resource.data.classId)
         );
 
-      allow create: if isAuthenticated()
+      allow create: if isLabAssistant()
         && request.resource.data.classId is string
-        && canManageClass(request.resource.data.classId)
+        && exists(classPath(request.resource.data.classId))
         && request.resource.data.studentId is string
         && memberId == request.resource.data.classId + '_' + request.resource.data.studentId
         && request.resource.data.keys().hasAll([
@@ -271,7 +267,7 @@ service cloud.firestore {
         ])
         && request.resource.data.keys().hasOnly([
           'classId', 'className', 'studentId',
-          'studentName', 'studentIdentifier', 'labId', 'createdAt'
+          'studentName', 'studentIdentifier', 'createdAt'
         ])
         && request.resource.data.className
           == get(classPath(request.resource.data.classId)).data.name
@@ -281,24 +277,10 @@ service cloud.firestore {
           == userProfile(request.resource.data.studentId).name
         && request.resource.data.studentIdentifier
           == userProfile(request.resource.data.studentId).identifier
-        && request.resource.data.createdAt == request.time
-        && (!('labId' in request.resource.data)
-          || exists(labPath(request.resource.data.labId)));
+        && request.resource.data.createdAt == request.time;
 
-      // Hanya Aslab dapat memindahkan praktikan antarlab. Kelas dan identitas tetap.
-      allow update: if isLabAssistant()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['labId'])
-        && request.resource.data.classId == resource.data.classId
-        && request.resource.data.studentId == resource.data.studentId
-        && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.labId is string
-        && exists(labPath(request.resource.data.labId));
-
-      allow delete: if isLabAssistant()
-        || (
-          resource.data.classId is string
-          && isAssistantForClass(resource.data.classId)
-        );
+      allow update: if false;
+      allow delete: if isLabAssistant();
     }
 
     // -----------------------------------------------------------------------
@@ -308,32 +290,23 @@ service cloud.firestore {
     match /labs/{labId} {
       allow read: if isAuthenticated();
 
-      // Konfigurasi dan kebijakan laboratorium hanya kewenangan Aslab.
+      // Dokumen lab berisi lokasi fisik; kelas dan toleransi berada di `classes`.
       allow create: if isLabAssistant()
         && request.resource.data.keys().hasAll([
-          'name', 'practicalName', 'latitude', 'longitude', 'radiusMeters',
-          'gracePeriodMinutes', 'lateFineAmount'
+          'name', 'latitude', 'longitude', 'radiusMeters'
         ])
         && request.resource.data.keys().hasOnly([
-          'name', 'practicalName', 'latitude', 'longitude', 'radiusMeters',
-          'gracePeriodMinutes', 'lateFineAmount',
+          'name', 'latitude', 'longitude', 'radiusMeters',
           'building', 'description', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
-        && request.resource.data.practicalName is string
-        && request.resource.data.practicalName.size() > 0
         && validCoordinates(
           request.resource.data.latitude,
           request.resource.data.longitude
         )
         && request.resource.data.radiusMeters is number
         && request.resource.data.radiusMeters > 0
-        && request.resource.data.gracePeriodMinutes is int
-        && request.resource.data.gracePeriodMinutes >= 0
-        && request.resource.data.gracePeriodMinutes <= 1440
-        && request.resource.data.lateFineAmount is int
-        && request.resource.data.lateFineAmount >= 0
         && (
           !('createdAt' in request.resource.data)
           || request.resource.data.createdAt is timestamp
@@ -345,46 +318,22 @@ service cloud.firestore {
 
       allow update: if isLabAssistant()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'name', 'practicalName', 'latitude', 'longitude', 'radiusMeters',
-          'gracePeriodMinutes', 'lateFineAmount', 'building', 'description', 'updatedAt'
+          'name', 'latitude', 'longitude', 'radiusMeters',
+          'building', 'description', 'updatedAt'
         ])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
-        && request.resource.data.practicalName is string
-        && request.resource.data.practicalName.size() > 0
         && validCoordinates(request.resource.data.latitude, request.resource.data.longitude)
         && request.resource.data.radiusMeters is number
         && request.resource.data.radiusMeters > 0
-        && request.resource.data.gracePeriodMinutes is int
-        && request.resource.data.gracePeriodMinutes >= 0
-        && request.resource.data.gracePeriodMinutes <= 1440
-        && request.resource.data.lateFineAmount is int
-        && request.resource.data.lateFineAmount >= 0
         && request.resource.data.updatedAt == request.time;
 
       allow delete: if isLabAssistant();
     }
 
-    // Penempatan praktikan/asisten di laboratorium hanya dikelola Aslab.
+    // Data labMembers tidak lagi dipakai; distribusi sekarang berbasis classes.
     match /labMembers/{membershipId} {
-      allow read: if isLabAssistant()
-        || (isAuthenticated() && resource.data.userId == request.auth.uid);
-      allow create, update: if isLabAssistant()
-        && request.resource.data.keys().hasAll([
-          'labId', 'userId', 'role', 'identifier', 'name', 'updatedAt'
-        ])
-        && request.resource.data.keys().hasOnly([
-          'labId', 'userId', 'role', 'identifier', 'name', 'classId',
-          'createdAt', 'updatedAt'
-        ])
-        && exists(labPath(request.resource.data.labId))
-        && userExists(request.resource.data.userId)
-        && request.resource.data.role in ['praktikan', 'asisten']
-        && request.resource.data.role == userProfile(request.resource.data.userId).role
-        && request.resource.data.identifier == userProfile(request.resource.data.userId).identifier
-        && request.resource.data.name == userProfile(request.resource.data.userId).name
-        && request.resource.data.updatedAt == request.time;
-      allow delete: if isLabAssistant();
+      allow read, write: if false;
     }
 
     // -----------------------------------------------------------------------
@@ -637,7 +586,7 @@ service cloud.firestore {
           && validAiClassification(request.resource.data.aiClassification)
           && request.resource.data.updatedAt == request.time
         )
-        // Asisten/aslab hanya dapat memutus pengajuan dalam kelas berwenang.
+        // Hanya asisten kelas yang dapat memutus pengajuan.
         || (
           resource.data.classId is string
           && canManageClass(resource.data.classId)

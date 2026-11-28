@@ -54,11 +54,16 @@ Profil pengguna terikat pada `uid` Firebase Auth.
 - `updatedAt`: `Timestamp`
 
 ### 3.2 `classes/{classId}`
-Data kelas praktikum yang dikelola asisten.
-- `name`: `string` (wajib, mis. `"TI-3A"`)
-- `practicalName`: `string` (wajib, mis. `"Pemrograman Mobile"`)
+Data kelas praktikum yang dikelola Aslab. Satu mata kuliah (`practicalName`) dapat memiliki banyak kelas (`name`).
+- `name`: `string` (wajib, mis. `"PPK A1"`)
+- `practicalName`: `string` (wajib, mis. `"Pengembangan Platform Khusus"`)
+- `labId`: `string` (wajib, referensi ke `labs/{labId}`)
+- `labName`: `string` (wajib, denormalisasi nama laboratorium)
+- `gracePeriodMinutes`: `integer` (wajib, 0–1440 menit)
 - `assistantIds`: `string[]` (daftar `uid` asisten pengampu kelas)
-- `createdAt`: `Timestamp`
+- `createdAt`, `updatedAt`: `Timestamp`
+
+Impor CSV kelas membuat beberapa kelas untuk satu mata kuliah per proses. Mata kuliah, laboratorium, dan batas keterlambatan ditentukan sebelum baris impor diterima.
 
 ### 3.3 `classMembers/{classId}_{studentId}`
 Relasi keanggotaan praktikan pada kelas. ID dokumen deterministik: `classMemberId(classId, studentId)`.
@@ -86,14 +91,11 @@ Jadwal dan status sesi pertemuan praktikum.
 - `updatedAt`: `Timestamp`
 
 ### 3.5 `labs/{labId}`
-Lokasi laboratorium yang menjadi acuan marker Maps dan validasi radius presensi.
+Data laboratorium yang dikelola Aslab sebagai acuan marker Maps dan validasi radius presensi.
 - `name`: `string` (wajib)
-- `practicalName`: `string` (wajib, nama mata kuliah untuk cakupan lab)
 - `latitude`: `number` (wajib, rentang -90 sampai 90)
 - `longitude`: `number` (wajib, rentang -180 sampai 180)
-- `radiusMeters`: `number` (wajib, lebih besar dari 0)
-- `gracePeriodMinutes`: `integer` (wajib, 0â€“1440 menit)
-- `lateFineAmount`: `integer` (wajib, nominal denda tetap dalam rupiah; 0 berarti tidak ada denda yang ditetapkan)
+- `radiusMeters`: `number` (wajib, rentang lebih besar dari 0 sampai 10.000 meter)
 - `building`: `string` (opsional)
 - `description`: `string` (opsional)
 - `createdAt`, `updatedAt`: `Timestamp` (opsional)

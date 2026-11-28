@@ -82,12 +82,9 @@ export function toLab(snap: DocumentSnapshot): Lab | null {
   return {
     id: snap.id,
     name: str(d.name, 'Laboratorium'),
-    practicalName: optStr(d.practicalName),
     latitude,
     longitude,
     radiusMeters,
-    gracePeriodMinutes: finiteNumber(d.gracePeriodMinutes),
-    lateFineAmount: finiteNumber(d.lateFineAmount),
     building: optStr(d.building),
     description: optStr(d.description),
   };
@@ -139,6 +136,9 @@ export function toPracticeClass(snap: DocumentSnapshot): PracticeClass {
     id: snap.id,
     name: str(d.name, '-'),
     practicalName: str(d.practicalName, 'Praktikum'),
+    labId: optStr(d.labId),
+    labName: optStr(d.labName),
+    gracePeriodMinutes: finiteNumber(d.gracePeriodMinutes),
     assistantIds,
   };
 }
