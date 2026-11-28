@@ -21,6 +21,7 @@ import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import type { Lab, PracticeClass, PracticeSession } from '@/types';
+import { formatDate } from '@/utils/format';
 import { getJakartaNowParts, isSessionDateAllowed } from '@/utils/session-time';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -37,9 +38,7 @@ function dateFromKey(value: string): Date {
 }
 
 function formatDateLabel(value: string): string {
-  return dateFromKey(value).toLocaleDateString('id-ID', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-  });
+  return formatDate(value);
 }
 
 function addOneMinute(value: string): string {
@@ -125,10 +124,14 @@ function SessionFormContent({
   const [selectedClassId, setSelectedClassId] = useState(
     initialData?.classId ?? classes[0]?.id ?? '',
   );
+  const selectedClass = classes.find((item) => item.id === selectedClassId);
+  const availableLabs = labs.filter(
+    (lab) => !lab.practicalName || lab.practicalName === selectedClass?.practicalName,
+  );
   const [preferredLabId, setPreferredLabId] = useState(initialData?.labId ?? labs[0]?.id ?? '');
-  const selectedLabId = labs.some((lab) => lab.id === preferredLabId)
+  const selectedLabId = availableLabs.some((lab) => lab.id === preferredLabId)
     ? preferredLabId
-    : labs[0]?.id ?? '';
+    : availableLabs[0]?.id ?? '';
   const [date, setDate] = useState(initialData?.date ?? todayDate);
   const initialStart = initialData?.startTime ?? getJakartaNowParts().time;
   const [startTime, setStartTime] = useState(initialStart);
@@ -320,7 +323,7 @@ function SessionFormContent({
               </Text>
             ) : (
               <View style={styles.chipRow}>
-                {labs.map((lab) => {
+                {availableLabs.map((lab) => {
                   const selected = lab.id === selectedLabId;
                   return (
                     <Pressable

@@ -5,7 +5,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import type { PracticeSession } from '@/types';
-import { formatDate, formatTimeRange } from '@/utils/format';
+import { formatDate, formatJakartaDateTime, formatTimeRange } from '@/utils/format';
 import { getAttendanceDeadline } from '@/utils/session-time';
 
 interface SessionDetailsCardProps {
@@ -26,17 +26,7 @@ const DETAILS: { key: 'practicalName' | 'date' | 'time' | 'place' | 'topic' | 'a
 
 export function SessionDetailsCard({ session, place, assistantName, onEdit }: SessionDetailsCardProps) {
   const deadline = getAttendanceDeadline(session);
-  const deadlineLabel = deadline
-    ? new Intl.DateTimeFormat('id-ID', {
-        timeZone: 'Asia/Jakarta',
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23',
-      }).format(deadline) + ' WIB'
-    : null;
+  const deadlineLabel = deadline ? formatJakartaDateTime(deadline) : null;
   const gracePeriodMinutes = session.gracePeriodMinutes ?? 15;
   const values = {
     practicalName: session.practicalName,

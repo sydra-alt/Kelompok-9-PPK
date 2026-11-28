@@ -26,6 +26,7 @@ export const COLLECTIONS = {
   users: 'users',
   classes: 'classes',
   classMembers: 'classMembers',
+  labMembers: 'labMembers',
   labs: 'labs',
   schedules: 'sessions',
   sessions: 'sessions',
@@ -81,10 +82,12 @@ export function toLab(snap: DocumentSnapshot): Lab | null {
   return {
     id: snap.id,
     name: str(d.name, 'Laboratorium'),
+    practicalName: optStr(d.practicalName),
     latitude,
     longitude,
     radiusMeters,
     gracePeriodMinutes: finiteNumber(d.gracePeriodMinutes),
+    lateFineAmount: finiteNumber(d.lateFineAmount),
     building: optStr(d.building),
     description: optStr(d.description),
   };
@@ -149,6 +152,7 @@ export function toClassMembership(snap: DocumentSnapshot): ClassMembership {
     studentId: str(d.studentId),
     studentName: str(d.studentName),
     studentIdentifier: str(d.studentIdentifier),
+    labId: optStr(d.labId),
   };
 }
 

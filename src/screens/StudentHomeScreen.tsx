@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
+import { AppIcon } from '@/components/AppIcon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { EmptyState } from '@/components/EmptyState';
@@ -189,10 +190,10 @@ export default function StudentHomeScreen() {
               </View>
 
               <View style={styles.statsRow}>
-                <Stat label="Total Sesi" value={sessions.length} />
-                <Stat label="Dibuka" value={openCount} />
-                <Stat label="Hadir" value={attendance.length} />
-                <Stat label="Izin" value={permissionRequests.length} />
+                <Stat icon="schedule" label="Total Sesi" value={sessions.length} />
+                <Stat icon="time" label="Dibuka" value={openCount} />
+                <Stat icon="check" label="Hadir" value={attendance.length} />
+                <Stat icon="permission" label="Izin" value={permissionRequests.length} />
               </View>
             </View>
 
@@ -251,6 +252,7 @@ export default function StudentHomeScreen() {
             <View style={styles.actionRow}>
               <AppButton
                 testID="open-history-button"
+                icon="history"
                 title="📋 Riwayat Kehadiran"
                 variant="secondary"
                 onPress={() => navigateTo.studentHistory(profile.uid)}
@@ -260,6 +262,7 @@ export default function StudentHomeScreen() {
             <View style={styles.actionRow}>
               <AppButton
                 testID="open-fines-button"
+                icon="receipt"
                 title="💳 Tagihan Denda"
                 variant="secondary"
                 onPress={navigateTo.studentFines}
@@ -267,6 +270,7 @@ export default function StudentHomeScreen() {
               />
               <AppButton
                 testID="open-payment-history-button"
+                icon="receipt"
                 title="🧾 Riwayat Bayar"
                 variant="secondary"
                 onPress={navigateTo.studentPayments}
@@ -275,6 +279,7 @@ export default function StudentHomeScreen() {
             </View>
             <AppButton
               testID="open-labs-map-button"
+              icon="map"
               title="🗺️ Peta Laboratorium"
               variant="secondary"
               onPress={navigateTo.labsMap}
@@ -373,9 +378,10 @@ export default function StudentHomeScreen() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
+function Stat({ icon, label, value }: { icon: 'schedule' | 'time' | 'check' | 'permission'; label: string; value: number }) {
   return (
     <View style={styles.stat}>
+      <AppIcon name={icon} size={15} color={AppColors.textOnPrimary} />
       <Text style={styles.statValue}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
     </View>

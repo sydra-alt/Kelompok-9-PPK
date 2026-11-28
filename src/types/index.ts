@@ -67,17 +67,23 @@ export interface ClassMembership {
   studentId: string;
   studentName: string;
   studentIdentifier: string;
+  /** Laboratorium penempatan praktikan, diatur oleh Aslab. */
+  labId?: string;
 }
 
 /** Dokumen `labs/{labId}` yang dipakai peta dan validasi radius presensi. */
 export interface Lab {
   id: string;
   name: string;
+  /** Mata kuliah yang menjadi cakupan laboratorium. */
+  practicalName?: string;
   latitude: number;
   longitude: number;
   radiusMeters: number;
   /** Toleransi presensi tepat waktu; default 15 menit. */
   gracePeriodMinutes?: number;
+  /** Nominal denda tetap untuk satu keterlambatan, dalam rupiah. */
+  lateFineAmount?: number;
   building?: string;
   description?: string;
 }

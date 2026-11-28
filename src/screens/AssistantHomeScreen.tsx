@@ -12,19 +12,17 @@ import {
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
 import { ClassFormModal } from '@/components/ClassFormModal';
-import { ConfirmActionModal } from '@/components/ConfirmActionModal';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
-import { LabFormModal } from '@/components/LabFormModal';
 import { LoadingState } from '@/components/LoadingState';
 import { MemberFormModal } from '@/components/MemberFormModal';
 import { PermissionDecisionModal } from '@/components/PermissionDecisionModal';
 import { AiSentimentChip, PermissionStatusBadge } from '@/components/PermissionStatusBadge';
 import { SessionCard } from '@/components/SessionCard';
 import { SessionFormModal } from '@/components/SessionFormModal';
-import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
+import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAssistantData } from '@/context/AssistantDataContext';
 import { useAuth } from '@/context/AuthContext';
@@ -35,7 +33,6 @@ import { getErrorMessage } from '@/services/errors';
 import { buildNotificationFeedback } from '@/services/notification-dispatch-service';
 import { hasPushPermission, registerPushToken } from '@/services/notification-service';
 import type {
-  Lab,
   PermissionRequest,
   PermissionStatus,
   PracticeClass,
@@ -44,7 +41,7 @@ import type {
 } from '@/types';
 import { formatDate, getInitials } from '@/utils/format';
 
-type Tab = 'sessions' | 'permissions' | 'classes' | 'labs';
+type Tab = 'sessions' | 'permissions' | 'classes';
 type SessionFilter = 'all' | SessionStatus;
 type PermissionFilter = 'all' | PermissionStatus;
 
@@ -93,15 +90,10 @@ export default function AssistantHomeScreen() {
     createClass,
     updateClass,
     deleteClass,
-    createLab,
-    updateLab,
-    deleteLab,
     addMember,
     removeMember,
     createSession,
     updateSession,
-    deleteSession,
-    setSessionStatus,
     decidePermission,
   } = useAssistantData();
 
@@ -150,8 +142,6 @@ export default function AssistantHomeScreen() {
   const [classModalVisible, setClassModalVisible] = useState(false);
   const [editingClass, setEditingClass] = useState<PracticeClass | null>(null);
 
-  const [labModalVisible, setLabModalVisible] = useState(false);
-  const [editingLab, setEditingLab] = useState<Lab | null>(null);
 
   const [sessionModalVisible, setSessionModalVisible] = useState(false);
   const [editingSession, setEditingSession] = useState<PracticeSession | null>(null);
@@ -170,11 +160,6 @@ export default function AssistantHomeScreen() {
   } | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const [toggleStatusModal, setToggleStatusModal] = useState<{
-    session: PracticeSession;
-    nextStatus: 'open' | 'closed';
-  } | null>(null);
-
   // Filtered Sessions
   const filteredSessions = useMemo(() => {
     if (sessionFilter === 'all') return sessions;
@@ -192,42 +177,6 @@ export default function AssistantHomeScreen() {
   const pendingPermissionsCount = permissionRequests.filter((p) => p.status === 'pending').length;
   const todayKey = new Date().toISOString().slice(0, 10);
   const todaySessionsCount = sessions.filter((s) => s.date === todayKey).length;
-
-  const handleOpenToggleSession = (session: PracticeSession) => {
-    if (session.status === 'closed') {
-      setFeedback({
-        type: 'info',
-        title: 'Sesi Sudah Selesai',
-        message: 'Sesi yang sudah ditutup tidak dapat dibuka kembali.',
-      });
-      return;
-    }
-    const nextStatus = session.status === 'open' ? 'closed' : 'open';
-    setToggleStatusModal({ session, nextStatus });
-  };
-
-  const handleConfirmToggleSession = async () => {
-    if (!toggleStatusModal) return;
-    const { session, nextStatus } = toggleStatusModal;
-    try {
-      const notifResult = await setSessionStatus(session.id, nextStatus);
-      const baseMessage =
-        nextStatus === 'open'
-          ? `Sesi ${session.className} (${session.practicalName}) berhasil dibuka. Praktikan dapat melakukan presensi.`
-          : `Sesi ${session.className} (${session.practicalName}) berhasil ditutup. Presensi dinonaktifkan.`;
-      setFeedback(
-        buildNotificationFeedback('Status sesi berhasil diperbarui', baseMessage, notifResult),
-      );
-    } catch (err: unknown) {
-      setFeedback({
-        type: 'error',
-        title: 'Gagal memperbarui status sesi',
-        message: getErrorMessage(err, 'Terjadi kesalahan saat memperbarui status sesi.'),
-      });
-    } finally {
-      setToggleStatusModal(null);
-    }
-  };
 
   const handleDeleteItem = (title: string, message: string, action: () => Promise<void>) => {
     setDeleteConfig({ title, message, action });
@@ -257,7 +206,7 @@ export default function AssistantHomeScreen() {
     }
   };
 
-  if (loading && sessions.length === 0 && classes.length === 0 && labs.length === 0) {
+  if (loading && sessions.length === 0 && classes.length === 0) {
     return (
       <View style={styles.loadingContainer}>
         <LoadingState
@@ -299,10 +248,11 @@ export default function AssistantHomeScreen() {
               </View>
 
               <View style={styles.statsRow}>
-                <Stat label="Kelas Diampu" value={classes.length} />
-                <Stat label="Hari Ini" value={todaySessionsCount} />
-                <Stat label="Sesi Dibuka" value={openSessionsCount} highlight={openSessionsCount > 0} />
+                <Stat icon="class" label="Kelas Diampu" value={classes.length} />
+                <Stat icon="calendar" label="Hari Ini" value={todaySessionsCount} />
+                <Stat icon="time" label="Sesi Dibuka" value={openSessionsCount} highlight={openSessionsCount > 0} />
                 <Stat
+                  icon="permission"
                   label="Izin Pending"
                   value={pendingPermissionsCount}
                   highlight={pendingPermissionsCount > 0}
@@ -336,6 +286,7 @@ export default function AssistantHomeScreen() {
 
             <AppButton
               testID="open-labs-map-button"
+              icon="map"
               title="Peta Laboratorium Interaktif"
               variant="secondary"
               onPress={navigateTo.labsMap}
@@ -402,15 +353,6 @@ export default function AssistantHomeScreen() {
                 </Text>
               </Pressable>
 
-              <Pressable
-                onPress={() => setActiveTab('labs')}
-                style={[styles.tabItem, activeTab === 'labs' && styles.tabItemActive]}>
-                <Text
-                  numberOfLines={1}
-                  style={[styles.tabLabel, activeTab === 'labs' && styles.tabLabelActive]}>
-                  Lab ({labs.length})
-                </Text>
-              </Pressable>
             </View>
 
             {/* TAB CONTENT: SESI PRAKTIKUM */}
@@ -483,54 +425,6 @@ export default function AssistantHomeScreen() {
                                 <Text style={styles.attendanceSummary}>
                                   👥 {presentCount} praktikan hadir
                                 </Text>
-                                <View style={styles.sessionActions}>
-                                  <Pressable
-                                    onPress={() => {
-                                      setEditingSession(session);
-                                      setSessionModalVisible(true);
-                                    }}
-                                    style={styles.editPillButton}
-                                    accessibilityRole="button">
-                                    <Text style={styles.editPillText}>Edit</Text>
-                                  </Pressable>
-
-                                  <Pressable
-                                    onPress={() => handleOpenToggleSession(session)}
-                                    style={[
-                                      styles.actionPill,
-                                      session.status === 'open'
-                                        ? styles.actionPillClose
-                                        : session.status === 'scheduled'
-                                          ? styles.actionPillOpen
-                                          : styles.actionPillDisabled,
-                                    ]}>
-                                    <Text
-                                      style={[
-                                        styles.actionPillText,
-                                        session.status === 'open'
-                                          ? styles.actionPillTextClose
-                                          : styles.actionPillTextOpen,
-                                      ]}>
-                                      {session.status === 'open'
-                                        ? 'Tutup Sesi'
-                                        : session.status === 'scheduled'
-                                          ? 'Buka Sesi'
-                                          : 'Selesai'}
-                                    </Text>
-                                  </Pressable>
-
-                                  <Pressable
-                                    onPress={() =>
-                                      handleDeleteItem(
-                                        'Hapus Sesi Praktikum?',
-                                        `Apakah Anda yakin ingin menghapus sesi "${session.className} (${session.practicalName})"? Data presensi terkait mungkin terpengaruh.`,
-                                        () => deleteSession(session.id),
-                                      )
-                                    }
-                                    style={styles.deleteIconButton}>
-                                    <AppIcon name="delete" size={18} color={AppColors.danger} />
-                                  </Pressable>
-                                </View>
                               </View>
                             }
                           />
@@ -749,113 +643,6 @@ export default function AssistantHomeScreen() {
                 )}
               </View>
             ) : null}
-
-            {/* TAB CONTENT: LABORATORIUM (SPRINT 3) */}
-            {activeTab === 'labs' ? (
-              <View style={styles.section}>
-                <View style={styles.sectionHeaderRow}>
-                  <View style={styles.sectionHeaderCopy}>
-                    <Text style={styles.sectionTitle}>Lokasi Laboratorium</Text>
-                    <Text style={styles.sectionSubtitle}>
-                      Acuan validasi radius presensi &amp; marker peta real-time.
-                    </Text>
-                  </View>
-                  <Pressable
-                    onPress={() => {
-                      setEditingLab(null);
-                      setLabModalVisible(true);
-                    }}
-                    style={styles.addButton}
-                    accessibilityRole="button">
-                    <Text style={styles.addButtonText}>+ Lab Baru</Text>
-                  </Pressable>
-                </View>
-
-                {labs.length === 0 ? (
-                  <EmptyState
-                    icon="📍"
-                    title="Belum Ada Laboratorium"
-                    message="Tambahkan lokasi laboratorium beserta koordinat dan radius validasi agar presensi lokasi & peta dapat digunakan."
-                    actionLabel="+ Tambah Lab"
-                    onAction={() => {
-                      setEditingLab(null);
-                      setLabModalVisible(true);
-                    }}
-                  />
-                ) : (
-                  <View style={styles.classList}>
-                    {labs.map((lab) => {
-                      const linkedSessions = sessions.filter((s) => s.labId === lab.id);
-                      const openLinkedCount = linkedSessions.filter(
-                        (s) => s.status === 'open',
-                      ).length;
-
-                      return (
-                        <View key={lab.id} style={styles.classCard}>
-                          <View style={styles.classHeader}>
-                            <View style={styles.classTitleBlock}>
-                              <Text style={styles.classNameText}>{lab.name}</Text>
-                              <Text style={styles.classPracticalText}>
-                                {lab.building
-                                  ? `${lab.building} • Radius ${lab.radiusMeters} m`
-                                  : `Radius presensi ${lab.radiusMeters} m`}
-                              </Text>
-                            </View>
-                            <View style={styles.classActions}>
-                              <Pressable
-                                onPress={() => {
-                                  setEditingLab(lab);
-                                  setLabModalVisible(true);
-                                }}
-                                style={styles.editClassButton}
-                                accessibilityRole="button">
-                                <Text style={styles.editClassText}>Edit</Text>
-                              </Pressable>
-                              <Pressable
-                                onPress={() =>
-                                  handleDeleteItem(
-                                    'Hapus Laboratorium?',
-                                    linkedSessions.length > 0
-                                      ? `Laboratorium "${lab.name}" masih tertaut ke ${linkedSessions.length} sesi praktikum. Presensi lokasi pada sesi terkait akan gagal jika lab ini dihapus.`
-                                      : `Apakah Anda yakin ingin menghapus laboratorium "${lab.name}"?`,
-                                    () => deleteLab(lab.id),
-                                  )
-                                }
-                                style={styles.deleteClassButton}
-                                accessibilityRole="button">
-                                <Text style={styles.deleteClassText}>Hapus</Text>
-                              </Pressable>
-                            </View>
-                          </View>
-
-                          <View style={styles.labMetaBlock}>
-                            <Text style={styles.labCoordText}>
-                              Koordinat: {lab.latitude.toFixed(6)}, {lab.longitude.toFixed(6)}
-                            </Text>
-                            {lab.description ? (
-                              <Text style={styles.labDescText}>{lab.description}</Text>
-                            ) : null}
-                            <View style={styles.labBadgesRow}>
-                              <View style={styles.labRadiusBadge}>
-                                <Text style={styles.labRadiusBadgeText}>
-                                  📏 Radius {lab.radiusMeters} m
-                                </Text>
-                              </View>
-                              <View style={styles.labSessionsBadge}>
-                                <Text style={styles.labSessionsBadgeText}>
-                                  🗓️ {linkedSessions.length} sesi tertaut
-                                  {openLinkedCount > 0 ? ` • ${openLinkedCount} dibuka` : ''}
-                                </Text>
-                              </View>
-                            </View>
-                          </View>
-                        </View>
-                      );
-                    })}
-                  </View>
-                )}
-              </View>
-            ) : null}
           </View>
         }
         renderItem={() => null}
@@ -885,29 +672,6 @@ export default function AssistantHomeScreen() {
         }}
       />
 
-      <LabFormModal
-        visible={labModalVisible}
-        initialData={editingLab}
-        onClose={() => {
-          setLabModalVisible(false);
-          setEditingLab(null);
-        }}
-        onSubmit={async (data) => {
-          try {
-            if (editingLab) {
-              await updateLab(editingLab.id, data);
-              setFeedback({ type: 'success', title: 'Laboratorium diperbarui', message: `Data "${data.name}" berhasil diperbarui.` });
-            } else {
-              await createLab(data);
-              setFeedback({ type: 'success', title: 'Laboratorium ditambahkan', message: `"${data.name}" siap dipakai.` });
-            }
-          } catch (error) {
-            reportActionError('Laboratorium gagal disimpan', error, 'Periksa data laboratorium, koneksi, dan izin Firebase.');
-            throw error;
-          }
-        }}
-      />
-
       <SessionFormModal
         visible={sessionModalVisible}
         classes={classes}
@@ -926,6 +690,7 @@ export default function AssistantHomeScreen() {
                 className: data.className,
                 labId: data.labId,
                 labName: data.labName,
+                gracePeriodMinutes: data.gracePeriodMinutes,
                 date: data.date,
                 startTime: data.startTime,
                 endTime: data.endTime,
@@ -993,30 +758,24 @@ export default function AssistantHomeScreen() {
         onConfirm={() => void handleConfirmDelete()}
       />
 
-      {toggleStatusModal ? (
-        <ConfirmActionModal
-          visible={Boolean(toggleStatusModal)}
-          action={toggleStatusModal.nextStatus === 'open' ? 'open' : 'close'}
-          sessionName={`${toggleStatusModal.session.className} · ${toggleStatusModal.session.practicalName}`}
-          onCancel={() => setToggleStatusModal(null)}
-          onConfirm={() => void handleConfirmToggleSession()}
-        />
-      ) : null}
     </View>
   );
 }
 
 function Stat({
+  icon,
   label,
   value,
   highlight = false,
 }: {
+  icon: 'class' | 'calendar' | 'time' | 'permission';
   label: string;
   value: number;
   highlight?: boolean;
 }) {
   return (
     <View style={[styles.stat, highlight && styles.statHighlight]}>
+      <AppIcon name={icon} size={15} color={AppColors.textOnPrimary} />
       <Text style={[styles.statValue, highlight && styles.statValueHighlight]}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
     </View>
@@ -1044,6 +803,7 @@ const styles = StyleSheet.create({
   },
   profileCard: {
     backgroundColor: AppColors.primary,
+    experimental_backgroundImage: HeroGradient,
     borderRadius: Radius.xl,
     padding: Spacing.four,
     gap: Spacing.four,
@@ -1244,64 +1004,11 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: AppColors.border,
     paddingTop: Spacing.two,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: Spacing.two,
   },
   attendanceSummary: {
     color: AppColors.textMuted,
     fontSize: 12,
     fontWeight: '600',
-  },
-  sessionActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one + 2,
-  },
-  editPillButton: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-    borderColor: AppColors.border,
-    backgroundColor: AppColors.background,
-  },
-  editPillText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: AppColors.text,
-  },
-  actionPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: Radius.pill,
-  },
-  actionPillOpen: {
-    backgroundColor: AppColors.successSoft,
-  },
-  actionPillClose: {
-    backgroundColor: AppColors.dangerSoft,
-  },
-  actionPillDisabled: {
-    backgroundColor: AppColors.neutralSoft,
-  },
-  actionPillText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  actionPillTextOpen: {
-    color: AppColors.success,
-  },
-  actionPillTextClose: {
-    color: AppColors.danger,
-  },
-  deleteIconButton: {
-    padding: 6,
-  },
-  deleteIconText: {
-    fontSize: 15,
   },
   permissionList: {
     gap: Spacing.three,

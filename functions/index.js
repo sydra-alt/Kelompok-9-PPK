@@ -38,10 +38,17 @@ exports.notifyAttendanceGraceDeadlines = onSchedule(
         if (!claimed) continue;
 
         try {
-          const tokens = await getUnattendedStudentTokens(sessionDoc.id, session);
-          if (tokens.length > 0) {
-            await sendExpoPush(tokens, createMessage(sessionDoc.id, session, kind, deadlineMs));
+          const { tokens, eligibleCount } = await getUnattendedStudentTokens(sessionDoc.id, session);
+          if (eligibleCount === 0) {
+            await finishClaim(sessionDoc.ref, kind);
+            continue;
           }
+          if (tokens.length === 0) {
+            await releaseClaim(sessionDoc.ref, kind);
+            console.warn(`Belum ada token push untuk praktikan yang belum presensi di sesi ${sessionDoc.id}`);
+            continue;
+          }
+          await sendExpoPush(tokens, createMessage(sessionDoc.id, session, kind, deadlineMs));
           await finishClaim(sessionDoc.ref, kind);
         } catch (error) {
           await releaseClaim(sessionDoc.ref, kind);
@@ -120,7 +127,7 @@ async function releaseClaim(sessionRef, kind) {
 }
 
 async function getUnattendedStudentTokens(sessionId, session) {
-  if (typeof session.classId !== 'string') return [];
+  if (typeof session.classId !== 'string') return { tokens: [], eligibleCount: 0 };
 
   const [members, attendance, permissions] = await Promise.all([
     db.collection('classMembers').where('classId', '==', session.classId).get(),
@@ -136,6 +143,7 @@ async function getUnattendedStudentTokens(sessionId, session) {
   );
   const studentIds = [...new Set(members.docs.map((item) => item.data().studentId).filter(Boolean))]
     .filter((studentId) => !attendees.has(studentId) && !excused.has(studentId));
+  if (studentIds.length === 0) return { tokens: [], eligibleCount: 0 };
   const users = await Promise.all(studentIds.map((studentId) => db.collection('users').doc(studentId).get()));
   const tokens = new Set();
   for (const user of users) {
@@ -145,7 +153,7 @@ async function getUnattendedStudentTokens(sessionId, session) {
       if (typeof token === 'string' && /^(Expo|Exponent)PushToken\[.+\]$/.test(token)) tokens.add(token);
     }
   }
-  return [...tokens];
+  return { tokens: [...tokens], eligibleCount: studentIds.length };
 }
 
 function createMessage(sessionId, session, kind, deadlineMs) {

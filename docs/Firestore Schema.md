@@ -88,12 +88,23 @@ Jadwal dan status sesi pertemuan praktikum.
 ### 3.5 `labs/{labId}`
 Lokasi laboratorium yang menjadi acuan marker Maps dan validasi radius presensi.
 - `name`: `string` (wajib)
+- `practicalName`: `string` (wajib, nama mata kuliah untuk cakupan lab)
 - `latitude`: `number` (wajib, rentang -90 sampai 90)
 - `longitude`: `number` (wajib, rentang -180 sampai 180)
 - `radiusMeters`: `number` (wajib, lebih besar dari 0)
+- `gracePeriodMinutes`: `integer` (wajib, 0â€“1440 menit)
+- `lateFineAmount`: `integer` (wajib, nominal denda tetap dalam rupiah; 0 berarti tidak ada denda yang ditetapkan)
 - `building`: `string` (opsional)
 - `description`: `string` (opsional)
 - `createdAt`, `updatedAt`: `Timestamp` (opsional)
+
+### 3.5.1 `labMembers/{labId}_{uid}`
+Penempatan anggota pada laboratorium yang dikelola Aslab.
+- `labId`, `userId`, `role`, `identifier`, `name`: wajib; `role` berupa `praktikan` atau `asisten`.
+- `classId`: opsional, kelas yang terkait dengan penempatan.
+- `createdAt`, `updatedAt`: timestamp.
+- Dokumen penempatan praktikan dilengkapi dengan `labId` pada `classMembers/{classId}_{uid}` agar riwayat kelas tetap dapat dibaca oleh praktikan dan asisten.
+- Hanya role Aslab yang dapat membuat, mengubah, atau menghapus penempatan ini. Role asisten tetap dapat membaca lab sebagai acuan sesi/presensi, tetapi tidak dapat mengubah konfigurasi lab.
 
 ### 3.6 `attendance/{sessionId}_{studentId}`
 Catatan kehadiran praktikan. ID dokumen deterministik: `attendanceId(sessionId, studentId)` + dibuat melalui transaksi Firestore ([`submitAttendance`](../src/services/attendance-service.ts)) sehingga presensi ganda tidak dapat dibuat.

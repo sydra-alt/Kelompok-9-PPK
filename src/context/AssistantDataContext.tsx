@@ -36,13 +36,7 @@ import {
   type UpdateSessionInput,
 } from '@/services/assistant-data-service';
 import { getErrorMessage } from '@/services/errors';
-import {
-  createLab as serviceCreateLab,
-  deleteLab as serviceDeleteLab,
-  subscribeAllLabs,
-  updateLab as serviceUpdateLab,
-  type LabInput,
-} from '@/services/lab-service';
+import { subscribeAllLabs } from '@/services/lab-service';
 import {
   hasScheduleChanged,
   notifyPermissionDecision,
@@ -90,10 +84,6 @@ interface AssistantDataContextValue {
   createClass: (input: CreateClassInput) => Promise<string>;
   updateClass: (classId: string, input: Partial<CreateClassInput>) => Promise<void>;
   deleteClass: (classId: string) => Promise<void>;
-  // CRUD Laboratorium
-  createLab: (input: LabInput) => Promise<string>;
-  updateLab: (labId: string, input: LabInput) => Promise<void>;
-  deleteLab: (labId: string) => Promise<void>;
   // CRUD Peserta
   addMember: (input: AddMemberInput) => Promise<string>;
   removeMember: (memberId: string) => Promise<void>;
@@ -389,18 +379,6 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
     return serviceDeleteClass(classId);
   }, []);
 
-  const createLab = useCallback(async (input: LabInput) => {
-    return serviceCreateLab(input);
-  }, []);
-
-  const updateLab = useCallback(async (labId: string, input: LabInput) => {
-    return serviceUpdateLab(labId, input);
-  }, []);
-
-  const deleteLab = useCallback(async (labId: string) => {
-    return serviceDeleteLab(labId);
-  }, []);
-
   const addMember = useCallback(async (input: AddMemberInput) => {
     return serviceAddClassMember(input);
   }, []);
@@ -563,9 +541,6 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
       createClass,
       updateClass,
       deleteClass,
-      createLab,
-      updateLab,
-      deleteLab,
       addMember,
       removeMember,
       createSession,
@@ -589,9 +564,6 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
       createClass,
       updateClass,
       deleteClass,
-      createLab,
-      updateLab,
-      deleteLab,
       addMember,
       removeMember,
       createSession,

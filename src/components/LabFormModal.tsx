@@ -60,6 +60,7 @@ function LabFormContent({
   onSubmit: (data: LabInput) => Promise<void>;
 }) {
   const [name, setName] = useState(initialData?.name ?? '');
+  const [practicalName, setPracticalName] = useState(initialData?.practicalName ?? '');
   const [building, setBuilding] = useState(initialData?.building ?? '');
   const [latitudeText, setLatitudeText] = useState(
     initialData ? String(initialData.latitude) : '',
@@ -70,6 +71,8 @@ function LabFormContent({
   const [radiusText, setRadiusText] = useState(
     initialData ? String(initialData.radiusMeters) : '100',
   );
+  const [gracePeriodText, setGracePeriodText] = useState(String(initialData?.gracePeriodMinutes ?? 15));
+  const [lateFineText, setLateFineText] = useState(String(initialData?.lateFineAmount ?? 0));
   const [description, setDescription] = useState(initialData?.description ?? '');
 
   const [locating, setLocating] = useState(false);
@@ -97,10 +100,13 @@ function LabFormContent({
   const handleSubmit = async () => {
     const payload: LabInput = {
       name: name.trim(),
+      practicalName: practicalName.trim(),
       building: building.trim() || undefined,
       latitude: parseCoordinateInput(latitudeText),
       longitude: parseCoordinateInput(longitudeText),
       radiusMeters: parseCoordinateInput(radiusText),
+      gracePeriodMinutes: parseCoordinateInput(gracePeriodText),
+      lateFineAmount: parseCoordinateInput(lateFineText),
       description: description.trim() || undefined,
     };
 
@@ -150,6 +156,18 @@ function LabFormContent({
                 setError(null);
               }}
               placeholder="Contoh: Lab Komputasi Lanjut"
+              placeholderTextColor={AppColors.textMuted}
+              style={styles.input}
+            />
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Mata Kuliah</Text>
+            <TextInput
+              value={practicalName}
+              editable={!submitting}
+              onChangeText={(text) => { setPracticalName(text); setError(null); }}
+              placeholder="Contoh: Pemrograman Mobile"
               placeholderTextColor={AppColors.textMuted}
               style={styles.input}
             />
@@ -244,6 +262,17 @@ function LabFormContent({
                   </Pressable>
                 );
               })}
+            </View>
+          </View>
+
+          <View style={styles.row}>
+            <View style={[styles.field, styles.flex]}>
+              <Text style={styles.label}>Toleransi Presensi (menit)</Text>
+              <TextInput value={gracePeriodText} editable={!submitting} onChangeText={(text) => { setGracePeriodText(text); setError(null); }} keyboardType="numeric" placeholder="15" placeholderTextColor={AppColors.textMuted} style={styles.input} />
+            </View>
+            <View style={[styles.field, styles.flex]}>
+              <Text style={styles.label}>Denda Tetap (rupiah)</Text>
+              <TextInput value={lateFineText} editable={!submitting} onChangeText={(text) => { setLateFineText(text); setError(null); }} keyboardType="numeric" placeholder="5000" placeholderTextColor={AppColors.textMuted} style={styles.input} />
             </View>
           </View>
 
