@@ -44,6 +44,14 @@ export function NotificationRuntime() {
           pathname: '/student/attendance/[sessionId]' as any,
           params: { sessionId },
         });
+      } else if (
+        sessionId &&
+        (type === 'attendance_grace_reminder' || type === 'attendance_late_started')
+      ) {
+        router.push({
+          pathname: '/student/attendance/[sessionId]' as any,
+          params: { sessionId },
+        });
       } else if (sessionId) {
         router.push({ pathname: '/student/session/[sessionId]', params: { sessionId } });
       }

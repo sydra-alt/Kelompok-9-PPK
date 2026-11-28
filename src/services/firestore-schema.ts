@@ -84,6 +84,7 @@ export function toLab(snap: DocumentSnapshot): Lab | null {
     latitude,
     longitude,
     radiusMeters,
+    gracePeriodMinutes: finiteNumber(d.gracePeriodMinutes),
     building: optStr(d.building),
     description: optStr(d.description),
   };
@@ -94,6 +95,13 @@ export function timestampToLocal(value: unknown): string | null {
   if (value instanceof Timestamp) return nowLocalDateTime(value.toDate());
   if (value instanceof Date) return nowLocalDateTime(value);
   return null;
+}
+
+/** Timestamp Firestore → ISO UTC agar deadline konsisten lintas zona waktu perangkat. */
+function timestampToIso(value: unknown): string | undefined {
+  if (value instanceof Timestamp) return value.toDate().toISOString();
+  if (value instanceof Date) return value.toISOString();
+  return undefined;
 }
 
 /**
@@ -157,6 +165,8 @@ export function toPracticeSession(snap: DocumentSnapshot): PracticeSession {
     startTime: str(d.startTime, '--:--'),
     endTime: str(d.endTime, '--:--'),
     status: SESSION_STATUSES.includes(d.status) ? (d.status as SessionStatus) : 'scheduled',
+    openedAt: timestampToIso(d.openedAt),
+    gracePeriodMinutes: finiteNumber(d.gracePeriodMinutes),
     topic: optStr(d.topic),
     assistantName: optStr(d.assistantName),
   };

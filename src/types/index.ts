@@ -76,6 +76,8 @@ export interface Lab {
   latitude: number;
   longitude: number;
   radiusMeters: number;
+  /** Toleransi presensi tepat waktu; default 15 menit. */
+  gracePeriodMinutes?: number;
   building?: string;
   description?: string;
 }
@@ -103,6 +105,10 @@ export interface PracticeSession {
   /** Format: HH:mm */
   endTime: string;
   status: SessionStatus;
+  /** Waktu server saat asisten membuka sesi, dalam ISO 8601. */
+  openedAt?: string;
+  /** Toleransi sesi; jika kosong gunakan kebijakan lab atau 15 menit. */
+  gracePeriodMinutes?: number;
   /** Informasi tambahan opsional untuk detail sesi. */
   topic?: string;
   assistantName?: string;

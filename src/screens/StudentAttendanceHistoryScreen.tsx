@@ -104,7 +104,11 @@ export default function StudentAttendanceHistoryScreen() {
         const status = getHistoryStatus(record, permission, session);
         return { session, record, permission, status };
       })
-      .reverse(); // terbaru di atas
+      .sort((a, b) => {
+        const aTime = a.record?.attendanceTime ?? `${a.session.date}T${a.session.startTime}:00`;
+        const bTime = b.record?.attendanceTime ?? `${b.session.date}T${b.session.startTime}:00`;
+        return bTime.localeCompare(aTime);
+      });
   }, [profile, sessions, attendance, permissionRequests]);
 
   if (!profile || profile.role !== 'praktikan') {

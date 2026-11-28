@@ -351,6 +351,11 @@ service cloud.firestore {
         && request.resource.data.endTime is string
         && request.resource.data.startTime < request.resource.data.endTime
         && request.resource.data.status == 'scheduled'
+        && !('openedAt' in request.resource.data)
+        && (!('gracePeriodMinutes' in request.resource.data)
+          || (request.resource.data.gracePeriodMinutes is number
+            && request.resource.data.gracePeriodMinutes >= 0
+            && request.resource.data.gracePeriodMinutes <= 1440))
         && nullableString(request.resource.data, 'topic')
         && nullableString(request.resource.data, 'room')
         && nullableString(request.resource.data, 'assistantName')
@@ -365,7 +370,7 @@ service cloud.firestore {
           .hasOnly([
             'labId', 'labName', 'practicalName', 'className',
             'date', 'startTime', 'endTime', 'topic', 'room',
-            'assistantName', 'status', 'updatedAt'
+            'assistantName', 'status', 'openedAt', 'gracePeriodMinutes', 'updatedAt'
           ])
         && request.resource.data.labId is string
         && validLabReference(request.resource.data.labId)
@@ -377,6 +382,24 @@ service cloud.firestore {
         && request.resource.data.endTime is string
         && request.resource.data.startTime < request.resource.data.endTime
         && request.resource.data.status in ['scheduled', 'open', 'closed']
+        && (!('gracePeriodMinutes' in request.resource.data)
+          || (request.resource.data.gracePeriodMinutes is number
+            && request.resource.data.gracePeriodMinutes >= 0
+            && request.resource.data.gracePeriodMinutes <= 1440))
+        && (!('openedAt' in request.resource.data)
+          || request.resource.data.openedAt is timestamp)
+        && (
+          (resource.data.status == 'scheduled'
+            && request.resource.data.status == 'open'
+            && request.resource.data.openedAt == request.time)
+          || (resource.data.status == 'open'
+            && request.resource.data.openedAt == resource.data.openedAt)
+          || (resource.data.status == 'closed'
+            && request.resource.data.status == 'closed'
+            && request.resource.data.get('openedAt', null) == resource.data.get('openedAt', null))
+          || (request.resource.data.status != 'open'
+            && !('openedAt' in request.resource.data))
+        )
         && (
           (
             resource.data.status == 'scheduled'

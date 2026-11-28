@@ -37,7 +37,7 @@ import type {
   PracticeSession,
   UserProfile,
 } from '@/types';
-import { getJakartaNowParts, isSessionStartAllowed, isWithinSessionWindow } from '@/utils/session-time';
+import { getJakartaNowParts, isSessionDateAllowed, isWithinSessionWindow } from '@/utils/session-time';
 
 /**
  * Layanan data dan operasi praktikum untuk asisten.
@@ -321,6 +321,7 @@ export interface CreateSessionInput {
   className: string;
   labId?: string;
   labName?: string;
+  gracePeriodMinutes?: number;
   date: string;
   startTime: string;
   endTime: string;
@@ -348,10 +349,39 @@ export function validateSessionInput(input: CreateSessionInput): string | null {
   if (!endTime) return 'Waktu selesai wajib diisi.';
   if (!TIME_PATTERN.test(endTime)) return 'Format waktu selesai harus HH:mm (mis. 10:00).';
   if (startTime >= endTime) return 'Waktu mulai harus sebelum waktu selesai.';
-  if (!isSessionStartAllowed(date, startTime)) {
-    return 'Untuk sesi baru, tanggal dan waktu mulai harus sekarang atau setelahnya.';
+  if (!isSessionDateAllowed(date)) {
+    return 'Tanggal sesi baru tidak boleh sebelum hari ini.';
   }
   return null;
+}
+
+function sessionsOverlap(a: PracticeSession, b: PracticeSession): boolean {
+  return a.date === b.date && a.startTime < b.endTime && a.endTime > b.startTime;
+}
+
+async function ensureLabTimeIsAvailable(
+  candidate: PracticeSession,
+  excludedSessionId?: string,
+): Promise<void> {
+  if (!candidate.labId) throw new AppError('lab-required', 'Pilih tempat praktikum terlebih dahulu.');
+  const snapshot = await withTimeout(
+    getDocs(query(collection(getDb(), COLLECTIONS.sessions), where('labId', '==', candidate.labId))),
+    WRITE_TIMEOUT_MS,
+    'Gagal memeriksa jadwal laboratorium. Periksa koneksi lalu coba lagi.',
+  );
+  const conflicting = snapshot.docs
+    .map(toPracticeSession)
+    .find((session) =>
+      session.id !== excludedSessionId &&
+      session.status !== 'closed' &&
+      sessionsOverlap(candidate, session),
+    );
+  if (conflicting) {
+    throw new AppError(
+      'lab-schedule-conflict',
+      `Jadwal bertabrakan dengan ${conflicting.className} di ${candidate.labName ?? 'laboratorium ini'} (${conflicting.startTime}–${conflicting.endTime}). Pilih waktu setelah sesi tersebut selesai.`,
+    );
+  }
 }
 
 export async function createSession(input: CreateSessionInput): Promise<string> {
@@ -360,11 +390,25 @@ export async function createSession(input: CreateSessionInput): Promise<string> 
 
   const labId = input.labId?.trim() || null;
   const labName = input.labName?.trim() || null;
+  const candidate: PracticeSession = {
+    id: '',
+    classId: input.classId,
+    labId: labId ?? undefined,
+    labName: labName ?? undefined,
+    practicalName: input.practicalName.trim(),
+    className: input.className.trim(),
+    date: input.date.trim(),
+    startTime: input.startTime.trim(),
+    endTime: input.endTime.trim(),
+    status: 'scheduled',
+  };
+  await ensureLabTimeIsAvailable(candidate);
   const ref = await withTimeout<DocumentReference>(
     addDoc(collection(getDb(), COLLECTIONS.sessions), {
       classId: input.classId,
       labId,
       labName,
+      gracePeriodMinutes: input.gracePeriodMinutes ?? 15,
       practicalName: input.practicalName.trim(),
       className: input.className.trim(),
       date: input.date.trim(),
@@ -386,6 +430,21 @@ export async function updateSession(
   sessionId: string,
   updates: UpdateSessionInput,
 ): Promise<void> {
+  if (updates.labId !== undefined || updates.date !== undefined || updates.startTime !== undefined || updates.endTime !== undefined) {
+    const currentSnapshot = await getDoc(doc(getDb(), COLLECTIONS.sessions, sessionId));
+    if (currentSnapshot.exists()) {
+      const current = toPracticeSession(currentSnapshot);
+      const candidate: PracticeSession = {
+        ...current,
+        labId: updates.labId ?? current.labId,
+        labName: updates.labName ?? current.labName,
+        date: updates.date ?? current.date,
+        startTime: updates.startTime ?? current.startTime,
+        endTime: updates.endTime ?? current.endTime,
+      };
+      if (candidate.status !== 'closed') await ensureLabTimeIsAvailable(candidate, sessionId);
+    }
+  }
   const data: Record<string, unknown> = { updatedAt: serverTimestamp() };
   if (updates.practicalName !== undefined) data.practicalName = updates.practicalName.trim();
   if (updates.className !== undefined) data.className = updates.className.trim();
@@ -458,6 +517,7 @@ export async function updateSessionStatus(
   sessionId: string,
   status: 'open' | 'closed',
 ): Promise<void> {
+  let openedGracePeriodMinutes: number | undefined;
   if (status === 'open') {
     const snapshot = await withTimeout(
       getDoc(doc(getDb(), COLLECTIONS.sessions, sessionId)),
@@ -467,11 +527,28 @@ export async function updateSessionStatus(
     if (!snapshot.exists() || !isWithinSessionWindow(toPracticeSession(snapshot))) {
       throw new AppError('outside-session-window', 'Sesi hanya dapat dibuka pada tanggal dan jam praktikum yang dijadwalkan.');
     }
+    const session = toPracticeSession(snapshot);
+    await ensureLabTimeIsAvailable(session, sessionId);
+    if (session.gracePeriodMinutes !== undefined) {
+      openedGracePeriodMinutes = session.gracePeriodMinutes;
+    } else if (session.labId) {
+      const labSnapshot = await getDoc(doc(getDb(), COLLECTIONS.labs, session.labId));
+      const labGracePeriodMinutes = labSnapshot.data()?.gracePeriodMinutes;
+      openedGracePeriodMinutes =
+        typeof labGracePeriodMinutes === 'number' && Number.isFinite(labGracePeriodMinutes)
+          ? labGracePeriodMinutes
+          : 15;
+    } else {
+      openedGracePeriodMinutes = 15;
+    }
   }
 
   await withTimeout(
     updateDoc(doc(getDb(), COLLECTIONS.sessions, sessionId), {
       status,
+      ...(status === 'open'
+        ? { openedAt: serverTimestamp(), gracePeriodMinutes: openedGracePeriodMinutes ?? 15 }
+        : {}),
       updatedAt: serverTimestamp(),
     }),
     WRITE_TIMEOUT_MS,

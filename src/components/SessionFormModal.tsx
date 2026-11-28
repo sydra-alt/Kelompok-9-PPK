@@ -21,7 +21,7 @@ import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import type { Lab, PracticeClass, PracticeSession } from '@/types';
-import { getJakartaNowParts, isSessionStartAllowed } from '@/utils/session-time';
+import { getJakartaNowParts, isSessionDateAllowed } from '@/utils/session-time';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -55,6 +55,7 @@ export interface SessionFormValues {
   practicalName: string;
   labId: string;
   labName: string;
+  gracePeriodMinutes: number;
   date: string;
   startTime: string;
   endTime: string;
@@ -156,13 +157,6 @@ function SessionFormContent({
     setDate(nextDateKey);
     clearFieldErrors();
     setActivePicker(null);
-    if (isCreating && nextDateKey === todayDate) {
-      const minimumStart = getJakartaNowParts().time;
-      if (minimumStart && startTime < minimumStart) {
-        setStartTime(minimumStart);
-        setEndTime(addOneMinute(minimumStart));
-      }
-    }
   };
 
   const chooseTime = (target: 'start' | 'end', value: string) => {
@@ -217,9 +211,9 @@ function SessionFormContent({
       setError('Waktu mulai harus lebih awal daripada waktu selesai.');
       return;
     }
-    if (isCreating && !isSessionStartAllowed(trimmedDate, trimmedStart)) {
-      setInvalidFields(['date', 'start']);
-      setError('Untuk sesi baru, tanggal dan waktu mulai harus sekarang atau setelahnya.');
+    if (isCreating && !isSessionDateAllowed(trimmedDate)) {
+      setInvalidFields(['date']);
+      setError('Tanggal sesi baru tidak boleh sebelum hari ini.');
       return;
     }
 
@@ -232,6 +226,7 @@ function SessionFormContent({
         practicalName: selectedClass?.practicalName ?? initialData?.practicalName ?? 'Praktikum',
         labId: selectedLab.id,
         labName: selectedLab.name,
+        gracePeriodMinutes: selectedLab.gracePeriodMinutes ?? initialData?.gracePeriodMinutes ?? 15,
         date: trimmedDate,
         startTime: trimmedStart,
         endTime: trimmedEnd,
@@ -449,7 +444,6 @@ function SessionFormContent({
                   target={activePicker}
                   isCreating={isCreating}
                   date={date}
-                  todayDate={todayDate}
                   startTime={startTime}
                   onCancel={() => setActivePicker(null)}
                   onConfirm={(value) => chooseTime(activePicker, value)}
@@ -617,7 +611,6 @@ function TimeWheelPicker({
   target,
   isCreating,
   date,
-  todayDate,
   startTime,
   onCancel,
   onConfirm,
@@ -626,7 +619,6 @@ function TimeWheelPicker({
   target: 'start' | 'end';
   isCreating: boolean;
   date: string;
-  todayDate: string;
   startTime: string;
   onCancel: () => void;
   onConfirm: (value: string) => void;
@@ -638,7 +630,7 @@ function TimeWheelPicker({
   const allowed = (candidateHour: number, candidateMinute: number) => {
     const candidate = `${String(candidateHour).padStart(2, '0')}:${String(candidateMinute).padStart(2, '0')}`;
     if (target === 'start') {
-      return (!isCreating || date !== todayDate || isSessionStartAllowed(date, candidate)) && candidate !== '23:59';
+      return (!isCreating || isSessionDateAllowed(date)) && candidate !== '23:59';
     }
     return candidate > startTime;
   };
@@ -651,9 +643,7 @@ function TimeWheelPicker({
       <Text style={styles.pickerHint}>
         {target === 'end'
           ? 'Waktu sebelum jam mulai dinonaktifkan.'
-          : isCreating && date === todayDate
-            ? 'Pilih waktu sekarang atau setelahnya.'
-            : 'Gulir jam dan menit untuk mengatur waktu.'}
+          : 'Gulir jam dan menit untuk memilih waktu pada tanggal sesi.'}
       </Text>
       <View style={styles.wheelLabels}>
         <Text style={styles.wheelLabel}>Jam</Text>

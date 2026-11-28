@@ -6,6 +6,7 @@ import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import type { PracticeSession } from '@/types';
 import { formatDate, formatTimeRange } from '@/utils/format';
+import { getAttendanceDeadline } from '@/utils/session-time';
 
 interface SessionDetailsCardProps {
   session: PracticeSession;
@@ -24,6 +25,19 @@ const DETAILS: { key: 'practicalName' | 'date' | 'time' | 'place' | 'topic' | 'a
 ];
 
 export function SessionDetailsCard({ session, place, assistantName, onEdit }: SessionDetailsCardProps) {
+  const deadline = getAttendanceDeadline(session);
+  const deadlineLabel = deadline
+    ? new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).format(deadline) + ' WIB'
+    : null;
+  const gracePeriodMinutes = session.gracePeriodMinutes ?? 15;
   const values = {
     practicalName: session.practicalName,
     date: formatDate(session.date),
@@ -56,6 +70,19 @@ export function SessionDetailsCard({ session, place, assistantName, onEdit }: Se
           last={index === DETAILS.length - 1}
         />
       ))}
+      <View style={styles.deadlineNotice}>
+        <AppIcon name="time" size={18} color={AppColors.primary} />
+        <View style={styles.deadlineText}>
+          <Text style={styles.deadlineTitle}>Batas presensi tepat waktu</Text>
+          <Text style={styles.deadlineDescription}>
+            {deadlineLabel
+              ? `Sampai ${deadlineLabel}. Setelah itu, presensi tercatat terlambat.`
+              : session.status === 'scheduled'
+                ? `Dihitung ${gracePeriodMinutes} menit sejak asisten membuka sesi.`
+                : 'Waktu pembukaan sesi belum tercatat. Batas waktu belum dapat ditampilkan.'}
+          </Text>
+        </View>
+      </View>
     </View>
   );
 }
@@ -105,6 +132,18 @@ const styles = StyleSheet.create({
     borderBottomColor: AppColors.border,
   },
   lastRow: { borderBottomWidth: 0, paddingBottom: 0 },
+  deadlineNotice: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.two,
+    marginTop: Spacing.three,
+    padding: Spacing.three,
+    borderRadius: Radius.md,
+    backgroundColor: AppColors.primarySoft,
+  },
+  deadlineText: { flex: 1, gap: 3 },
+  deadlineTitle: { color: AppColors.primaryDark, fontSize: 13, fontWeight: '800' },
+  deadlineDescription: { color: AppColors.text, fontSize: 12, lineHeight: 17 },
   label: { width: 94, fontSize: 14, color: AppColors.textMuted },
   value: { flex: 1, fontSize: 14, fontWeight: '600', color: AppColors.text },
 });
