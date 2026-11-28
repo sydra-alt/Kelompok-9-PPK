@@ -86,7 +86,7 @@ export default function AttendanceRecapScreen() {
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.heading}>
         <Text style={styles.title}>Rekap Presensi Praktikum</Text>
-        <Text style={styles.subtitle}>{selectedSession.className} · Mata Kuliah: {selectedSession.practicalName}</Text>
+        <Text style={styles.subtitle}>{selectedSession.className} · {selectedSession.practicalName}</Text>
       </View>
 
       <ConnectionBanner
@@ -114,7 +114,7 @@ export default function AttendanceRecapScreen() {
               <View style={styles.sessionText}>
                 <Text style={styles.sessionName}>{selectedSession.className}</Text>
                 <Text style={styles.sessionMeta}>
-                  Mata Kuliah: {selectedSession.practicalName} • {formatDate(selectedSession.date)}
+                  {selectedSession.practicalName} • {formatDate(selectedSession.date)}
                 </Text>
                 <Text style={styles.sessionMeta}>
                   {formatTimeRange(selectedSession.startTime, selectedSession.endTime)} •{' '}

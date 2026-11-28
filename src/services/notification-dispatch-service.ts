@@ -332,7 +332,7 @@ export async function notifySessionOpened(
   session: PracticeSession,
 ): Promise<NotificationDispatchResult> {
   const locationLabel = session.labName;
-  const body = `Sesi ${session.className} (Mata Kuliah: ${session.practicalName}) telah dibuka${locationLabel ? ` di ${locationLabel}` : ''}. Silakan lakukan presensi sebelum sesi ditutup.`;
+  const body = `Sesi ${session.className} (${session.practicalName}) telah dibuka${locationLabel ? ` di ${locationLabel}` : ''}. Silakan lakukan presensi sebelum sesi ditutup.`;
 
   return dispatchToUsers(
     () => (session.classId ? getClassStudentIds(session.classId) : Promise.resolve([])),
@@ -353,7 +353,7 @@ export async function notifyScheduleChanged(
   session: PracticeSession,
 ): Promise<NotificationDispatchResult> {
   const locationLabel = session.labName;
-  const body = `Jadwal sesi ${session.className} (Mata Kuliah: ${session.practicalName}) diperbarui: ${safeFormatDate(session.date)}, ${session.startTime}–${session.endTime} WIB${locationLabel ? ` di ${locationLabel}` : ''}.`;
+  const body = `Jadwal sesi ${session.className} (${session.practicalName}) diperbarui: ${safeFormatDate(session.date)}, ${session.startTime}–${session.endTime} WIB${locationLabel ? ` di ${locationLabel}` : ''}.`;
 
   return dispatchToUsers(
     () => (session.classId ? getClassStudentIds(session.classId) : Promise.resolve([])),
@@ -377,7 +377,7 @@ export async function notifyPermissionDecision(
 ): Promise<NotificationDispatchResult> {
   const approved = decision === 'approved';
   const trimmedNote = note?.trim();
-  const baseBody = `Pengajuan izin kelas ${request.className} (Mata Kuliah: ${request.practicalName}, ${safeFormatDate(request.sessionDate)}) telah ${approved ? 'disetujui' : 'ditolak'}.`;
+  const baseBody = `Pengajuan izin kelas ${request.className} (${request.practicalName}, ${safeFormatDate(request.sessionDate)}) telah ${approved ? 'disetujui' : 'ditolak'}.`;
   const body = trimmedNote ? `${baseBody} Catatan: ${trimmedNote}` : baseBody;
 
   return dispatchToUsers(() => Promise.resolve([request.studentId]), {

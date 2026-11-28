@@ -1,0 +1,110 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { AppIcon, type AppIconName } from '@/components/AppIcon';
+import { StatusBadge } from '@/components/StatusBadge';
+import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
+import { Spacing } from '@/constants/theme';
+import type { PracticeSession } from '@/types';
+import { formatDate, formatTimeRange } from '@/utils/format';
+
+interface SessionDetailsCardProps {
+  session: PracticeSession;
+  place: string;
+  assistantName: string;
+  onEdit?: () => void;
+}
+
+const DETAILS: { key: 'practicalName' | 'date' | 'time' | 'place' | 'topic' | 'assistantName'; label: string; icon: AppIconName }[] = [
+  { key: 'practicalName', label: 'Mata Kuliah', icon: 'book' },
+  { key: 'date', label: 'Tanggal', icon: 'calendar' },
+  { key: 'time', label: 'Waktu', icon: 'time' },
+  { key: 'place', label: 'Tempat', icon: 'location' },
+  { key: 'topic', label: 'Topik', icon: 'topic' },
+  { key: 'assistantName', label: 'Asisten', icon: 'assistant' },
+];
+
+export function SessionDetailsCard({ session, place, assistantName, onEdit }: SessionDetailsCardProps) {
+  const values = {
+    practicalName: session.practicalName,
+    date: formatDate(session.date),
+    time: formatTimeRange(session.startTime, session.endTime),
+    place,
+    topic: session.topic?.trim() || 'Belum ditentukan',
+    assistantName: assistantName.trim() || 'Belum ditentukan',
+  };
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.heading}>
+        <Text style={styles.title}>{session.className}</Text>
+        <View style={styles.actions}>
+          <StatusBadge status={session.status} />
+          {onEdit ? (
+            <Pressable onPress={onEdit} style={styles.editButton} accessibilityRole="button">
+              <Text style={styles.editButtonText}>Edit Sesi</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+      <View style={styles.divider} />
+      {DETAILS.map((detail, index) => (
+        <InfoRow
+          key={detail.key}
+          icon={detail.icon}
+          label={detail.label}
+          value={values[detail.key]}
+          last={index === DETAILS.length - 1}
+        />
+      ))}
+    </View>
+  );
+}
+
+function InfoRow({
+  icon,
+  label,
+  value,
+  last,
+}: {
+  icon: AppIconName;
+  label: string;
+  value: string;
+  last: boolean;
+}) {
+  return (
+    <View style={[styles.row, last && styles.lastRow]}>
+      <AppIcon name={icon} size={18} color={AppColors.primary} />
+      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.value}>{value}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: AppColors.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: AppColors.border,
+    padding: Spacing.four,
+    ...CardShadow,
+  },
+  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
+  title: { flex: 1, fontSize: 22, fontWeight: '800', color: AppColors.text },
+  actions: { alignItems: 'flex-end', gap: Spacing.two },
+  editButton: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.pill, backgroundColor: AppColors.primarySoft },
+  editButtonText: { color: AppColors.primary, fontSize: 12, fontWeight: '700' },
+  divider: { height: 1, backgroundColor: AppColors.border, marginVertical: Spacing.three },
+  row: {
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two + 2,
+    paddingVertical: Spacing.two,
+    borderBottomWidth: 1,
+    borderBottomColor: AppColors.border,
+  },
+  lastRow: { borderBottomWidth: 0, paddingBottom: 0 },
+  label: { width: 94, fontSize: 14, color: AppColors.textMuted },
+  value: { flex: 1, fontSize: 14, fontWeight: '600', color: AppColors.text },
+});

@@ -11,6 +11,8 @@ const ICONS = {
   location: ['mappin.and.ellipse', 'location_on'],
   school: ['building.2.fill', 'school'],
   class: ['tag.fill', 'label'],
+  book: ['book.fill', 'menu_book'],
+  topic: ['text.book.closed.fill', 'topic'],
   person: ['person.fill', 'person'],
   assistant: ['person.crop.rectangle.stack.fill', 'support_agent'],
   search: ['magnifyingglass', 'search'],
@@ -37,6 +39,8 @@ const ICONS = {
   arrowRight: ['chevron.right', 'chevron_right'],
   check: ['checkmark', 'check'],
 } as const satisfies Record<string, readonly [SFSymbol, string]>;
+
+export type AppIconName = keyof typeof ICONS;
 
 const LEGACY_NAMES: Record<string, keyof typeof ICONS> = {
   '🗓️': 'schedule', '📅': 'calendar', '⏰': 'time', '◷': 'time', '📍': 'location',

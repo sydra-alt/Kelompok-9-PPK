@@ -499,7 +499,7 @@ function ActivityRow({
       style={({ pressed }) => [styles.activityRow, pressed && styles.pressed]}>
       <View style={styles.activityText}>
         <Text style={styles.activityName}>{session.className}</Text>
-        <Text style={styles.bodyText}>Mata Kuliah: {session.practicalName}</Text>
+        <Text style={styles.bodyText}>{session.practicalName}</Text>
         <Text style={styles.bodyText}>
           {formatDate(session.date)} · {formatTimeRange(session.startTime, session.endTime)}
         </Text>

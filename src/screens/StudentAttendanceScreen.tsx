@@ -223,7 +223,7 @@ export default function StudentAttendanceScreen() {
         <View style={styles.titleRow}>
           <View style={styles.titleBlock}>
             <Text style={styles.title}>{session.className}</Text>
-            <Text style={styles.subtitle}>Mata Kuliah: {session.practicalName}</Text>
+            <Text style={styles.subtitle}>{session.practicalName}</Text>
           </View>
           <StatusBadge status={session.status} />
         </View>

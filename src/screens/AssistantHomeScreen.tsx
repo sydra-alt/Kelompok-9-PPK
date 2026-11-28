@@ -213,8 +213,8 @@ export default function AssistantHomeScreen() {
       const notifResult = await setSessionStatus(session.id, nextStatus);
       const baseMessage =
         nextStatus === 'open'
-          ? `Sesi ${session.className} (Mata Kuliah: ${session.practicalName}) berhasil dibuka. Praktikan dapat melakukan presensi.`
-          : `Sesi ${session.className} (Mata Kuliah: ${session.practicalName}) berhasil ditutup. Presensi dinonaktifkan.`;
+          ? `Sesi ${session.className} (${session.practicalName}) berhasil dibuka. Praktikan dapat melakukan presensi.`
+          : `Sesi ${session.className} (${session.practicalName}) berhasil ditutup. Presensi dinonaktifkan.`;
       setFeedback(
         buildNotificationFeedback('Status sesi berhasil diperbarui', baseMessage, notifResult),
       );
@@ -588,7 +588,7 @@ export default function AssistantHomeScreen() {
                               NIM: {req.studentIdentifier} • {req.className}
                             </Text>
                             <Text style={styles.permSessionMeta}>
-                              Mata Kuliah: {req.practicalName} ({formatDate(req.sessionDate)})
+                              {req.practicalName} ({formatDate(req.sessionDate)})
                             </Text>
                           </View>
                           <PermissionStatusBadge status={req.status} />
@@ -672,7 +672,7 @@ export default function AssistantHomeScreen() {
                           <View style={styles.classHeader}>
                             <View style={styles.classTitleBlock}>
                               <Text style={styles.classNameText}>{cls.name}</Text>
-                              <Text style={styles.classPracticalText}>Mata Kuliah: {cls.practicalName}</Text>
+                              <Text style={styles.classPracticalText}>{cls.practicalName}</Text>
                             </View>
                             <View style={styles.classActions}>
                               <Pressable
@@ -932,10 +932,10 @@ export default function AssistantHomeScreen() {
                 topic: data.topic,
                 assistantName: data.assistantName,
               });
-              setFeedback(buildNotificationFeedback('Jadwal sesi diperbarui', `Sesi ${data.className} (Mata Kuliah: ${data.practicalName}) berhasil diperbarui.`, notifResult));
+              setFeedback(buildNotificationFeedback('Jadwal sesi diperbarui', `Sesi ${data.className} (${data.practicalName}) berhasil diperbarui.`, notifResult));
             } else {
               await createSession(data);
-              setFeedback({ type: 'success', title: 'Sesi praktikum dijadwalkan', message: `Sesi ${data.className} (Mata Kuliah: ${data.practicalName}) di ${data.labName} berhasil dibuat.` });
+              setFeedback({ type: 'success', title: 'Sesi praktikum dijadwalkan', message: `Sesi ${data.className} (${data.practicalName}) di ${data.labName} berhasil dibuat.` });
             }
           } catch (error) {
             reportActionError('Sesi praktikum gagal disimpan', error, 'Periksa jadwal, koneksi, dan izin Firebase.');
@@ -997,7 +997,7 @@ export default function AssistantHomeScreen() {
         <ConfirmActionModal
           visible={Boolean(toggleStatusModal)}
           action={toggleStatusModal.nextStatus === 'open' ? 'open' : 'close'}
-          sessionName={`${toggleStatusModal.session.className} · Mata Kuliah: ${toggleStatusModal.session.practicalName}`}
+          sessionName={`${toggleStatusModal.session.className} · ${toggleStatusModal.session.practicalName}`}
           onCancel={() => setToggleStatusModal(null)}
           onConfirm={() => void handleConfirmToggleSession()}
         />

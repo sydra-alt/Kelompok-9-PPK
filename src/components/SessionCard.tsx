@@ -48,7 +48,7 @@ export function SessionCard({
       }}
       disabled={!onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${session.className}, Mata Kuliah ${session.practicalName}`}
+      accessibilityLabel={`${session.className}, ${session.practicalName}`}
       entering={FadeInDown.springify().damping(18).mass(0.8)}
       style={[styles.card, pressStyle]}>
       <View style={[styles.accentBar, session.status === 'open' && styles.accentBarOpen]} />
@@ -59,7 +59,7 @@ export function SessionCard({
               {session.className}
             </Text>
             <Text style={styles.topic} numberOfLines={1}>
-              Mata Kuliah: {session.practicalName}
+              {session.practicalName}
             </Text>
             {session.topic ? (
               <Text style={styles.topic} numberOfLines={1}>

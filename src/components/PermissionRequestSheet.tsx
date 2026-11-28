@@ -95,7 +95,7 @@ export function PermissionRequestSheet({
 
           <View style={styles.sessionBox}>
             <Text style={styles.sessionTitle}>
-              Kelas {session.className} • Mata Kuliah: {session.practicalName}
+              Kelas {session.className} • {session.practicalName}
             </Text>
             <Text style={styles.sessionMeta}>
               {formatDate(session.date)} • {formatTimeRange(session.startTime, session.endTime)}

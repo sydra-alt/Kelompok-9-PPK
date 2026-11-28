@@ -243,7 +243,7 @@ function HistoryItem({ entry, onPress }: { entry: HistoryEntry; onPress: () => v
       <View style={styles.itemBody}>
         <Text style={styles.itemTitle}>{entry.session.className}</Text>
         <Text style={styles.itemMeta}>
-          Mata Kuliah: {entry.session.practicalName} • {formatDate(entry.session.date)}
+          {entry.session.practicalName} • {formatDate(entry.session.date)}
         </Text>
         <Text style={styles.itemTime}>{detailText}</Text>
       </View>

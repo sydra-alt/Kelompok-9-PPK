@@ -235,7 +235,7 @@ export default function StudentHomeScreen() {
                         </Text>
                         {cls?.practicalName ? (
                           <Text style={[styles.classChipMeta, active && styles.classChipMetaActive]}>
-                            Mata Kuliah: {cls.practicalName}
+                            {cls.practicalName}
                           </Text>
                         ) : null}
                         <Text style={[styles.classChipMeta, active && styles.classChipMetaActive]}>

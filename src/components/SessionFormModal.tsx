@@ -138,17 +138,23 @@ function SessionFormContent({
     initialData?.assistantName ?? defaultAssistantName ?? '',
   );
   const [error, setError] = useState<string | null>(null);
+  const [invalidFields, setInvalidFields] = useState<('class' | 'lab' | 'date' | 'start' | 'end')[]>([]);
   const [submitting, setSubmitting] = useState(false);
+
+  const clearFieldErrors = () => {
+    setInvalidFields([]);
+    setError(null);
+  };
 
   const handleSelectLab = (nextLab: Lab) => {
     setPreferredLabId(nextLab.id);
-    setError(null);
+    clearFieldErrors();
   };
 
   const chooseDate = (nextDate: Date) => {
     const nextDateKey = dateKey(nextDate);
     setDate(nextDateKey);
-    setError(null);
+    clearFieldErrors();
     setActivePicker(null);
     if (isCreating && nextDateKey === todayDate) {
       const minimumStart = getJakartaNowParts().time;
@@ -168,19 +174,21 @@ function SessionFormContent({
     } else {
       setEndTime(value);
     }
-    setError(null);
+    clearFieldErrors();
     setActivePicker(null);
   };
 
   const handleSubmit = async () => {
     const selectedClass = classes.find((c) => c.id === selectedClassId);
     if (!selectedClass && !initialData) {
+      setInvalidFields(['class']);
       setError('Pilih kelas praktikum terlebih dahulu.');
       return;
     }
 
     const selectedLab = labs.find((lab) => lab.id === selectedLabId);
     if (!selectedLab) {
+      setInvalidFields(['lab']);
       setError('Pilih laboratorium pelaksanaan praktikum terlebih dahulu.');
       return;
     }
@@ -190,28 +198,33 @@ function SessionFormContent({
     const trimmedEnd = endTime.trim();
 
     if (!trimmedDate || !DATE_PATTERN.test(trimmedDate)) {
+      setInvalidFields(['date']);
       setError('Tanggal praktikum wajib diisi dengan format YYYY-MM-DD.');
       return;
     }
     if (!trimmedStart || !TIME_PATTERN.test(trimmedStart)) {
+      setInvalidFields(['start']);
       setError('Waktu mulai wajib diisi dengan format HH:mm (mis. 08:00).');
       return;
     }
     if (!trimmedEnd || !TIME_PATTERN.test(trimmedEnd)) {
+      setInvalidFields(['end']);
       setError('Waktu selesai wajib diisi dengan format HH:mm (mis. 10:00).');
       return;
     }
     if (trimmedStart >= trimmedEnd) {
+      setInvalidFields(['start', 'end']);
       setError('Waktu mulai harus lebih awal daripada waktu selesai.');
       return;
     }
     if (isCreating && !isSessionStartAllowed(trimmedDate, trimmedStart)) {
+      setInvalidFields(['date', 'start']);
       setError('Untuk sesi baru, tanggal dan waktu mulai harus sekarang atau setelahnya.');
       return;
     }
 
     setSubmitting(true);
-    setError(null);
+    clearFieldErrors();
     try {
       await onSubmit({
         classId: selectedClass?.id ?? initialData?.classId ?? '',
@@ -261,7 +274,6 @@ function SessionFormContent({
         </View>
 
         {error ? <FeedbackBanner type="error" title="Sesi belum tersimpan" message={error} /> : null}
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
         <ScrollView
           style={styles.formScroll}
@@ -272,6 +284,7 @@ function SessionFormContent({
           {!initialData ? (
             <View style={styles.field}>
               <Text style={styles.label}>Pilih Kelas untuk Sesi</Text>
+              <View style={[styles.choiceField, invalidFields.includes('class') && styles.invalidOutline]}>
               {classes.length === 0 ? (
                 <Text style={styles.noClassesWarning}>
                   Belum ada kelas. Buat kelas terlebih dahulu.
@@ -284,23 +297,28 @@ function SessionFormContent({
                       <Pressable
                         key={c.id}
                         testID={`session-class-option-${c.id}`}
-                        onPress={() => setSelectedClassId(c.id)}
+                        onPress={() => {
+                          setSelectedClassId(c.id);
+                          clearFieldErrors();
+                        }}
                         accessibilityRole="button"
                         accessibilityState={{ selected }}
                         style={[styles.chip, selected && styles.chipSelected]}>
                         <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                          {c.name} — Mata Kuliah: {c.practicalName}
+                          {c.name} - {c.practicalName}
                         </Text>
                       </Pressable>
                     );
                   })}
                 </View>
               )}
+              </View>
             </View>
           ) : null}
 
           <View style={styles.field}>
             <Text style={styles.label}>Pilih Laboratorium</Text>
+              <View style={[styles.choiceField, invalidFields.includes('lab') && styles.invalidOutline]}>
             {labs.length === 0 ? (
               <Text style={styles.noClassesWarning}>
                 Belum ada laboratorium. Tambahkan laboratorium di tab Lab terlebih dahulu.
@@ -326,6 +344,7 @@ function SessionFormContent({
                 })}
               </View>
             )}
+              </View>
           </View>
 
           <View style={styles.field}>
@@ -334,7 +353,7 @@ function SessionFormContent({
               accessibilityRole="button"
               disabled={submitting}
               onPress={() => setActivePicker('date')}
-              style={styles.pickerButton}>
+              style={[styles.pickerButton, invalidFields.includes('date') && styles.invalidOutline]}>
               <Text style={styles.pickerButtonText}>{formatDateLabel(date)}</Text>
               <AppIcon name="calendar" size={18} color={AppColors.primary} />
             </Pressable>
@@ -343,14 +362,14 @@ function SessionFormContent({
           <View style={styles.row}>
             <View style={[styles.field, styles.flex]}>
               <Text style={styles.label}>Waktu Mulai</Text>
-              <Pressable disabled={submitting} onPress={() => setActivePicker('start')} style={styles.pickerButton}>
+              <Pressable disabled={submitting} onPress={() => setActivePicker('start')} style={[styles.pickerButton, invalidFields.includes('start') && styles.invalidOutline]}>
                 <Text style={styles.pickerButtonText}>{startTime || 'Pilih jam'}</Text>
                 <AppIcon name="time" size={18} color={AppColors.primary} />
               </Pressable>
             </View>
             <View style={[styles.field, styles.flex]}>
               <Text style={styles.label}>Waktu Selesai</Text>
-              <Pressable disabled={submitting || !startTime} onPress={() => setActivePicker('end')} style={styles.pickerButton}>
+              <Pressable disabled={submitting || !startTime} onPress={() => setActivePicker('end')} style={[styles.pickerButton, invalidFields.includes('end') && styles.invalidOutline]}>
                 <Text style={styles.pickerButtonText}>{endTime || 'Pilih jam'}</Text>
                 <AppIcon name="time" size={18} color={AppColors.primary} />
               </Pressable>
@@ -735,13 +754,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: -Spacing.one,
   },
-  errorText: {
-    color: AppColors.danger,
-    fontSize: 13,
-    backgroundColor: AppColors.dangerSoft,
-    padding: Spacing.two,
-    borderRadius: Radius.md,
-  },
   noClassesWarning: {
     color: AppColors.warning,
     fontSize: 13,
@@ -754,6 +766,15 @@ const styles = StyleSheet.create({
   },
   field: {
     gap: 6,
+  },
+  choiceField: {
+    borderWidth: 1,
+    borderColor: 'transparent',
+    borderRadius: Radius.md,
+    padding: 4,
+  },
+  invalidOutline: {
+    borderColor: AppColors.danger,
   },
   row: {
     flexDirection: 'row',

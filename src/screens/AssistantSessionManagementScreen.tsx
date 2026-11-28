@@ -9,8 +9,8 @@ import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
 import { LoadingState } from '@/components/LoadingState';
+import { SessionDetailsCard } from '@/components/SessionDetailsCard';
 import { SessionFormModal } from '@/components/SessionFormModal';
-import { StatusBadge } from '@/components/StatusBadge';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAssistantData } from '@/context/AssistantDataContext';
@@ -21,7 +21,7 @@ import { subscribeSession } from '@/services/assistant-data-service';
 import { getErrorMessage } from '@/services/errors';
 import { buildNotificationFeedback } from '@/services/notification-dispatch-service';
 import type { PracticeSession, SessionStatus } from '@/types';
-import { formatClock, formatDate, formatTimeRange } from '@/utils/format';
+import { formatClock } from '@/utils/format';
 import { isWithinSessionWindow } from '@/utils/session-time';
 
 type PendingAction = 'open' | 'close';
@@ -161,14 +161,6 @@ export default function AssistantSessionManagementScreen() {
   return (
     <>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.hero}>
-          <Text style={styles.eyebrow}>PENGELOLAAN SESI PRAKTIKUM</Text>
-          <Text style={styles.title}>{session.className}</Text>
-          <View style={styles.heroMeta}>
-            <StatusBadge status={session.status} />
-          </View>
-        </View>
-
         {feedback ? (
           <FeedbackBanner
             type={feedback.type}
@@ -179,44 +171,14 @@ export default function AssistantSessionManagementScreen() {
           />
         ) : null}
 
-        {/* Informasi Sesi & Aksi Edit */}
-        <View style={styles.card}>
-          <View style={styles.cardHeaderRow}>
-            <Text style={styles.cardTitle}>Informasi Sesi</Text>
-            <Pressable
-              onPress={() => setEditModalVisible(true)}
-              style={styles.editButton}
-              accessibilityRole="button">
-              <Text style={styles.editButtonText}>Edit Sesi</Text>
-            </Pressable>
-          </View>
-          <InfoRow label="Tanggal" value={formatDate(session.date)} />
-          <InfoRow label="Waktu" value={formatTimeRange(session.startTime, session.endTime)} />
-          <InfoRow
-            label="Laboratorium"
-            value={
-              linkedLab
-                ? `${linkedLab.name}${linkedLab.building ? ` (${linkedLab.building})` : ''}`
-                : (session.labName ?? 'Belum ditautkan')
-            }
-          />
-          <InfoRow label="Mata Kuliah" value={session.practicalName} />
-          <InfoRow label="Topik" value={session.topic ?? 'Belum ditentukan'} />
-          <InfoRow
-            label="Asisten Pengampu"
-            value={session.assistantName ?? assistantName}
-            last
-          />
-          {!session.labId ? (
-            <View style={styles.labWarningBanner}>
-              <Text style={styles.labWarningText}>
-                ⚠️ Sesi ini belum tertaut ke laboratorium. Tekan &ldquo;Edit Sesi&rdquo; untuk
-                memilih lab agar presensi lokasi &amp; peta aktif.
-              </Text>
-            </View>
-          ) : null}
-        </View>
-
+        <SessionDetailsCard
+          session={session}
+          place={linkedLab
+            ? `${linkedLab.name}${linkedLab.building ? ` (${linkedLab.building})` : ''}`
+            : session.labName ?? 'Belum ditautkan'}
+          assistantName={session.assistantName ?? assistantName}
+          onEdit={() => setEditModalVisible(true)}
+        />
         {/* Rekap Kehadiran Real-Time */}
         <View style={styles.attendanceCard}>
           <View style={styles.attendanceHeader}>
@@ -342,7 +304,7 @@ export default function AssistantSessionManagementScreen() {
       <ConfirmActionModal
         visible={pendingAction !== null}
         action={pendingAction ?? 'open'}
-        sessionName={`${session.className} · Mata Kuliah: ${session.practicalName}`}
+        sessionName={`${session.className} · ${session.practicalName}`}
         onCancel={() => setPendingAction(null)}
         onConfirm={() => void confirmAction()}
       />
@@ -387,23 +349,6 @@ export default function AssistantSessionManagementScreen() {
   );
 }
 
-function InfoRow({
-  label,
-  value,
-  last = false,
-}: {
-  label: string;
-  value: string;
-  last?: boolean;
-}) {
-  return (
-    <View style={[styles.infoRow, last && styles.infoRowLast]}>
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue}>{value}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   qrFab: {
     position: 'absolute', right: Spacing.three, bottom: Spacing.three,
@@ -422,30 +367,6 @@ const styles = StyleSheet.create({
     paddingBottom: 104,
     gap: Spacing.three,
   },
-  hero: {
-    backgroundColor: AppColors.primary,
-    borderRadius: Radius.xl,
-    padding: Spacing.four,
-    gap: Spacing.two,
-  },
-  eyebrow: {
-    color: 'rgba(255,255,255,0.75)',
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.4,
-  },
-  title: {
-    color: AppColors.textOnPrimary,
-    fontSize: 23,
-    lineHeight: 29,
-    fontWeight: '800',
-  },
-  heroMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: Spacing.one,
-  },
   card: {
     backgroundColor: AppColors.surface,
     borderRadius: Radius.lg,
@@ -454,51 +375,10 @@ const styles = StyleSheet.create({
     borderColor: AppColors.border,
     ...CardShadow,
   },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: Spacing.two,
-  },
   cardTitle: {
     color: AppColors.text,
     fontSize: 16,
     fontWeight: '800',
-  },
-  editButton: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    borderColor: AppColors.border,
-  },
-  editButtonText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: AppColors.primary,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: Spacing.three,
-    paddingVertical: Spacing.two + 2,
-    borderBottomWidth: 1,
-    borderBottomColor: AppColors.border,
-  },
-  infoRowLast: {
-    borderBottomWidth: 0,
-    paddingBottom: 0,
-  },
-  infoLabel: {
-    color: AppColors.textMuted,
-    fontSize: 13,
-  },
-  infoValue: {
-    flex: 1,
-    textAlign: 'right',
-    color: AppColors.text,
-    fontSize: 13,
-    fontWeight: '600',
   },
   attendanceCard: {
     backgroundColor: AppColors.surface,
@@ -585,18 +465,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontStyle: 'italic',
     marginTop: 3,
-  },
-  labWarningBanner: {
-    backgroundColor: AppColors.warningSoft,
-    borderRadius: Radius.md,
-    padding: Spacing.two + 2,
-    marginTop: Spacing.three,
-  },
-  labWarningText: {
-    color: AppColors.warning,
-    fontSize: 12,
-    lineHeight: 17,
-    fontWeight: '600',
   },
   time: {
     color: AppColors.success,

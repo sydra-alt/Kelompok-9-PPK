@@ -108,7 +108,7 @@ function PermissionDecisionContent({
               </Text>
             </View>
             <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Kelas & Mata Kuliah</Text>
+              <Text style={styles.infoLabel}>Kelas & Praktikum</Text>
               <Text style={styles.infoValue}>
                 {request.className} • {request.practicalName}
               </Text>

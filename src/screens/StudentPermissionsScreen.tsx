@@ -191,7 +191,7 @@ function PermissionRequestCard({
         <View style={styles.titleBlock}>
           <Text style={styles.practicalName}>{item.className}</Text>
           <Text style={styles.sessionMeta}>
-            Mata Kuliah: {item.practicalName} • {item.sessionDate ? formatDate(item.sessionDate) : '-'}
+            {item.practicalName} • {item.sessionDate ? formatDate(item.sessionDate) : '-'}
           </Text>
         </View>
         <PermissionStatusBadge status={item.status} />

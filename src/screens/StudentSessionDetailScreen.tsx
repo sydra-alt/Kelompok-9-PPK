@@ -10,7 +10,7 @@ import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
 import { LoadingState } from '@/components/LoadingState';
 import { PermissionRequestSheet } from '@/components/PermissionRequestSheet';
 import { AiSentimentChip, PermissionStatusBadge } from '@/components/PermissionStatusBadge';
-import { StatusBadge } from '@/components/StatusBadge';
+import { SessionDetailsCard } from '@/components/SessionDetailsCard';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
@@ -21,7 +21,7 @@ import { getErrorMessage } from '@/services/errors';
 import { classifyPermissionRequest, submitPermissionRequest } from '@/services/permission-service';
 import { subscribeSession } from '@/services/student-data-service';
 import type { PracticeSession } from '@/types';
-import { formatDate, formatDateTime, formatTimeRange } from '@/utils/format';
+import { formatDateTime } from '@/utils/format';
 
 interface Feedback {
   type: FeedbackType;
@@ -235,29 +235,11 @@ export default function StudentSessionDetailScreen() {
           />
         ) : null}
 
-        <View style={styles.card}>
-          <View style={styles.titleRow}>
-            <View style={styles.titleBlock}>
-              <Text style={styles.practicalName}>{session.className}</Text>
-              {session.topic ? <Text style={styles.topic}>{session.topic}</Text> : null}
-            </View>
-            <StatusBadge status={session.status} />
-          </View>
-
-          <View style={styles.divider} />
-
-          <InfoRow icon="📚" label="Mata Kuliah" value={session.practicalName} />
-          <InfoRow icon="📅" label="Tanggal" value={formatDate(session.date)} />
-          <InfoRow
-            icon="⏰"
-            label="Waktu"
-            value={formatTimeRange(session.startTime, session.endTime)}
-          />
-          {session.labName ? <InfoRow icon="📍" label="Laboratorium" value={session.labName} /> : null}
-          {session.assistantName ? (
-            <InfoRow icon="🧑‍🏫" label="Asisten" value={session.assistantName} />
-          ) : null}
-        </View>
+        <SessionDetailsCard
+          session={session}
+          place={session.labName ?? 'Belum ditautkan'}
+          assistantName={session.assistantName ?? 'Belum ditentukan'}
+        />
 
         {/* Bagian Presensi */}
         <View style={styles.card}>
@@ -416,16 +398,6 @@ export default function StudentSessionDetailScreen() {
   );
 }
 
-function InfoRow({ icon, label, value }: { icon: string; label: string; value: string }) {
-  return (
-    <View style={styles.infoRow}>
-      <AppIcon name={icon} size={16} color={AppColors.primary} />
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue}>{value}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   content: {
     width: '100%',
@@ -443,49 +415,6 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
     gap: Spacing.three,
     ...CardShadow,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: Spacing.two,
-  },
-  titleBlock: {
-    flex: 1,
-    gap: 4,
-  },
-  practicalName: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: AppColors.text,
-  },
-  topic: {
-    fontSize: 14,
-    color: AppColors.textMuted,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: AppColors.border,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two + 2,
-  },
-  infoIcon: {
-    fontSize: 15,
-    width: 22,
-    textAlign: 'center',
-  },
-  infoLabel: {
-    width: 80,
-    fontSize: 14,
-    color: AppColors.textMuted,
-  },
-  infoValue: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '600',
-    color: AppColors.text,
   },
   sectionTitle: {
     fontSize: 17,
