@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/AppButton';
+import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AppIcon } from '@/components/AppIcon';
 import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
 
@@ -267,6 +268,7 @@ function SessionFormContent({
           </Pressable>
         </View>
 
+        {error ? <FeedbackBanner type="error" title="Sesi belum tersimpan" message={error} /> : null}
         {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
         <ScrollView

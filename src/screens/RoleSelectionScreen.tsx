@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
+import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { getUsersByRole } from '@/data/users';
@@ -143,6 +144,9 @@ export default function RoleSelectionScreen() {
             )}
           </Section>
 
+          {error ? (
+            <FeedbackBanner type="error" title="Pilihan belum lengkap" message={error} />
+          ) : null}
           {error ? (
             <Text testID="role-selection-error" style={styles.error}>
               {error}

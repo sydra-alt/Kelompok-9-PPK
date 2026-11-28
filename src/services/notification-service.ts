@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   AndroidImportance,
   getExpoPushTokenAsync,
@@ -38,6 +39,8 @@ export interface PracticePushMessage {
   data: { type: string; sessionId?: string };
 }
 
+const PUSH_TOKEN_CACHE_PREFIX = '@ppk/push-token/';
+
 const emptyPushResult = (warning: string): PushDispatchResult => ({
   tokenCount: 0,
   acceptedCount: 0,
@@ -49,7 +52,10 @@ const emptyPushResult = (warning: string): PushDispatchResult => ({
  * Mendaftarkan Expo Push Token pada `users/{uid}.pushTokens`.
  * Format ini menjadi kontrak client/server untuk pengiriman notifikasi Sprint 3.
  */
-export async function registerPushToken(userId: string): Promise<string> {
+export async function registerPushToken(
+  userId: string,
+  options: { requestPermission?: boolean } = {},
+): Promise<string | null> {
   if (Platform.OS === 'web') {
     throw new AppError('notifications-unsupported', 'Push notification tersedia pada aplikasi Android dan iOS.');
   }
@@ -70,12 +76,14 @@ export async function registerPushToken(userId: string): Promise<string> {
   }
 
   const currentPermission = await getPermissionsAsync();
-  const permission =
-    currentPermission.status === 'granted'
+  const permission = currentPermission.status === 'granted'
+    ? currentPermission
+    : options.requestPermission === false
       ? currentPermission
       : await requestPermissionsAsync();
 
   if (permission.status !== 'granted') {
+    if (options.requestPermission === false) return null;
     const message = permission.canAskAgain
       ? 'Izin notifikasi diperlukan. Izinkan notifikasi lalu coba lagi.'
       : 'Izin notifikasi dinonaktifkan. Aktifkan melalui Pengaturan aplikasi.';
@@ -126,6 +134,8 @@ export async function registerPushToken(userId: string): Promise<string> {
     );
   }
 
+  await AsyncStorage.setItem(`${PUSH_TOKEN_CACHE_PREFIX}${userId}`, token).catch(() => undefined);
+
   return token;
 }
 
@@ -133,9 +143,6 @@ export async function registerPushToken(userId: string): Promise<string> {
 export async function unregisterPushToken(userId: string): Promise<void> {
   try {
     if (Platform.OS === 'web' || !Device.isDevice) return;
-    const permission = await getPermissionsAsync();
-    if (permission.status !== 'granted') return;
-
     if (Platform.OS === 'android') {
       await setNotificationChannelAsync('default', {
         name: 'Informasi Praktikum',
@@ -143,16 +150,28 @@ export async function unregisterPushToken(userId: string): Promise<void> {
       });
     }
 
-    const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
-    if (!projectId) return;
-    const token = (await getExpoPushTokenAsync({ projectId })).data;
+    const cacheKey = `${PUSH_TOKEN_CACHE_PREFIX}${userId}`;
+    let token = await AsyncStorage.getItem(cacheKey);
+    if (!token) {
+      const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
+      if (!projectId) return;
+      token = (await getExpoPushTokenAsync({ projectId })).data;
+    }
     await updateDoc(doc(getDb(), COLLECTIONS.users, userId), {
       pushTokens: arrayRemove(token),
       pushTokenUpdatedAt: serverTimestamp(),
     });
+    await AsyncStorage.removeItem(cacheKey).catch(() => undefined);
   } catch {
     // Token cleanup must not prevent the user from signing out.
   }
+}
+
+/** Read the OS permission without prompting, for optional settings UI. */
+export async function hasPushPermission(): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  const permission = await getPermissionsAsync();
+  return permission.status === 'granted';
 }
 
 /**

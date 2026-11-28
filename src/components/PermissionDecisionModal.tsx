@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 
 import { AiSentimentChip, PermissionStatusBadge } from '@/components/PermissionStatusBadge';
+import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
@@ -96,6 +97,7 @@ function PermissionDecisionContent({
             <PermissionStatusBadge status={request.status} />
           </View>
 
+          {error ? <FeedbackBanner type="error" title="Keputusan izin gagal disimpan" message={error} /> : null}
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
           <View style={styles.infoSection}>

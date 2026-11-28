@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
+import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
@@ -134,6 +135,8 @@ function LabFormContent({
             Koordinat dan radius dipakai sebagai acuan validasi presensi lokasi dan marker peta.
           </Text>
 
+          {error ? <FeedbackBanner type="error" title="Aksi laboratorium gagal" message={error} /> : null}
+          {locationInfo ? <FeedbackBanner type="success" title="Lokasi berhasil diambil" message={locationInfo} /> : null}
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
           {locationInfo ? <Text style={styles.infoText}>{locationInfo}</Text> : null}
 

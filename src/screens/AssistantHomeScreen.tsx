@@ -33,7 +33,7 @@ import { navigateTo } from '@/navigation/AppNavigator';
 import { findStudentByIdentifier } from '@/services/assistant-data-service';
 import { getErrorMessage } from '@/services/errors';
 import { buildNotificationFeedback } from '@/services/notification-dispatch-service';
-import { registerPushToken } from '@/services/notification-service';
+import { hasPushPermission, registerPushToken } from '@/services/notification-service';
 import type {
   Lab,
   PermissionRequest,
@@ -112,6 +112,11 @@ export default function AssistantHomeScreen() {
   const [registeringNotifications, setRegisteringNotifications] = useState(false);
   const [notificationFeedback, setNotificationFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [notificationSettingsAvailable, setNotificationSettingsAvailable] = useState(false);
+  const [notificationPermissionGranted, setNotificationPermissionGranted] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    void hasPushPermission().then(setNotificationPermissionGranted).catch(() => setNotificationPermissionGranted(false));
+  }, []);
 
   useEffect(() => {
     if (!notificationFeedback) return undefined;
@@ -126,6 +131,7 @@ export default function AssistantHomeScreen() {
     setNotificationSettingsAvailable(false);
     try {
       await registerPushToken(profile.uid);
+      setNotificationPermissionGranted(true);
       setNotificationFeedback({ type: 'success', message: 'Token notifikasi asisten berhasil didaftarkan pada perangkat ini.' });
     } catch (error) {
       const message = getErrorMessage(error, 'Pendaftaran notifikasi gagal. Coba lagi.');
@@ -338,14 +344,18 @@ export default function AssistantHomeScreen() {
             <View style={styles.notificationCard}>
               <Text style={styles.notificationTitle}>Notifikasi Asisten</Text>
               <Text style={styles.notificationHint}>
-                Daftarkan perangkat ini untuk menerima push notification jika nanti ada pemberitahuan yang ditujukan kepada asisten.
+                {notificationPermissionGranted === true
+                  ? 'Notifikasi aktif di perangkat ini dan token akan terdaftar otomatis setiap login.'
+                  : 'Notifikasi akan aktif otomatis setelah izin perangkat diberikan.'}
               </Text>
-              <AppButton
-                title={registeringNotifications ? 'Mendaftarkan...' : 'Aktifkan Notifikasi Asisten'}
-                variant="secondary"
-                disabled={registeringNotifications}
-                onPress={() => void handleRegisterNotifications()}
-              />
+              {notificationPermissionGranted === false ? (
+                <AppButton
+                  title={registeringNotifications ? 'Mendaftarkan...' : 'Aktifkan Notifikasi Asisten'}
+                  variant="secondary"
+                  disabled={registeringNotifications}
+                  onPress={() => void handleRegisterNotifications()}
+                />
+              ) : null}
               {notificationSettingsAvailable ? (
                 <AppButton
                   title="Buka Pengaturan Aplikasi"

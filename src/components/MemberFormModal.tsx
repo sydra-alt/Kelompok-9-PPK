@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
+import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
@@ -105,7 +106,9 @@ export function MemberFormModal({
             Kelas: <Text style={styles.bold}>{targetClass?.name}</Text> ({targetClass?.practicalName})
           </Text>
 
+          {error ? <FeedbackBanner type="error" title="Aksi peserta gagal" message={error} /> : null}
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          {lookupMessage ? <FeedbackBanner type={matchedStudent ? 'success' : 'info'} title={matchedStudent ? 'Praktikan ditemukan' : 'Hasil pencarian'} message={lookupMessage} /> : null}
 
           <View style={styles.field}>
             <Text style={styles.label}>NIM Praktikan</Text>

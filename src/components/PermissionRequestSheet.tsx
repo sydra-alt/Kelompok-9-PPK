@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/AppButton';
+import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AppIcon } from '@/components/AppIcon';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { AppColors, Radius } from '@/constants/app-theme';
@@ -90,6 +91,7 @@ export function PermissionRequestSheet({
             Jelaskan alasan ketidakhadiranmu secara jelas. Pengajuan akan berstatus{' '}
             <Text style={styles.subtitleBold}>Menunggu Keputusan</Text> hingga diperiksa asisten.
           </Text>
+          {validationError ? <FeedbackBanner type="error" title="Alasan izin belum valid" message={validationError} /> : null}
 
           <View style={styles.sessionBox}>
             <Text style={styles.sessionTitle}>

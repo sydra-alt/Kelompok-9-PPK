@@ -8,7 +8,7 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -127,13 +127,14 @@ interface FeedbackToastHostProps {
 
 function FeedbackToastHost({ feedback, dismiss, finishDismiss }: FeedbackToastHostProps) {
   const insets = useSafeAreaInsets();
-  const translateY = useSharedValue(-180);
+  const { width } = useWindowDimensions();
+  const translateX = useSharedValue(-width);
   const opacity = useSharedValue(0);
   const progress = useSharedValue(1);
 
   useEffect(() => {
     if (!feedback) {
-      cancelAnimation(translateY);
+      cancelAnimation(translateX);
       cancelAnimation(opacity);
       cancelAnimation(progress);
       return;
@@ -141,8 +142,8 @@ function FeedbackToastHost({ feedback, dismiss, finishDismiss }: FeedbackToastHo
 
     if (feedback.phase === 'closing') {
       cancelAnimation(progress);
-      translateY.value = withTiming(
-        -180,
+      translateX.value = withTiming(
+        -width,
         { duration: EXIT_DURATION_MS, easing: Easing.in(Easing.cubic) },
         (finished) => {
           if (finished) runOnJS(finishDismiss)(feedback.id);
@@ -152,14 +153,14 @@ function FeedbackToastHost({ feedback, dismiss, finishDismiss }: FeedbackToastHo
       return;
     }
 
-    cancelAnimation(translateY);
+    cancelAnimation(translateX);
     cancelAnimation(opacity);
     cancelAnimation(progress);
-    translateY.value = -180;
+    translateX.value = -width;
     opacity.value = 0;
     progress.value = 1;
 
-    translateY.value = withTiming(0, {
+    translateX.value = withTiming(0, {
       duration: ENTER_DURATION_MS,
       easing: Easing.out(Easing.cubic),
     });
@@ -174,11 +175,11 @@ function FeedbackToastHost({ feedback, dismiss, finishDismiss }: FeedbackToastHo
         },
       ),
     );
-  }, [dismiss, feedback, finishDismiss, opacity, progress, translateY]);
+  }, [dismiss, feedback, finishDismiss, opacity, progress, translateX, width]);
 
   const toastStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
-    transform: [{ translateY: translateY.value }],
+    transform: [{ translateX: translateX.value }],
   }));
   const progressStyle = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
 

@@ -14,7 +14,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useStudentData } from '@/context/StudentDataContext';
 import { navigateTo } from '@/navigation/AppNavigator';
 import { getErrorMessage } from '@/services/errors';
-import { registerPushToken } from '@/services/notification-service';
+import { hasPushPermission, registerPushToken } from '@/services/notification-service';
 import type { SessionStatus } from '@/types';
 import { getInitials } from '@/utils/format';
 
@@ -53,6 +53,11 @@ export default function StudentHomeScreen() {
   const [registeringNotifications, setRegisteringNotifications] = useState(false);
   const [notificationFeedback, setNotificationFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [notificationSettingsAvailable, setNotificationSettingsAvailable] = useState(false);
+  const [notificationPermissionGranted, setNotificationPermissionGranted] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    void hasPushPermission().then(setNotificationPermissionGranted).catch(() => setNotificationPermissionGranted(false));
+  }, []);
 
   useEffect(() => {
     if (!notificationFeedback) return undefined;
@@ -67,6 +72,7 @@ export default function StudentHomeScreen() {
     setNotificationSettingsAvailable(false);
     try {
       await registerPushToken(profile.uid);
+      setNotificationPermissionGranted(true);
       setNotificationFeedback({ type: 'success', message: 'Notifikasi praktikum aktif di perangkat ini.' });
     } catch (error) {
       const message = getErrorMessage(error, 'Notifikasi gagal diaktifkan. Coba lagi.');
@@ -272,15 +278,19 @@ export default function StudentHomeScreen() {
             <View style={styles.notificationsCard}>
               <Text style={styles.notificationsTitle}>Pemberitahuan Praktikum</Text>
               <Text style={styles.notificationsHint}>
-                Aktifkan notifikasi untuk mendapat kabar pembukaan sesi, perubahan jadwal, dan keputusan izin.
+                {notificationPermissionGranted === true
+                  ? 'Notifikasi aktif di perangkat ini dan token akan terdaftar otomatis setiap login.'
+                  : 'Notifikasi akan aktif otomatis setelah izin perangkat diberikan.'}
               </Text>
-              <AppButton
-                testID="enable-notifications-button"
-                title={registeringNotifications ? 'Mengaktifkan...' : 'Aktifkan Notifikasi'}
-                variant="secondary"
-                disabled={registeringNotifications}
-                onPress={() => void handleRegisterNotifications()}
-              />
+              {notificationPermissionGranted === false ? (
+                <AppButton
+                  testID="enable-notifications-button"
+                  title={registeringNotifications ? 'Mengaktifkan...' : 'Aktifkan Notifikasi'}
+                  variant="secondary"
+                  disabled={registeringNotifications}
+                  onPress={() => void handleRegisterNotifications()}
+                />
+              ) : null}
               {notificationSettingsAvailable ? (
                 <AppButton
                   title="Buka Pengaturan Aplikasi"

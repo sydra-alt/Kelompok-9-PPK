@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
+import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
@@ -89,6 +90,7 @@ function ClassFormContent({
           : 'Buat kelas baru untuk praktikum dan jadwalkan sesi.'}
       </Text>
 
+      {error ? <FeedbackBanner type="error" title="Kelas belum tersimpan" message={error} /> : null}
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       <View style={styles.field}>
