@@ -53,7 +53,7 @@ export interface PracticeClass {
   id: string;
   /** Nama kelas, mis. "TI-3A". */
   name: string;
-  /** Nama mata praktikum, mis. "Pemrograman Mobile". */
+  /** Nama mata kuliah, mis. "Pemrograman Mobile". */
   practicalName: string;
   /** uid asisten pengampu. */
   assistantIds: string[];
@@ -105,7 +105,6 @@ export interface PracticeSession {
   status: SessionStatus;
   /** Informasi tambahan opsional untuk detail sesi. */
   topic?: string;
-  room?: string;
   assistantName?: string;
 }
 

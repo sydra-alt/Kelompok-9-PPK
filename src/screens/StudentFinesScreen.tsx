@@ -155,8 +155,8 @@ function FineCard({ fine, busy, onPay }: { fine: FineRecord; busy: boolean; onPa
     <View style={styles.fineCard}>
       <View style={styles.cardTopRow}>
         <View style={styles.cardHeading}>
-          <Text style={styles.fineTitle}>{fine.practicalName}</Text>
-          <Text style={styles.mutedText}>{fine.classId || 'Sesi praktikum'}</Text>
+          <Text style={styles.fineTitle}>Tagihan Praktikum</Text>
+          <Text style={styles.mutedText}>Mata Kuliah: {fine.practicalName}</Text>
         </View>
         <View style={[styles.statusBadge, isPending ? styles.pendingBadge : styles.paidBadge]}>
           <Text style={[styles.statusText, { color: isPending ? AppColors.warning : AppColors.success }]}>

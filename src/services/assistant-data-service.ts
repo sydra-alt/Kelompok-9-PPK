@@ -131,7 +131,7 @@ export async function createClass(
   const name = input.name.trim();
   const practicalName = input.practicalName.trim();
   if (!name) throw new AppError('invalid-input', 'Nama kelas wajib diisi.');
-  if (!practicalName) throw new AppError('invalid-input', 'Nama mata praktikum wajib diisi.');
+  if (!practicalName) throw new AppError('invalid-input', 'Nama mata kuliah wajib diisi.');
 
   const ref = await withTimeout<DocumentReference>(
     addDoc(collection(getDb(), COLLECTIONS.classes), {
@@ -159,7 +159,7 @@ export async function updateClass(
   }
   if (input.practicalName !== undefined) {
     const practicalName = input.practicalName.trim();
-    if (!practicalName) throw new AppError('invalid-input', 'Nama mata praktikum wajib diisi.');
+    if (!practicalName) throw new AppError('invalid-input', 'Nama mata kuliah wajib diisi.');
     updates.practicalName = practicalName;
   }
   await withTimeout(
@@ -325,7 +325,6 @@ export interface CreateSessionInput {
   startTime: string;
   endTime: string;
   topic?: string;
-  room?: string;
   assistantName?: string;
 }
 
@@ -373,7 +372,6 @@ export async function createSession(input: CreateSessionInput): Promise<string> 
       endTime: input.endTime.trim(),
       status: 'scheduled',
       topic: input.topic?.trim() || null,
-      room: input.room?.trim() || labName || null,
       assistantName: input.assistantName?.trim() || null,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -426,7 +424,6 @@ export async function updateSession(
     throw new AppError('invalid-input', 'Waktu mulai harus sebelum waktu selesai.');
   }
   if (updates.topic !== undefined) data.topic = updates.topic?.trim() || null;
-  if (updates.room !== undefined) data.room = updates.room?.trim() || null;
   if (updates.assistantName !== undefined) {
     data.assistantName = updates.assistantName?.trim() || null;
   }

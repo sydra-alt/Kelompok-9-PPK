@@ -48,7 +48,8 @@ export default function AssistantQrScreen() {
     <ScrollView contentContainerStyle={styles.content}>
       <Text style={styles.title}>QR Presensi</Text>
       <View style={styles.card}>
-        <Text style={styles.sessionTitle}>{session.practicalName} · {session.className}</Text>
+        <Text style={styles.sessionTitle}>{session.className}</Text>
+        <Text style={styles.body}>Mata Kuliah: {session.practicalName}</Text>
         <Text style={styles.body}>{formatDate(session.date)} · {formatTimeRange(session.startTime, session.endTime)}</Text>
         {qrIsValid ? (
           <WebView key={session.id} source={{ html: svgDocument(session.id) }} style={styles.qr} scrollEnabled={false} originWhitelist={['*']} />

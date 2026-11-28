@@ -63,7 +63,7 @@ function ClassFormContent({
       return;
     }
     if (!trimmedPractical) {
-      setError('Nama praktikum wajib diisi (mis. Pemrograman Mobile).');
+      setError('Nama mata kuliah wajib diisi (mis. Pemrograman Mobile).');
       return;
     }
 
@@ -109,7 +109,7 @@ function ClassFormContent({
       </View>
 
       <View style={styles.field}>
-        <Text style={styles.label}>Mata Praktikum</Text>
+        <Text style={styles.label}>Mata Kuliah</Text>
         <TextInput
           value={practicalName}
           editable={!submitting}

@@ -222,8 +222,8 @@ export default function StudentAttendanceScreen() {
       <View style={styles.card}>
         <View style={styles.titleRow}>
           <View style={styles.titleBlock}>
-            <Text style={styles.title}>{session.practicalName}</Text>
-            <Text style={styles.subtitle}>{session.className}</Text>
+            <Text style={styles.title}>{session.className}</Text>
+            <Text style={styles.subtitle}>Mata Kuliah: {session.practicalName}</Text>
           </View>
           <StatusBadge status={session.status} />
         </View>
@@ -231,7 +231,6 @@ export default function StudentAttendanceScreen() {
         <InfoRow label="Tanggal" value={formatDate(session.date)} />
         <InfoRow label="Waktu" value={formatTimeRange(session.startTime, session.endTime)} />
         <InfoRow label="Laboratorium" value={lab?.name ?? session.labName ?? 'Belum ditautkan'} />
-        {session.room ? <InfoRow label="Ruangan" value={session.room} /> : null}
       </View>
 
       <View style={styles.mapCard}>

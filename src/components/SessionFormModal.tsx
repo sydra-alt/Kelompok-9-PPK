@@ -59,7 +59,6 @@ export interface SessionFormValues {
   startTime: string;
   endTime: string;
   topic?: string;
-  room?: string;
   assistantName?: string;
 }
 
@@ -129,14 +128,12 @@ function SessionFormContent({
   const selectedLabId = labs.some((lab) => lab.id === preferredLabId)
     ? preferredLabId
     : labs[0]?.id ?? '';
-  const initialLab = labs.find((l) => l.id === selectedLabId);
   const [date, setDate] = useState(initialData?.date ?? todayDate);
   const initialStart = initialData?.startTime ?? getJakartaNowParts().time;
   const [startTime, setStartTime] = useState(initialStart);
   const [endTime, setEndTime] = useState(initialData?.endTime ?? addOneMinute(initialStart));
   const [activePicker, setActivePicker] = useState<'date' | 'start' | 'end' | null>(null);
   const [topic, setTopic] = useState(initialData?.topic ?? '');
-  const [room, setRoom] = useState(initialData?.room ?? initialLab?.name ?? '');
   const [assistantName, setAssistantName] = useState(
     initialData?.assistantName ?? defaultAssistantName ?? '',
   );
@@ -144,12 +141,8 @@ function SessionFormContent({
   const [submitting, setSubmitting] = useState(false);
 
   const handleSelectLab = (nextLab: Lab) => {
-    const previousLab = labs.find((l) => l.id === selectedLabId);
     setPreferredLabId(nextLab.id);
     setError(null);
-    if (!room.trim() || (previousLab && room.trim() === previousLab.name)) {
-      setRoom(nextLab.name);
-    }
   };
 
   const chooseDate = (nextDate: Date) => {
@@ -230,7 +223,6 @@ function SessionFormContent({
         startTime: trimmedStart,
         endTime: trimmedEnd,
         topic: topic.trim() || undefined,
-        room: room.trim() || selectedLab.name,
         assistantName: assistantName.trim() || defaultAssistantName,
       });
       onClose();
@@ -297,7 +289,7 @@ function SessionFormContent({
                         accessibilityState={{ selected }}
                         style={[styles.chip, selected && styles.chipSelected]}>
                         <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                          {c.name} — {c.practicalName}
+                          {c.name} — Mata Kuliah: {c.practicalName}
                         </Text>
                       </Pressable>
                     );
@@ -372,18 +364,6 @@ function SessionFormContent({
               editable={!submitting}
               onChangeText={setTopic}
               placeholder="Contoh: Layouting Flexbox & Grid"
-              placeholderTextColor={AppColors.textMuted}
-              style={styles.input}
-            />
-          </View>
-
-          <View style={styles.field}>
-            <Text style={styles.label}>Keterangan Ruangan (Opsional)</Text>
-            <TextInput
-              value={room}
-              editable={!submitting}
-              onChangeText={setRoom}
-              placeholder="Contoh: Lab Komputer 2 / Gedung E"
               placeholderTextColor={AppColors.textMuted}
               style={styles.input}
             />

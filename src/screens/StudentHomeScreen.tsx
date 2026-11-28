@@ -232,8 +232,12 @@ export default function StudentHomeScreen() {
                         style={[styles.classChip, active && styles.classChipActive]}>
                         <Text style={[styles.classChipTitle, active && styles.classChipTitleActive]}>
                           {m.className}
-                          {cls?.practicalName ? ` • ${cls.practicalName}` : ''}
                         </Text>
+                        {cls?.practicalName ? (
+                          <Text style={[styles.classChipMeta, active && styles.classChipMetaActive]}>
+                            Mata Kuliah: {cls.practicalName}
+                          </Text>
+                        ) : null}
                         <Text style={[styles.classChipMeta, active && styles.classChipMetaActive]}>
                           👥 {count} peserta
                         </Text>

@@ -189,9 +189,9 @@ function PermissionRequestCard({
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
       <View style={styles.cardHeader}>
         <View style={styles.titleBlock}>
-          <Text style={styles.practicalName}>{item.practicalName}</Text>
+          <Text style={styles.practicalName}>{item.className}</Text>
           <Text style={styles.sessionMeta}>
-            Kelas {item.className} • {item.sessionDate ? formatDate(item.sessionDate) : '-'}
+            Mata Kuliah: {item.practicalName} • {item.sessionDate ? formatDate(item.sessionDate) : '-'}
           </Text>
         </View>
         <PermissionStatusBadge status={item.status} />

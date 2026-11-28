@@ -158,7 +158,6 @@ export function toPracticeSession(snap: DocumentSnapshot): PracticeSession {
     endTime: str(d.endTime, '--:--'),
     status: SESSION_STATUSES.includes(d.status) ? (d.status as SessionStatus) : 'scheduled',
     topic: optStr(d.topic),
-    room: optStr(d.room),
     assistantName: optStr(d.assistantName),
   };
 }

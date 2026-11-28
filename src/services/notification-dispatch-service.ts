@@ -331,8 +331,8 @@ async function dispatchToUsers(
 export async function notifySessionOpened(
   session: PracticeSession,
 ): Promise<NotificationDispatchResult> {
-  const locationLabel = session.labName || session.room;
-  const body = `${session.practicalName} (${session.className}) telah dibuka${locationLabel ? ` di ${locationLabel}` : ''}. Silakan lakukan presensi sebelum sesi ditutup.`;
+  const locationLabel = session.labName;
+  const body = `Sesi ${session.className} (Mata Kuliah: ${session.practicalName}) telah dibuka${locationLabel ? ` di ${locationLabel}` : ''}. Silakan lakukan presensi sebelum sesi ditutup.`;
 
   return dispatchToUsers(
     () => (session.classId ? getClassStudentIds(session.classId) : Promise.resolve([])),
@@ -352,8 +352,8 @@ export async function notifySessionOpened(
 export async function notifyScheduleChanged(
   session: PracticeSession,
 ): Promise<NotificationDispatchResult> {
-  const locationLabel = session.labName || session.room;
-  const body = `Jadwal ${session.practicalName} (${session.className}) diperbarui: ${safeFormatDate(session.date)}, ${session.startTime}–${session.endTime} WIB${locationLabel ? ` di ${locationLabel}` : ''}.`;
+  const locationLabel = session.labName;
+  const body = `Jadwal sesi ${session.className} (Mata Kuliah: ${session.practicalName}) diperbarui: ${safeFormatDate(session.date)}, ${session.startTime}–${session.endTime} WIB${locationLabel ? ` di ${locationLabel}` : ''}.`;
 
   return dispatchToUsers(
     () => (session.classId ? getClassStudentIds(session.classId) : Promise.resolve([])),
@@ -377,7 +377,7 @@ export async function notifyPermissionDecision(
 ): Promise<NotificationDispatchResult> {
   const approved = decision === 'approved';
   const trimmedNote = note?.trim();
-  const baseBody = `Pengajuan izin ${request.practicalName} (${request.className}, ${safeFormatDate(request.sessionDate)}) telah ${approved ? 'disetujui' : 'ditolak'}.`;
+  const baseBody = `Pengajuan izin kelas ${request.className} (Mata Kuliah: ${request.practicalName}, ${safeFormatDate(request.sessionDate)}) telah ${approved ? 'disetujui' : 'ditolak'}.`;
   const body = trimmedNote ? `${baseBody} Catatan: ${trimmedNote}` : baseBody;
 
   return dispatchToUsers(() => Promise.resolve([request.studentId]), {
@@ -402,8 +402,7 @@ export function hasScheduleChanged(
       updates.startTime !== undefined ||
       updates.endTime !== undefined ||
       updates.labId !== undefined ||
-      updates.labName !== undefined ||
-      updates.room !== undefined
+      updates.labName !== undefined
     );
   }
 
@@ -413,7 +412,6 @@ export function hasScheduleChanged(
   if (updates.endTime !== undefined && norm(updates.endTime) !== norm(previous.endTime)) return true;
   if (updates.labId !== undefined && norm(updates.labId) !== norm(previous.labId)) return true;
   if (updates.labName !== undefined && norm(updates.labName) !== norm(previous.labName)) return true;
-  if (updates.room !== undefined && norm(updates.room) !== norm(previous.room)) return true;
   return false;
 }
 

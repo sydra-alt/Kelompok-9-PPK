@@ -163,9 +163,8 @@ export default function AssistantSessionManagementScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.hero}>
           <Text style={styles.eyebrow}>PENGELOLAAN SESI PRAKTIKUM</Text>
-          <Text style={styles.title}>{session.practicalName}</Text>
+          <Text style={styles.title}>{session.className}</Text>
           <View style={styles.heroMeta}>
-            <Text style={styles.className}>{session.className}</Text>
             <StatusBadge status={session.status} />
           </View>
         </View>
@@ -197,17 +196,11 @@ export default function AssistantSessionManagementScreen() {
             label="Laboratorium"
             value={
               linkedLab
-                ? `${linkedLab.name}${linkedLab.building ? ` (${linkedLab.building})` : ''} • Radius ${linkedLab.radiusMeters} m`
+                ? `${linkedLab.name}${linkedLab.building ? ` (${linkedLab.building})` : ''}`
                 : (session.labName ?? 'Belum ditautkan')
             }
           />
-          {linkedLab ? (
-            <InfoRow
-              label="Koordinat Lab"
-              value={`${linkedLab.latitude.toFixed(5)}, ${linkedLab.longitude.toFixed(5)}`}
-            />
-          ) : null}
-          <InfoRow label="Ruangan" value={session.room ?? 'Belum ditentukan'} />
+          <InfoRow label="Mata Kuliah" value={session.practicalName} />
           <InfoRow label="Topik" value={session.topic ?? 'Belum ditentukan'} />
           <InfoRow
             label="Asisten Pengampu"
@@ -291,8 +284,8 @@ export default function AssistantSessionManagementScreen() {
           )}
 
           <AppButton
-            title="Buka Rekap Kehadiran Lengkap"
-            variant="ghost"
+            title="Buka Rekap Kehadiran"
+            variant="primary"
             onPress={() => navigateTo.assistantRecap(assistantId, session.id)}
             style={styles.recapButton}
           />
@@ -349,7 +342,7 @@ export default function AssistantSessionManagementScreen() {
       <ConfirmActionModal
         visible={pendingAction !== null}
         action={pendingAction ?? 'open'}
-        sessionName={`${session.practicalName} (${session.className})`}
+        sessionName={`${session.className} · Mata Kuliah: ${session.practicalName}`}
         onCancel={() => setPendingAction(null)}
         onConfirm={() => void confirmAction()}
       />
@@ -370,7 +363,6 @@ export default function AssistantSessionManagementScreen() {
               labId: data.labId,
               labName: data.labName,
               topic: data.topic,
-              room: data.room,
               assistantName: data.assistantName,
               practicalName: data.practicalName,
               className: data.className,
@@ -386,7 +378,7 @@ export default function AssistantSessionManagementScreen() {
       <ConfirmDeleteModal
         visible={deleteModalVisible}
         title="Hapus Sesi Praktikum?"
-        message={`Apakah Anda yakin ingin menghapus sesi "${session.practicalName} (${session.className})"? Praktikan tidak akan dapat mengakses sesi ini lagi.`}
+        message={`Apakah Anda yakin ingin menghapus sesi "${session.className} (${session.practicalName})"? Praktikan tidak akan dapat mengakses sesi ini lagi.`}
         loading={deleting}
         onCancel={() => setDeleteModalVisible(false)}
         onConfirm={() => void handleDelete()}
@@ -453,11 +445,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: Spacing.one,
-  },
-  className: {
-    color: AppColors.textOnPrimary,
-    fontSize: 14,
-    fontWeight: '700',
   },
   card: {
     backgroundColor: AppColors.surface,

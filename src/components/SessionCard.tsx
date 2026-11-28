@@ -48,7 +48,7 @@ export function SessionCard({
       }}
       disabled={!onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${session.practicalName} ${session.className}`}
+      accessibilityLabel={`${session.className}, Mata Kuliah ${session.practicalName}`}
       entering={FadeInDown.springify().damping(18).mass(0.8)}
       style={[styles.card, pressStyle]}>
       <View style={[styles.accentBar, session.status === 'open' && styles.accentBarOpen]} />
@@ -56,11 +56,14 @@ export function SessionCard({
         <View style={styles.headerRow}>
           <View style={styles.titleBlock}>
             <Text style={styles.title} numberOfLines={1}>
-              {session.practicalName}
+              {session.className}
+            </Text>
+            <Text style={styles.topic} numberOfLines={1}>
+              Mata Kuliah: {session.practicalName}
             </Text>
             {session.topic ? (
               <Text style={styles.topic} numberOfLines={1}>
-                {session.topic}
+                Topik: {session.topic}
               </Text>
             ) : null}
           </View>
@@ -68,11 +71,10 @@ export function SessionCard({
         </View>
 
         <View style={styles.metaRow}>
-          <MetaChip icon="class" text={session.className} />
           <MetaChip icon="calendar" text={formatDate(session.date)} />
           <MetaChip icon="time" text={formatTimeRange(session.startTime, session.endTime)} />
-          {session.labName || session.room ? (
-            <MetaChip icon="location" text={session.labName ?? session.room ?? ''} />
+          {session.labName ? (
+            <MetaChip icon="location" text={session.labName} />
           ) : null}
         </View>
 

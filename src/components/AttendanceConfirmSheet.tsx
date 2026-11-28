@@ -73,7 +73,7 @@ export function AttendanceConfirmSheet({
 
           <View style={styles.summary}>
             <SummaryRow label="Praktikan" value={`${student.name} (${student.identifier})`} />
-            <SummaryRow label="Praktikum" value={session.practicalName} />
+            <SummaryRow label="Mata Kuliah" value={session.practicalName} />
             <SummaryRow label="Kelas" value={session.className} />
             <SummaryRow label="Tanggal" value={formatDate(session.date)} />
             <SummaryRow label="Waktu" value={formatTimeRange(session.startTime, session.endTime)} />

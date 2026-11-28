@@ -238,7 +238,7 @@ export default function StudentSessionDetailScreen() {
         <View style={styles.card}>
           <View style={styles.titleRow}>
             <View style={styles.titleBlock}>
-              <Text style={styles.practicalName}>{session.practicalName}</Text>
+              <Text style={styles.practicalName}>{session.className}</Text>
               {session.topic ? <Text style={styles.topic}>{session.topic}</Text> : null}
             </View>
             <StatusBadge status={session.status} />
@@ -246,14 +246,14 @@ export default function StudentSessionDetailScreen() {
 
           <View style={styles.divider} />
 
-          <InfoRow icon="🏷️" label="Kelas" value={session.className} />
+          <InfoRow icon="📚" label="Mata Kuliah" value={session.practicalName} />
           <InfoRow icon="📅" label="Tanggal" value={formatDate(session.date)} />
           <InfoRow
             icon="⏰"
             label="Waktu"
             value={formatTimeRange(session.startTime, session.endTime)}
           />
-          {session.room ? <InfoRow icon="📍" label="Ruangan" value={session.room} /> : null}
+          {session.labName ? <InfoRow icon="📍" label="Laboratorium" value={session.labName} /> : null}
           {session.assistantName ? (
             <InfoRow icon="🧑‍🏫" label="Asisten" value={session.assistantName} />
           ) : null}

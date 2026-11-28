@@ -103,7 +103,7 @@ export function MemberFormModal({
           <Text style={styles.title}>Tambah Peserta Praktikum</Text>
           <Text style={styles.subtitle}>Cari akun praktikan menggunakan NIM. UID akan dihubungkan otomatis.</Text>
           <Text style={styles.subtitle}>
-            Kelas: <Text style={styles.bold}>{targetClass?.name}</Text> ({targetClass?.practicalName})
+            Kelas: <Text style={styles.bold}>{targetClass?.name}</Text> • Mata Kuliah: {targetClass?.practicalName}
           </Text>
 
           {error ? <FeedbackBanner type="error" title="Aksi peserta gagal" message={error} /> : null}
