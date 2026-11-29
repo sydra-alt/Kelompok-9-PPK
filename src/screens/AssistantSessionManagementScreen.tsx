@@ -22,7 +22,7 @@ import { getErrorMessage } from '@/services/errors';
 import { buildNotificationFeedback } from '@/services/notification-dispatch-service';
 import type { PracticeSession, SessionStatus } from '@/types';
 import { formatClock } from '@/utils/format';
-import { isWithinSessionWindow } from '@/utils/session-time';
+import { getEffectiveSessionStatus, isWithinSessionWindow } from '@/utils/session-time';
 
 type PendingAction = 'open' | 'close';
 
@@ -257,9 +257,9 @@ export default function AssistantSessionManagementScreen() {
         <View style={styles.actionArea}>
           <Text style={styles.actionTitle}>Status & Kontrol Sesi</Text>
           <Text style={styles.actionDescription}>
-            {session.status === 'open'
+            {getEffectiveSessionStatus(session) === 'open'
               ? 'Sesi saat ini sedang DIBUKA. Praktikan di kelas dapat melakukan presensi mandiri. Asisten dapat menutup sesi lebih awal; sesi juga akan ditutup otomatis setelah waktu berakhir selama aplikasi asisten aktif.'
-              : session.status === 'closed'
+              : getEffectiveSessionStatus(session) === 'closed'
                 ? 'Sesi sudah SELESAI DITUTUP. Presensi untuk sesi ini telah dinonaktifkan secara permanen.'
                 : isInsideScheduledWindow
                   ? 'Waktu praktikum sudah dimulai. Kamu dapat membuka sesi sekarang.'
@@ -269,9 +269,9 @@ export default function AssistantSessionManagementScreen() {
           <AppButton
             testID="assistant-session-action"
             title={
-              session.status === 'open'
+              getEffectiveSessionStatus(session) === 'open'
                 ? 'Tutup Sesi Praktikum'
-                : session.status === 'closed'
+                : getEffectiveSessionStatus(session) === 'closed'
                   ? 'Sesi Sudah Ditutup'
                   : isInsideScheduledWindow
                     ? 'Buka Sesi Praktikum'

@@ -11,6 +11,7 @@ import { Spacing } from '@/constants/theme';
 import { useAssistantData } from '@/context/AssistantDataContext';
 import { navigateTo } from '@/navigation/AppNavigator';
 import { formatClock, formatDate, formatTimeRange } from '@/utils/format';
+import { getEffectiveSessionStatus } from '@/utils/session-time';
 
 /**
  * FR-06 & Sprint 2 — Rekap presensi mandiri asisten berbasis Cloud Firestore real-time.
@@ -125,7 +126,7 @@ export default function AttendanceRecapScreen() {
                   <Text style={styles.sessionTopic}>Topik: {selectedSession.topic}</Text>
                 ) : null}
               </View>
-              <StatusBadge status={selectedSession.status} />
+              <StatusBadge status={getEffectiveSessionStatus(selectedSession)} />
             </View>
 
             <View style={styles.totalRow}>

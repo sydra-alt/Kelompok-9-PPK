@@ -51,7 +51,7 @@ type DeleteTarget =
 type Feedback = { type: FeedbackType; message: string };
 
 const MAX_IMPORT_ROWS = 450;
-const ASSISTANT_TEMPLATE = 'identifier\n20001\n20002';
+const ASSISTANT_TEMPLATE = 'NIM\n20001\n20002';
 
 function parseIdentifiers(text: string): string[] {
   const rows: string[][] = [];
@@ -89,7 +89,9 @@ function parseIdentifiers(text: string): string[] {
   if (row.some((cell) => cell.trim())) rows.push(row);
   if (rows.length < 2) throw new Error('CSV tidak memiliki baris data.');
   const header = (rows[0][0] ?? '').replace(/^\uFEFF/, '').trim().toLowerCase();
-  if (header !== 'identifier') throw new Error('Template harus memiliki satu kolom bernama "identifier".');
+  if (header !== 'nim' && header !== 'identifier') {
+    throw new Error('Template harus memiliki satu kolom bernama "NIM".');
+  }
   if (rows.some((record) => record.length !== 1)) {
     throw new Error('Setiap baris template praktikan/asisten hanya boleh memiliki satu kolom NIM.');
   }
@@ -426,7 +428,9 @@ export default function AslabClassDetailScreen() {
       : '';
 
   return (
-    <View style={styles.root}>
+    <KeyboardAvoidingView
+      style={styles.root}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       {feedback ? (
         <FeedbackBanner
           type={feedback.type}
@@ -499,10 +503,10 @@ export default function AslabClassDetailScreen() {
         ) : null}
       </ScrollView>
 
-      <Modal visible={reviewVisible} transparent animationType="fade" onRequestClose={() => setReviewVisible(false)}>
-        <SafeAreaView style={styles.modalBackdrop} edges={['top', 'bottom', 'left', 'right']}>
-          <KeyboardAvoidingView style={styles.modalKeyboard} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-            <View style={styles.reviewCard}>
+      <Modal visible={reviewVisible} transparent animationType="slide" onRequestClose={() => setReviewVisible(false)}>
+        <SafeAreaView style={[styles.modalBackdrop, styles.bottomSheetBackdrop]} edges={['top', 'bottom', 'left', 'right']}>
+          <KeyboardAvoidingView style={[styles.modalKeyboard, styles.bottomSheetKeyboard]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+            <View style={styles.moveSheet}>
               <View style={styles.cardHeader}>
                 <Text style={styles.sectionTitle}>Tinjau {rows.length} baris NIM</Text>
                 <Pressable onPress={() => setReviewVisible(false)} accessibilityRole="button"><AppIcon name="close" color={AppColors.text} /></Pressable>
@@ -539,7 +543,7 @@ export default function AslabClassDetailScreen() {
 
       <Modal visible={Boolean(moveTarget)} transparent animationType="slide" onRequestClose={() => setMoveTarget(null)}>
         <SafeAreaView style={[styles.modalBackdrop, styles.bottomSheetBackdrop]} edges={['top', 'bottom', 'left', 'right']}>
-          <KeyboardAvoidingView style={[styles.modalKeyboard, styles.bottomSheetKeyboard]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <KeyboardAvoidingView style={[styles.modalKeyboard, styles.bottomSheetKeyboard]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
             <View style={styles.moveSheet}>
               <View style={styles.cardHeader}>
                 <Text style={styles.sectionTitle}>Pindahkan {moveTarget?.type === 'praktikan' ? 'praktikan' : 'asisten'}</Text>
@@ -572,7 +576,7 @@ export default function AslabClassDetailScreen() {
         onCancel={() => setDeleteTarget(null)}
         onConfirm={() => void removeMember()}
       />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -633,7 +637,7 @@ const styles = StyleSheet.create({
   reviewRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two, paddingVertical: Spacing.two, borderBottomWidth: 1, borderBottomColor: AppColors.border },
   invalid: { borderColor: AppColors.danger },
   errorText: { color: AppColors.danger },
-  bottomSheetBackdrop: { justifyContent: 'flex-end' },
+  bottomSheetBackdrop: { justifyContent: 'flex-end', padding: 0 },
   bottomSheetKeyboard: { flex: 1, justifyContent: 'flex-end' },
   moveSheet: { maxHeight: '85%', padding: Spacing.four, paddingBottom: Spacing.four, gap: Spacing.three, backgroundColor: AppColors.surface, borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl },
   searchRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three, borderWidth: 1, borderColor: AppColors.border, borderRadius: Radius.md },

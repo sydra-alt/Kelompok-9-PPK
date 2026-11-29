@@ -258,7 +258,7 @@ export default function LoginScreen() {
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <StatusBar style="light" />
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.flex}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.container}>
@@ -361,7 +361,7 @@ export default function LoginScreen() {
 
                 <View style={styles.dividerRow}>
                   <View style={styles.dividerLine} />
-                  <Text style={styles.dividerText}>Belum punya akun praktikan?</Text>
+                  <Text style={styles.dividerText}>Belum punya akun?</Text>
                   <View style={styles.dividerLine} />
                 </View>
 
@@ -372,13 +372,21 @@ export default function LoginScreen() {
                   disabled={submitting}
                   onPress={navigateTo.register}
                 />
+
+                <AppButton
+                  testID="go-to-register-assistant-button"
+                  title="Daftar sebagai Asisten"
+                  variant="secondary"
+                  disabled={submitting}
+                  onPress={navigateTo.registerAssistant}
+                />
               </View>
 
               <View style={styles.roleInfoCard}>
                 <View style={styles.roleInfoHeading}><AppIcon name="lock" size={16} color={AppColors.primary} /><Text style={styles.roleInfoTitle}>Informasi Peran & Otorisasi</Text></View>
                 <Text style={styles.roleInfoText}>
-                  Akun Asisten dibuat oleh administrator Firebase. Hubungi Aslab/pengelola untuk
-                  mendapatkan akun; peran tidak dapat diberikan dari aplikasi.
+                  Praktikan dan Asisten dapat mendaftar mandiri sesuai perannya. Akun Aslab ditetapkan
+                  oleh administrator Firebase untuk mengelola kelas, lab, dan penugasan.
                 </Text>
               </View>
             </View>

@@ -244,7 +244,7 @@ function SessionFormContent({
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.keyboardView}>
         <ModalMotion variant="sheet" style={styles.card}>
         <View style={styles.sheetContent} accessibilityViewIsModal>

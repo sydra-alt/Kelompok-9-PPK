@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/AppButton';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
@@ -33,11 +34,11 @@ export function LabFormModal({ visible, initialData, onClose, onSubmit }: LabFor
   return (
     <AnimatedModal
       visible={visible}
-      variant="popup"
+      variant="sheet"
       onRequestClose={onClose}
       >
-      <View style={styles.backdrop}>
-        <ModalMotion variant="popup" style={styles.motion}>
+      <SafeAreaView style={styles.backdrop} edges={['top', 'bottom', 'left', 'right']}>
+        <ModalMotion variant="sheet" style={styles.motion}>
           <LabFormContent
             key={initialData?.id ?? 'new-lab'}
             initialData={initialData}
@@ -45,7 +46,7 @@ export function LabFormModal({ visible, initialData, onClose, onSubmit }: LabFor
             onSubmit={onSubmit}
           />
         </ModalMotion>
-      </View>
+      </SafeAreaView>
     </AnimatedModal>
   );
 }
@@ -124,10 +125,10 @@ function LabFormContent({
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.keyboardView}>
       <View style={styles.card} accessibilityViewIsModal>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
           <Text style={styles.title}>
             {initialData ? 'Ubah Data Laboratorium' : 'Tambah Laboratorium'}
           </Text>
@@ -137,8 +138,6 @@ function LabFormContent({
 
           {error ? <FeedbackBanner type="error" title="Aksi laboratorium gagal" message={error} /> : null}
           {locationInfo ? <FeedbackBanner type="success" title="Lokasi berhasil diambil" message={locationInfo} /> : null}
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
-          {locationInfo ? <Text style={styles.infoText}>{locationInfo}</Text> : null}
 
           <View style={styles.field}>
             <Text style={styles.label}>Nama Laboratorium</Text>
@@ -285,21 +284,20 @@ function LabFormContent({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
     alignItems: 'center',
-    padding: Spacing.four,
     backgroundColor: AppColors.overlay,
   },
-  motion: { width: '100%', maxWidth: 560, maxHeight: '94%' },
+  motion: { width: '100%', maxWidth: 640, maxHeight: '92%' },
   keyboardView: {
     width: '100%',
-    maxWidth: 480,
-    maxHeight: '92%',
+    maxHeight: '100%',
   },
   card: {
     width: '100%',
     padding: Spacing.four,
-    borderRadius: Radius.xl,
+    borderTopLeftRadius: Radius.xl,
+    borderTopRightRadius: Radius.xl,
     backgroundColor: AppColors.surface,
   },
   scroll: {

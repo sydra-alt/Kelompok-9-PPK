@@ -1,4 +1,4 @@
-import type { PracticeSession } from '@/types';
+import type { PracticeSession, SessionStatus } from '@/types';
 
 const TIME_ZONE = 'Asia/Jakarta';
 
@@ -53,4 +53,15 @@ export function isWithinSessionWindow(session: PracticeSession, now = new Date()
 export function hasSessionEnded(session: PracticeSession, now = new Date()): boolean {
   const end = jakartaDateTime(session.date, session.endTime);
   return Boolean(end && now >= end);
+}
+
+/** Mengembalikan status efektif sesi; sesi yang jamnya sudah berakhir otomatis dianggap ditutup. */
+export function getEffectiveSessionStatus(
+  session: PracticeSession,
+  now = new Date(),
+): SessionStatus {
+  if (session.status !== 'closed' && hasSessionEnded(session, now)) {
+    return 'closed';
+  }
+  return session.status;
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/AppButton';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
@@ -27,16 +28,18 @@ export function ClassFormModal({
       variant="popup"
       onRequestClose={onClose}
       >
-      <View style={styles.backdrop}>
-        <ModalMotion variant="popup" style={styles.motion}>
-          <ClassFormContent
-            key={initialData?.id ?? 'new-class'}
-            initialData={initialData}
-            onClose={onClose}
-            onSubmit={onSubmit}
-          />
-        </ModalMotion>
-      </View>
+      <SafeAreaView style={styles.backdrop} edges={['top', 'bottom', 'left', 'right']}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ width: '100%', maxWidth: 460 }}>
+          <ModalMotion variant="popup" style={styles.motion}>
+            <ClassFormContent
+              key={initialData?.id ?? 'new-class'}
+              initialData={initialData}
+              onClose={onClose}
+              onSubmit={onSubmit}
+            />
+          </ModalMotion>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
     </AnimatedModal>
   );
 }
@@ -91,7 +94,6 @@ function ClassFormContent({
       </Text>
 
       {error ? <FeedbackBanner type="error" title="Kelas belum tersimpan" message={error} /> : null}
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       <View style={styles.field}>
         <Text style={styles.label}>Nama Kelas</Text>

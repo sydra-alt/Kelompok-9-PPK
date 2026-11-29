@@ -81,12 +81,10 @@ export async function signIn(email: string, password: string): Promise<void> {
   await signInWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
 }
 
-/**
- * Registrasi praktikan: buat akun Auth lalu profil `users/{uid}`.
- * Jika pembuatan profil gagal, akun Auth dihapus agar tidak ada akun "yatim"
- * tanpa profil/peran.
- */
-export async function registerStudent(input: RegisterInput): Promise<void> {
+async function registerWithRole(
+  input: RegisterInput,
+  role: 'praktikan' | 'asisten',
+): Promise<void> {
   const auth = getFirebaseAuth();
   const credential = await createUserWithEmailAndPassword(auth, input.email.trim(), input.password);
   const { user } = credential;
@@ -99,7 +97,7 @@ export async function registerStudent(input: RegisterInput): Promise<void> {
         name: input.name.trim(),
         email: input.email.trim().toLowerCase(),
         identifier: input.identifier.trim(),
-        role: 'praktikan',
+        role,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       }),
@@ -112,6 +110,22 @@ export async function registerStudent(input: RegisterInput): Promise<void> {
       ? error
       : new AppError('profile-create-failed', 'Akun gagal dibuat karena profil tidak dapat disimpan. Coba lagi.');
   }
+}
+
+/**
+ * Registrasi praktikan: buat akun Auth lalu profil `users/{uid}` dengan role `praktikan`.
+ * Jika pembuatan profil gagal, akun Auth dihapus agar tidak ada akun "yatim"
+ * tanpa profil/peran.
+ */
+export async function registerStudent(input: RegisterInput): Promise<void> {
+  await registerWithRole(input, 'praktikan');
+}
+
+/**
+ * Registrasi asisten: buat akun Auth lalu profil `users/{uid}` dengan role `asisten`.
+ */
+export async function registerAssistant(input: RegisterInput): Promise<void> {
+  await registerWithRole(input, 'asisten');
 }
 
 /**

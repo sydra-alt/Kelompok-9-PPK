@@ -6,7 +6,7 @@ import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import type { PracticeSession } from '@/types';
 import { formatDate, formatJakartaDateTime, formatTimeRange } from '@/utils/format';
-import { getAttendanceDeadline } from '@/utils/session-time';
+import { getAttendanceDeadline, getEffectiveSessionStatus } from '@/utils/session-time';
 
 interface SessionDetailsCardProps {
   session: PracticeSession;
@@ -25,6 +25,7 @@ const DETAILS: { key: 'practicalName' | 'date' | 'time' | 'place' | 'topic' | 'a
 ];
 
 export function SessionDetailsCard({ session, place, assistantName, onEdit }: SessionDetailsCardProps) {
+  const effectiveStatus = getEffectiveSessionStatus(session);
   const deadline = getAttendanceDeadline(session);
   const deadlineLabel = deadline ? formatJakartaDateTime(deadline) : null;
   const gracePeriodMinutes = session.gracePeriodMinutes ?? 15;
@@ -42,7 +43,7 @@ export function SessionDetailsCard({ session, place, assistantName, onEdit }: Se
       <View style={styles.heading}>
         <Text style={styles.title}>{session.className}</Text>
         <View style={styles.actions}>
-          <StatusBadge status={session.status} />
+          <StatusBadge status={effectiveStatus} />
           {onEdit ? (
             <Pressable onPress={onEdit} style={styles.editButton} accessibilityRole="button">
               <Text style={styles.editButtonText}>Edit Sesi</Text>
@@ -67,7 +68,7 @@ export function SessionDetailsCard({ session, place, assistantName, onEdit }: Se
           <Text style={styles.deadlineDescription}>
             {deadlineLabel
               ? `Sampai ${deadlineLabel}. Setelah itu, presensi tercatat terlambat.`
-              : session.status === 'scheduled'
+              : effectiveStatus === 'scheduled'
                 ? `Dihitung ${gracePeriodMinutes} menit sejak asisten membuka sesi.`
                 : 'Waktu pembukaan sesi belum tercatat. Batas waktu belum dapat ditampilkan.'}
           </Text>

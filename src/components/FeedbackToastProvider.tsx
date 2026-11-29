@@ -51,7 +51,8 @@ const FeedbackToastContext = createContext<FeedbackToastContextValue | null>(nul
 const META: Record<FeedbackType, { icon: string; color: string; background: string }> = {
   success: { icon: 'success', color: AppColors.success, background: AppColors.successSoft },
   error: { icon: 'error', color: AppColors.danger, background: AppColors.dangerSoft },
-  info: { icon: 'info', color: AppColors.warning, background: AppColors.warningSoft },
+  warning: { icon: 'warning', color: AppColors.warning, background: AppColors.warningSoft },
+  info: { icon: 'info', color: AppColors.info, background: AppColors.infoSoft },
 };
 
 const FEEDBACK_DURATION_MS = 5000;

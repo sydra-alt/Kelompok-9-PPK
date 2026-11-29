@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AiSentimentChip, PermissionStatusBadge } from '@/components/PermissionStatusBadge';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
@@ -39,10 +40,10 @@ export function PermissionDecisionModal({
   return (
     <AnimatedModal
       visible={visible && Boolean(displayRequest)}
-      variant="popup"
+      variant="sheet"
       onRequestClose={onClose}
       >
-      <View style={styles.backdrop}>
+      <SafeAreaView style={styles.backdrop} edges={['top', 'bottom', 'left', 'right']}>
         {displayRequest ? (
           <PermissionDecisionContent
             key={displayRequest.id}
@@ -51,7 +52,7 @@ export function PermissionDecisionModal({
             onDecide={onDecide}
           />
         ) : null}
-      </View>
+      </SafeAreaView>
     </AnimatedModal>
   );
 }
@@ -84,11 +85,11 @@ function PermissionDecisionContent({
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.keyboardView}>
-      <ModalMotion variant="popup" style={styles.card}>
+      <ModalMotion variant="sheet" style={styles.card}>
       <View accessibilityViewIsModal>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
           <View style={styles.headerRow}>
             <View style={styles.titleBlock}>
               <Text style={styles.eyebrow}>KEPUTUSAN IZIN</Text>
@@ -98,7 +99,6 @@ function PermissionDecisionContent({
           </View>
 
           {error ? <FeedbackBanner type="error" title="Keputusan izin gagal disimpan" message={error} /> : null}
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
           <View style={styles.infoSection}>
             <View style={styles.infoRow}>
@@ -197,20 +197,20 @@ function PermissionDecisionContent({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
     alignItems: 'center',
-    padding: Spacing.four,
     backgroundColor: AppColors.overlay,
   },
   keyboardView: {
     width: '100%',
-    maxWidth: 500,
+    maxWidth: 640,
     maxHeight: '92%',
   },
   card: {
     width: '100%',
     padding: Spacing.four,
-    borderRadius: Radius.xl,
+    borderTopLeftRadius: Radius.xl,
+    borderTopRightRadius: Radius.xl,
     backgroundColor: AppColors.surface,
   },
   scroll: {

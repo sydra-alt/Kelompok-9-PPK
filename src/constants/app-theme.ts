@@ -18,6 +18,8 @@ export const AppColors = {
   successSoft: '#DCFCE7',
   warning: '#B45309',
   warningSoft: '#FEF3C7',
+  info: '#2563EB',
+  infoSoft: '#DBEAFE',
   danger: '#B91C1C',
   dangerSoft: '#FEE2E2',
   neutral: '#475569',

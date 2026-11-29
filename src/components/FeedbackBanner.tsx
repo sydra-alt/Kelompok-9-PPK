@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef } from 'react';
 
 import { useFeedbackToast } from '@/components/FeedbackToastProvider';
 
-export type FeedbackType = 'success' | 'error' | 'info';
+export type FeedbackType = 'success' | 'error' | 'warning' | 'info';
 
 interface FeedbackBannerProps {
   type: FeedbackType;

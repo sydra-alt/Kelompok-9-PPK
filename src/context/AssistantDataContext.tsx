@@ -21,7 +21,6 @@ import {
   getPermissionRequestById,
   getSessionById,
   removeClassMember as serviceRemoveClassMember,
-  subscribeAllClasses,
   subscribeAssistantClasses,
   subscribeAssistantSessions,
   subscribeAttendanceForClasses,
@@ -134,49 +133,22 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
   const [attendanceSnap, setAttendanceSnap] = useState<KeyedData<AttendanceRecord[]> | null>(null);
   const [permissionsSnap, setPermissionsSnap] = useState<KeyedData<PermissionRequest[]> | null>(null);
 
-  // 1. Gabungkan kelas milik asisten dengan kelas legacy yang belum memiliki assistantIds.
+  // 1. Berlangganan kelas yang diampu asisten (where assistantIds array-contains uid).
   useEffect(() => {
     if (!assistantUid || !assistantScopeKey) return undefined;
 
-    const handleError = (err: unknown) => {
-      setErrorState({
-        key: assistantScopeKey,
-        message: getErrorMessage(err, 'Gagal memuat kelas yang diampu dari server.'),
-      });
-    };
-
-    let assignedClasses: PracticeClass[] = [];
-    let legacyClasses: PracticeClass[] = [];
-
-    const publishClasses = (fromCache: boolean) => {
-      const classesById = new Map<string, PracticeClass>();
-      for (const item of legacyClasses) classesById.set(item.id, item);
-      for (const item of assignedClasses) classesById.set(item.id, item);
-      const data = [...classesById.values()].sort((a, b) => a.name.localeCompare(b.name));
-      setClassesSnap({ key: assistantScopeKey, data, fromCache });
-    };
-
-    const unsubAll = subscribeAllClasses(
-      (data, meta) => {
-        // Pertahankan dokumen lama tanpa assistantIds saat kelas baru dibuat.
-        legacyClasses = data.filter((item) => item.assistantIds.length === 0);
-        publishClasses(meta.fromCache);
-      },
-      handleError,
-    );
-    const unsubAssigned = subscribeAssistantClasses(
+    return subscribeAssistantClasses(
       assistantUid,
       (data, meta) => {
-        assignedClasses = data;
-        publishClasses(meta.fromCache);
+        setClassesSnap({ key: assistantScopeKey, data, fromCache: meta.fromCache });
       },
-      handleError,
+      (err) => {
+        setErrorState({
+          key: assistantScopeKey,
+          message: getErrorMessage(err, 'Gagal memuat kelas yang diampu dari server.'),
+        });
+      },
     );
-
-    return () => {
-      unsubAll();
-      unsubAssigned();
-    };
   }, [assistantUid, assistantScopeKey]);
 
   // 1b. Berlangganan daftar laboratorium secara real-time (Sprint 3)

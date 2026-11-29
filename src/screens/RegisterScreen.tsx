@@ -20,14 +20,20 @@ import { Spacing } from '@/constants/theme';
 import { useNetworkStatus } from '@/hooks/use-network-status';
 import {
   hasErrors,
+  registerAssistant,
   registerStudent,
   validateRegister,
   type ValidationErrors,
 } from '@/services/auth-service';
 import { getErrorMessage } from '@/services/errors';
 
-export default function RegisterScreen() {
+interface RegisterScreenProps {
+  role?: 'praktikan' | 'asisten';
+}
+
+export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenProps) {
   const { isOffline } = useNetworkStatus();
+  const isAssistant = role === 'asisten';
 
   const [name, setName] = useState('');
   const [identifier, setIdentifier] = useState('');
@@ -54,13 +60,19 @@ export default function RegisterScreen() {
     setSubmitting(true);
     setErrorBanner(null);
     try {
-      await registerStudent({ name, identifier, email, password });
+      if (isAssistant) {
+        await registerAssistant({ name, identifier, email, password });
+      } else {
+        await registerStudent({ name, identifier, email, password });
+      }
       // AuthContext routes the new account after its profile is created.
     } catch (err) {
       setErrorBanner(
         getErrorMessage(
           err,
-          'Gagal mendaftarkan akun praktikan.',
+          isAssistant
+            ? 'Gagal mendaftarkan akun asisten.'
+            : 'Gagal mendaftarkan akun praktikan.',
         ),
       );
     } finally {
@@ -70,7 +82,7 @@ export default function RegisterScreen() {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.flex}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <ConnectionBanner isOffline={isOffline} />
@@ -89,16 +101,17 @@ export default function RegisterScreen() {
           <View style={styles.rolePill}>
             <AppIcon name="person" size={18} color={AppColors.primary} />
             <Text style={styles.rolePillText}>
-              Peran Akun: Praktikan (Terkunci)
+              {isAssistant ? 'Peran Akun: Asisten (Otomatis)' : 'Peran Akun: Praktikan (Terkunci)'}
             </Text>
           </View>
 
           <Text style={styles.title}>
-            Buat Akun Praktikan
+            {isAssistant ? 'Buat Akun Asisten' : 'Buat Akun Praktikan'}
           </Text>
           <Text style={styles.subtitle}>
-            Isi identitas sesuai data akademik. Setelah akun dibuat, asisten dapat menambahkanmu ke
-            kelas praktikum yang diikuti.
+            {isAssistant
+              ? 'Isi identitas sesuai data akademik. Setelah akun dibuat, Aslab dapat menugaskanmu ke kelas praktikum.'
+              : 'Isi identitas sesuai data akademik. Setelah akun dibuat, asisten atau Aslab dapat menambahkanmu ke kelas praktikum yang diikuti.'}
           </Text>
 
           <View style={styles.field}>

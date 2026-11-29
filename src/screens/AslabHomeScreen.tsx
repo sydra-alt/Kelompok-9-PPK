@@ -6,9 +6,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
+import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
-import { FeedbackBanner } from '@/components/FeedbackBanner';
+import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
 import { LabFormModal } from '@/components/LabFormModal';
 import { LoadingState } from '@/components/LoadingState';
 import { SessionCard } from '@/components/SessionCard';
@@ -26,10 +27,15 @@ type Tab = 'overview' | 'classes' | 'labs';
 type Period = 'day' | 'week' | 'month';
 type ReviewRow = { id: string; values: string[]; accepted: boolean; error?: string };
 type AslabListItem = PracticeSession | PracticeClass | Lab;
+type FeedbackState = { type: FeedbackType; title: string; message: string } | null;
+type DeleteConfirmState =
+  | { kind: 'class'; item: PracticeClass }
+  | { kind: 'lab'; item: Lab }
+  | null;
 const MAX_IMPORT_ROWS = 450;
 const periods: { key: Period; label: string }[] = [{ key: 'day', label: 'Hari' }, { key: 'week', label: 'Minggu' }, { key: 'month', label: 'Bulan' }];
 const classTemplate = [
-  'name,practicalName,labName,gracePeriodMinutes',
+  'Nama,Mata Kuliah,Laboratorium/Tempat,Batas toleransi keterlambatan',
   'PPK A1,Pengembangan Platform Khusus,Lab Komputer,15',
   'PPK A2,Pengembangan Platform Khusus,Lab Komputer,15',
 ].join('\n');
@@ -80,14 +86,19 @@ function getClassImportRows(text: string): string[][] {
   const headers = records[0].map((header, index) =>
     (index === 0 ? header.replace(/^\uFEFF/, '') : header).trim().toLowerCase(),
   );
-  const requiredHeaders = ['name', 'practicalname', 'labname', 'graceperiodminutes'];
-  if (headers.length !== requiredHeaders.length || new Set(headers).size !== headers.length) {
-    throw new Error('Template kelas harus memiliki tepat empat kolom yang berbeda.');
+  const headerAliases: [string, string[]][] = [
+    ['Nama', ['nama', 'name']],
+    ['Mata Kuliah', ['mata kuliah', 'practicalname']],
+    ['Laboratorium/Tempat', ['laboratorium/tempat', 'laboratorium', 'tempat', 'labname']],
+    ['Batas toleransi keterlambatan', ['batas toleransi keterlambatan', 'batas toleransi', 'graceperiodminutes']],
+  ];
+  if (headers.length !== 4 || new Set(headers).size !== headers.length) {
+    throw new Error('Template kelas harus memiliki tepat 4 kolom: Nama, Mata Kuliah, Laboratorium/Tempat, Batas toleransi keterlambatan.');
   }
-  const columnIndexes = requiredHeaders.map((header) => headers.indexOf(header));
-  const missingHeader = requiredHeaders.find((_, index) => columnIndexes[index] < 0);
-  if (missingHeader) {
-    throw new Error(`Kolom "${missingHeader}" tidak ditemukan pada template kelas.`);
+  const columnIndexes = headerAliases.map(([, aliases]) => headers.findIndex((h) => aliases.includes(h)));
+  const missingEntry = headerAliases.find((_, index) => columnIndexes[index] < 0);
+  if (missingEntry) {
+    throw new Error(`Kolom "${missingEntry[0]}" tidak ditemukan pada template kelas.`);
   }
   if (records.slice(1).some((record) => record.length > headers.length)) {
     throw new Error('Setiap baris kelas harus memiliki maksimal empat kolom.');
@@ -128,11 +139,12 @@ export default function AslabHomeScreen() {
   const [members, setMembers] = useState<ClassMembership[]>([]);
   const [fines, setFines] = useState<{ id: string; amount: number; status: string; createdAt: Date | null }[]>([]);
   const [payments, setPayments] = useState<{ id: string; amount: number; status: string; createdAt: Date | null }[]>([]);
-  const [loading, setLoading] = useState(true); const [error, setError] = useState<string | null>(null); const [feedback, setFeedback] = useState(''); const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true); const [error, setError] = useState<string | null>(null); const [feedback, setFeedback] = useState<FeedbackState>(null); const [busy, setBusy] = useState(false);
   const [labModal, setLabModal] = useState(false); const [editingLab, setEditingLab] = useState<Lab | null>(null);
   const [classModal, setClassModal] = useState(false); const [editingClass, setEditingClass] = useState<PracticeClass | null>(null);
   const [className, setClassName] = useState(''); const [courseName, setCourseName] = useState(''); const [classLabId, setClassLabId] = useState(''); const [grace, setGrace] = useState('15');
   const [rows, setRows] = useState<ReviewRow[]>([]); const [reviewVisible, setReviewVisible] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState<DeleteConfirmState>(null);
 
   useEffect(() => {
     if (!profile || profile.role !== 'aslab') return undefined;
@@ -153,16 +165,20 @@ export default function AslabHomeScreen() {
   const filteredSessions = useMemo(() => sessions.filter((item) => matchesPeriod(item.date, period)).sort((a, b) => `${b.date}T${b.startTime}`.localeCompare(`${a.date}T${a.startTime}`)), [sessions, period]);
   const recentLabActivities = useMemo(
     () => labs
-      .map((lab) => ({
-        lab,
-        latestActivity: sessions
-          .filter((session) => session.labId === lab.id)
-          .sort((a, b) => `${b.date}T${b.startTime}`.localeCompare(`${a.date}T${a.startTime}`))[0],
-      }))
-      .sort((a, b) =>
-        `${b.latestActivity?.date ?? ''}T${b.latestActivity?.startTime ?? ''}`
-          .localeCompare(`${a.latestActivity?.date ?? ''}T${a.latestActivity?.startTime ?? ''}`),
-      ),
+      .map((lab) => {
+        const labSessions = sessions.filter((session) => session.labId === lab.id);
+        const activeSession = labSessions.find((session) => session.status === 'open');
+        const latestActivity = labSessions
+          .slice()
+          .sort((a, b) => `${b.date}T${b.startTime}`.localeCompare(`${a.date}T${a.startTime}`))[0];
+        const sortStamp = activeSession
+          ? `1_${activeSession.date}T${activeSession.startTime}`
+          : latestActivity
+            ? `0_${latestActivity.date}T${latestActivity.startTime}`
+            : '';
+        return { lab, latestActivity, sortStamp };
+      })
+      .sort((a, b) => b.sortStamp.localeCompare(a.sortStamp)),
     [labs, sessions],
   );
   const studentsCount = new Set(members.map((item) => item.studentId)).size;
@@ -175,25 +191,65 @@ export default function AslabHomeScreen() {
 
   const openClassForm = (item?: PracticeClass) => { setEditingClass(item ?? null); setClassName(item?.name ?? ''); setCourseName(item?.practicalName ?? ''); setClassLabId(item?.labId ?? labs[0]?.id ?? ''); setGrace(String(item?.gracePeriodMinutes ?? 15)); setClassModal(true); };
   const saveClass = async () => {
-    if (!className.trim() || !courseName.trim() || !selectedLab) { setFeedback('Isi nama kelas, mata kuliah, dan pilih laboratorium.'); return; }
+    if (!className.trim() || !courseName.trim() || !selectedLab) {
+      setFeedback({ type: 'warning', title: 'Data belum lengkap', message: 'Isi nama kelas, mata kuliah, dan pilih laboratorium.' });
+      return;
+    }
     if (classes.some((item) =>
       item.id !== editingClass?.id &&
       item.name.trim().toLowerCase() === className.trim().toLowerCase() &&
       item.practicalName.trim().toLowerCase() === courseName.trim().toLowerCase(),
-    )) { setFeedback('Nama kelas tersebut sudah digunakan pada mata kuliah yang sama.'); return; }
+    )) {
+      setFeedback({ type: 'warning', title: 'Kelas duplikat', message: 'Nama kelas tersebut sudah digunakan pada mata kuliah yang sama.' });
+      return;
+    }
     const graceValue = Number(grace);
-    if (!Number.isInteger(graceValue) || graceValue < 0 || graceValue > 1440) { setFeedback('Batas toleransi harus bilangan bulat 0–1440 menit.'); return; }
+    if (!Number.isInteger(graceValue) || graceValue < 0 || graceValue > 1440) {
+      setFeedback({ type: 'warning', title: 'Nilai tidak valid', message: 'Batas toleransi harus bilangan bulat 0–1440 menit.' });
+      return;
+    }
     setBusy(true);
     try {
       const payload = { name: className.trim(), practicalName: courseName.trim(), labId: selectedLab.id, labName: selectedLab.name, gracePeriodMinutes: graceValue, updatedAt: serverTimestamp() };
       if (editingClass) await updateDoc(doc(getDb(), COLLECTIONS.classes, editingClass.id), payload);
       else await setDoc(doc(collection(getDb(), COLLECTIONS.classes)), { ...payload, assistantIds: [], createdAt: serverTimestamp() });
-      setClassModal(false); setFeedback(editingClass ? 'Data kelas berhasil diperbarui.' : 'Kelas berhasil ditambahkan.');
-    } catch (reason) { setFeedback(reason instanceof Error ? reason.message : 'Gagal menyimpan kelas.'); } finally { setBusy(false); }
+      setClassModal(false);
+      setFeedback({ type: 'success', title: 'Berhasil', message: editingClass ? 'Data kelas berhasil diperbarui.' : 'Kelas berhasil ditambahkan.' });
+    } catch (reason) {
+      setFeedback({ type: 'error', title: 'Gagal menyimpan kelas', message: reason instanceof Error ? reason.message : 'Gagal menyimpan kelas.' });
+    } finally { setBusy(false); }
   };
-  const deleteClassItem = async (item: PracticeClass) => {
-    if (members.some((member) => member.classId === item.id) || sessions.some((session) => session.classId === item.id) || item.assistantIds.length > 0) { setFeedback('Kelas masih memiliki praktikan, asisten, atau jadwal. Pindahkan data terkait sebelum menghapus.'); return; }
-    try { await deleteDoc(doc(getDb(), COLLECTIONS.classes, item.id)); setFeedback(`Kelas ${item.name} dihapus.`); } catch (reason) { setFeedback(reason instanceof Error ? reason.message : 'Gagal menghapus kelas.'); }
+  const requestDeleteClass = (item: PracticeClass) => {
+    if (members.some((member) => member.classId === item.id) || sessions.some((session) => session.classId === item.id) || item.assistantIds.length > 0) {
+      setFeedback({ type: 'warning', title: 'Tidak dapat dihapus', message: 'Kelas masih memiliki praktikan, asisten, atau jadwal. Pindahkan data terkait sebelum menghapus.' });
+      return;
+    }
+    setDeleteConfirm({ kind: 'class', item });
+  };
+  const requestDeleteLab = (item: Lab) => {
+    if (classes.some((candidate) => candidate.labId === item.id) || sessions.some((session) => session.labId === item.id)) {
+      setFeedback({ type: 'warning', title: 'Tidak dapat dihapus', message: 'Lab masih digunakan kelas atau sesi, sehingga tidak dapat dihapus.' });
+      return;
+    }
+    setDeleteConfirm({ kind: 'lab', item });
+  };
+  const confirmDelete = async () => {
+    if (!deleteConfirm) return;
+    setBusy(true);
+    try {
+      if (deleteConfirm.kind === 'class') {
+        await deleteDoc(doc(getDb(), COLLECTIONS.classes, deleteConfirm.item.id));
+        setFeedback({ type: 'success', title: 'Berhasil', message: `Kelas ${deleteConfirm.item.name} dihapus.` });
+      } else {
+        await deleteLab(deleteConfirm.item.id);
+        setFeedback({ type: 'success', title: 'Berhasil', message: `Laboratorium ${deleteConfirm.item.name} dihapus.` });
+      }
+      setDeleteConfirm(null);
+    } catch (reason) {
+      setFeedback({ type: 'error', title: 'Gagal menghapus', message: reason instanceof Error ? reason.message : 'Gagal menghapus data.' });
+    } finally {
+      setBusy(false);
+    }
   };
   const downloadTemplate = async () => {
     const filename = 'template-classes.csv';
@@ -220,13 +276,14 @@ export default function AslabHomeScreen() {
     await file.write(classTemplate);
     if (await Sharing.isAvailableAsync()) {
       await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', dialogTitle: 'Template kelas' });
+      setFeedback({ type: 'info', title: 'Template siap', message: 'Template CSV kelas berhasil disiapkan untuk dibagikan.' });
     } else {
-      setFeedback('Berbagi file tidak tersedia di perangkat ini.');
+      setFeedback({ type: 'warning', title: 'Tidak tersedia', message: 'Berbagi file tidak tersedia di perangkat ini.' });
     }
   };
   const safelyDownloadTemplate = () => {
     void downloadTemplate().catch((reason) =>
-      setFeedback(reason instanceof Error ? reason.message : 'Gagal menyiapkan template CSV.'),
+      setFeedback({ type: 'error', title: 'Gagal menyiapkan template', message: reason instanceof Error ? reason.message : 'Gagal menyiapkan template CSV.' }),
     );
   };
   const importFile = async () => {
@@ -255,7 +312,10 @@ export default function AslabHomeScreen() {
   };
   const saveImport = async () => {
     const accepted = rows.filter((row) => row.accepted);
-    if (!accepted.length) { setFeedback('Pilih minimal satu baris untuk diproses.'); return; }
+    if (!accepted.length) {
+      setFeedback({ type: 'warning', title: 'Belum ada pilihan', message: 'Pilih minimal satu baris untuk diproses.' });
+      return;
+    }
     const seen = new Set<string>();
     const invalid = accepted.map((row) => {
       const [name, practicalName, labName, graceValue] = row.values.map((value) => value.trim());
@@ -283,7 +343,7 @@ export default function AslabHomeScreen() {
           return { ...row, error };
         });
       });
-      setFeedback('Perbaiki baris bertanda merah atau tolak baris yang tidak ingin diimpor.');
+      setFeedback({ type: 'warning', title: 'Perlu diperbaiki', message: 'Perbaiki baris bertanda merah atau tolak baris yang tidak ingin diimpor.' });
       return;
     }
     setBusy(true);
@@ -305,8 +365,13 @@ export default function AslabHomeScreen() {
           updatedAt: now,
         });
       });
-      await batch.commit(); setRows([]); setReviewVisible(false); setFeedback(`${accepted.length} baris berhasil disimpan.`);
-    } catch (reason) { setFeedback(reason instanceof Error ? reason.message : 'Impor gagal disimpan.'); } finally { setBusy(false); }
+      await batch.commit();
+      setRows([]);
+      setReviewVisible(false);
+      setFeedback({ type: 'success', title: 'Impor berhasil', message: `${accepted.length} kelas berhasil disimpan.` });
+    } catch (reason) {
+      setFeedback({ type: 'error', title: 'Impor gagal', message: reason instanceof Error ? reason.message : 'Impor gagal disimpan.' });
+    } finally { setBusy(false); }
   };
   const listData: AslabListItem[] = tab === 'overview'
     ? filteredSessions
@@ -320,12 +385,12 @@ export default function AslabHomeScreen() {
     contentContainerStyle={styles.listContent} ItemSeparatorComponent={() => <View style={{ height: Spacing.two }} />}
     ListHeaderComponent={<View style={styles.header}>
       <ConnectionBanner isOffline={false} error={error} onRetry={() => setError(null)} />
-      {feedback ? <FeedbackBanner type="info" title="Status Aslab" message={feedback} onClose={() => setFeedback('')} /> : null}
+      {feedback ? <FeedbackBanner type={feedback.type} title={feedback.title} message={feedback.message} onClose={() => setFeedback(null)} /> : null}
       <View style={styles.profileCard}><View style={styles.profileRow}><View style={styles.avatar}><Text style={styles.avatarText}>{getInitials(profile.name)}</Text></View><View style={{ flex: 1 }}><Text style={styles.greeting}>Halo, Aslab</Text><Text style={styles.name}>{profile.name}</Text><Text style={styles.meta}>{profile.identifier} · Pengelola kelas dan laboratorium</Text></View><Pressable onPress={() => void logout()} style={styles.logout}><Text style={styles.logoutText}>Keluar</Text></Pressable></View><View style={styles.statsRow}><Stat icon="school" label="Kelas" value={classes.length} /><Stat icon="person" label="Praktikan" value={studentsCount} /><Stat icon="schedule" label="Sesi dibuka" value={sessions.filter((x) => x.status === 'open').length} /></View></View>
       <AppButton title="Peta Laboratorium Interaktif" icon="map" variant="secondary" onPress={navigateTo.labsMap} />
       <View style={styles.tabBar}>{([['overview', 'Ringkasan', 'home'], ['classes', 'Kelas', 'school'], ['labs', 'Laboratorium', 'location_on']] as const).map(([key, label, icon]) => <TabButton key={key} title={label} icon={icon} active={tab === key} onPress={() => setTab(key)} />)}</View>
       {tab === 'overview' ? <><View style={styles.sectionHead}><View><Text style={styles.sectionTitle}>Kegiatan Laboratorium</Text><Text style={styles.muted}>Diurutkan dari jadwal terbaru</Text></View></View>{recentLabActivities.map(({ lab, latestActivity }) => { const now = sessions.find((s) => s.labId === lab.id && s.status === 'open'); const next = sessions.filter((s) => s.labId === lab.id && s.status === 'scheduled').sort((a, b) => `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`))[0]; return <View key={lab.id} style={styles.card}><Text style={styles.itemTitle}>{lab.name} · {lab.building ?? 'Gedung belum diisi'}</Text><Text style={styles.muted}>{now ? `Berlangsung: ${now.className}, ${now.startTime}–${now.endTime}` : latestActivity ? `Terbaru: ${latestActivity.className}, ${formatDate(latestActivity.date)} · ${formatTimeRange(latestActivity.startTime, latestActivity.endTime)}` : next ? `Berikutnya: ${next.className}, ${formatDate(next.date)} · ${formatTimeRange(next.startTime, next.endTime)}` : 'Tidak ada sesi berlangsung atau berikutnya.'}</Text></View>; })}<View style={styles.segment}>{periods.map((p) => <Chip key={p.key} label={p.label} active={period === p.key} onPress={() => setPeriod(p.key)} />)}</View><View style={styles.card}><Text style={styles.itemTitle}>Ringkasan keuangan</Text><Text style={styles.muted}>Pembayaran berhasil: {rupiah(paid)}</Text><Text style={styles.muted}>Tagihan belum dibayar: {rupiah(unpaid)}</Text><Text style={styles.muted}>Transaksi pada periode: {currentPayments.length}</Text></View><Text style={styles.sectionTitle}>Jadwal ({filteredSessions.length})</Text></> : null}
-      {tab === 'classes' ? <><View style={styles.sectionHead}><View style={{ flex: 1 }}><Text style={styles.sectionTitle}>Kelola Kelas</Text><Text style={styles.muted}>Satu mata kuliah dapat memiliki beberapa kelas.</Text></View><Pressable style={styles.addButton} onPress={() => openClassForm()}><AppIcon name="add" color={AppColors.textOnPrimary} /></Pressable></View><AppButton title="Unduh template kelas CSV" variant="secondary" onPress={safelyDownloadTemplate} /><AppButton title="Impor kelas dari CSV" onPress={() => void importFile().catch((e) => setFeedback(String(e)))} /><Text style={styles.sectionTitle}>Daftar Kelas ({classes.length})</Text></> : null}
+      {tab === 'classes' ? <><View style={styles.sectionHead}><View style={{ flex: 1 }}><Text style={styles.sectionTitle}>Kelola Kelas</Text><Text style={styles.muted}>Satu mata kuliah dapat memiliki beberapa kelas.</Text></View><Pressable style={styles.addButton} onPress={() => openClassForm()}><AppIcon name="add" color={AppColors.textOnPrimary} /></Pressable></View><AppButton title="Unduh template kelas CSV" variant="secondary" onPress={safelyDownloadTemplate} /><AppButton title="Impor kelas dari CSV" onPress={() => void importFile().catch((e) => setFeedback({ type: 'error', title: 'Gagal membaca CSV', message: e instanceof Error ? e.message : String(e) }))} /><Text style={styles.sectionTitle}>Daftar Kelas ({classes.length})</Text></> : null}
       {tab === 'labs' ? <><View style={styles.sectionHead}><View style={{ flex: 1 }}><Text style={styles.sectionTitle}>Kelola Laboratorium</Text><Text style={styles.muted}>Data lokasi, gedung, koordinat, dan radius presensi.</Text></View><Pressable style={styles.addButton} onPress={() => { setEditingLab(null); setLabModal(true); }}><AppIcon name="add" color={AppColors.textOnPrimary} /></Pressable></View><Text style={styles.sectionTitle}>Daftar Lab ({labs.length})</Text></> : null}
     </View>}
     renderItem={({ item }) => {
@@ -334,37 +399,59 @@ export default function AslabHomeScreen() {
       }
       if (tab === 'classes' && isPracticeClass(item)) {
         const lab = labs.find((candidate) => candidate.id === item.labId);
-        return <View style={styles.card}><View style={styles.row}><Pressable onPress={() => navigateTo.aslabClass(item.id)} style={{ flex: 1 }} accessibilityRole="button"><Text style={styles.itemTitle}>{item.name}</Text><Text style={styles.muted}>{item.practicalName}</Text></Pressable><Pressable onPress={() => openClassForm(item)} accessibilityRole="button"><AppIcon name="edit" color={AppColors.primary} /></Pressable><Pressable onPress={() => void deleteClassItem(item)} accessibilityRole="button"><AppIcon name="delete" color={AppColors.danger} /></Pressable></View><Text style={styles.muted}>Tempat: {item.labName ?? lab?.name ?? 'Belum dipilih'} · Radius presensi: {lab?.radiusMeters ?? '—'} m</Text><Text style={styles.muted}>Batas keterlambatan: {item.gracePeriodMinutes ?? 15} menit · Validasi lokasi diwajibkan</Text><Text style={styles.muted}>Praktikan: {members.filter((member) => member.classId === item.id).length} · Asisten: {item.assistantIds.length}</Text></View>;
+        return (
+          <Pressable onPress={() => navigateTo.aslabClass(item.id)} accessibilityRole="button" style={styles.card}>
+            <View style={styles.row}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.itemTitle}>{item.name}</Text>
+                <Text style={styles.muted}>{item.practicalName}</Text>
+              </View>
+              <Pressable onPress={() => openClassForm(item)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Ubah kelas ${item.name}`}><AppIcon name="edit" color={AppColors.primary} /></Pressable>
+              <Pressable onPress={() => requestDeleteClass(item)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Hapus kelas ${item.name}`}><AppIcon name="delete" color={AppColors.danger} /></Pressable>
+            </View>
+            <Text style={styles.muted}>Tempat: {item.labName ?? lab?.name ?? 'Belum dipilih'} · Radius presensi: {lab?.radiusMeters ?? '—'} m</Text>
+            <Text style={styles.muted}>Batas keterlambatan: {item.gracePeriodMinutes ?? 15} menit · Validasi lokasi diwajibkan</Text>
+            <Text style={styles.muted}>Praktikan: {members.filter((member) => member.classId === item.id).length} · Asisten: {item.assistantIds.length}</Text>
+          </Pressable>
+        );
       }
       if (tab === 'labs' && isLab(item)) {
-        return <View style={styles.card}><View style={styles.row}><View style={{ flex: 1 }}><Text style={styles.itemTitle}>{item.name}</Text><Text style={styles.muted}>{item.building ?? 'Gedung belum diisi'}</Text></View><Pressable onPress={() => { setEditingLab(item); setLabModal(true); }}><AppIcon name="edit" color={AppColors.primary} /></Pressable><Pressable onPress={() => { if (classes.some((candidate) => candidate.labId === item.id) || sessions.some((session) => session.labId === item.id)) { setFeedback('Lab masih digunakan kelas atau sesi, sehingga tidak dapat dihapus.'); return; } void deleteLab(item.id).then(() => setFeedback('Laboratorium dihapus.')).catch((reason) => setFeedback(String(reason))); }}><AppIcon name="delete" color={AppColors.danger} /></Pressable></View><Text style={styles.muted}>Koordinat {item.latitude.toFixed(5)}, {item.longitude.toFixed(5)} · Radius {item.radiusMeters} m</Text></View>;
+        return <View style={styles.card}><View style={styles.row}><View style={{ flex: 1 }}><Text style={styles.itemTitle}>{item.name}</Text><Text style={styles.muted}>{item.building ?? 'Gedung belum diisi'}</Text></View><Pressable onPress={() => { setEditingLab(item); setLabModal(true); }} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Ubah lab ${item.name}`}><AppIcon name="edit" color={AppColors.primary} /></Pressable><Pressable onPress={() => requestDeleteLab(item)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Hapus lab ${item.name}`}><AppIcon name="delete" color={AppColors.danger} /></Pressable></View><Text style={styles.muted}>Koordinat {item.latitude.toFixed(5)}, {item.longitude.toFixed(5)} · Radius {item.radiusMeters} m</Text></View>;
       }
       return null;
     }}
     ListEmptyComponent={<EmptyState icon={tab === 'overview' ? 'schedule' : tab === 'labs' ? 'location_on' : 'school'} title={tab === 'overview' ? 'Belum ada jadwal' : tab === 'labs' ? 'Belum ada laboratorium' : 'Belum ada kelas'} message="Tambahkan data atau periksa koleksi terkait di Firestore." />}
   />
-  <LabFormModal visible={labModal} initialData={editingLab} onClose={() => { setLabModal(false); setEditingLab(null); }} onSubmit={async (input: LabInput) => { if (editingLab) await updateLab(editingLab.id, input); else await createLab(input); setFeedback(editingLab ? 'Laboratorium diperbarui.' : 'Laboratorium ditambahkan.'); }} />
+  <LabFormModal visible={labModal} initialData={editingLab} onClose={() => { setLabModal(false); setEditingLab(null); }} onSubmit={async (input: LabInput) => { if (editingLab) await updateLab(editingLab.id, input); else await createLab(input); setFeedback({ type: 'success', title: 'Berhasil', message: editingLab ? 'Laboratorium diperbarui.' : 'Laboratorium ditambahkan.' }); }} />
+  <ConfirmDeleteModal
+    visible={Boolean(deleteConfirm)}
+    title={deleteConfirm?.kind === 'class' ? 'Hapus kelas?' : 'Hapus laboratorium?'}
+    message={deleteConfirm ? `${deleteConfirm.item.name} akan dihapus secara permanen.` : ''}
+    loading={busy}
+    onCancel={() => setDeleteConfirm(null)}
+    onConfirm={() => void confirmDelete()}
+  />
   <Modal visible={classModal} transparent animationType="fade" onRequestClose={() => setClassModal(false)}>
     <SafeAreaView style={styles.modalBackdrop} edges={['top', 'bottom', 'left', 'right']}>
-      <KeyboardAvoidingView style={styles.modalKeyboard} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView style={styles.modalScroll} contentContainerStyle={styles.modalCard} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView style={styles.modalKeyboard} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <View style={styles.modalCard} accessibilityViewIsModal>
           <Text style={styles.sectionTitle}>{editingClass ? 'Ubah Kelas' : 'Tambah Kelas'}</Text>
           <Field label="Nama Kelas" value={className} onChangeText={setClassName} placeholder="Contoh: PPK A1" />
           <Field label="Mata Kuliah" value={courseName} onChangeText={setCourseName} placeholder="Contoh: Pengembangan Platform Khusus" />
           <Text style={styles.label}>Laboratorium / Tempat</Text>
-          <ScrollView horizontal contentContainerStyle={styles.horizontal}>{labs.map((lab) => <Chip key={lab.id} label={lab.name} active={lab.id === classLabId} onPress={() => setClassLabId(lab.id)} />)}</ScrollView>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontal}>{labs.map((lab) => <Chip key={lab.id} label={lab.name} active={lab.id === classLabId} onPress={() => setClassLabId(lab.id)} />)}</ScrollView>
           <Field label="Batas toleransi keterlambatan (menit)" value={grace} onChangeText={setGrace} keyboardType="numeric" placeholder="15" />
           <View style={styles.inline}>
-            <AppButton title="Batal" variant="secondary" onPress={() => setClassModal(false)} />
-            <AppButton title={busy ? 'Menyimpan...' : 'Simpan Kelas'} disabled={busy} onPress={() => void saveClass()} />
+            <AppButton title="Batal" variant="secondary" onPress={() => setClassModal(false)} style={{ flex: 1 }} />
+            <AppButton title={busy ? 'Menyimpan...' : 'Simpan Kelas'} disabled={busy} onPress={() => void saveClass()} style={{ flex: 1 }} />
           </View>
-        </ScrollView>
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   </Modal>
   <Modal visible={reviewVisible} transparent animationType="slide" onRequestClose={() => setReviewVisible(false)}>
     <SafeAreaView style={[styles.modalBackdrop, styles.reviewBackdrop]} edges={['top', 'bottom', 'left', 'right']}>
-      <KeyboardAvoidingView style={[styles.modalKeyboard, styles.reviewKeyboard]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={[styles.modalKeyboard, styles.reviewKeyboard]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={styles.reviewModal}>
           <View style={styles.row}>
             <Text style={styles.sectionTitle}>Tinjau {rows.length} kelas</Text>
@@ -412,5 +499,5 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: AppColors.background }, listContent: { width: '100%', maxWidth: 760, alignSelf: 'center', padding: Spacing.three, paddingBottom: Spacing.six }, header: { gap: Spacing.three, marginBottom: Spacing.three },
   profileCard: { backgroundColor: AppColors.primary, experimental_backgroundImage: HeroGradient, borderRadius: Radius.xl, padding: Spacing.four, gap: Spacing.four }, profileRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three }, avatar: { width: 52, height: 52, borderRadius: Radius.pill, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }, avatarText: { color: AppColors.textOnPrimary, fontSize: 18, fontWeight: '800' }, greeting: { color: 'rgba(255,255,255,.8)', fontSize: 12 }, name: { color: AppColors.textOnPrimary, fontSize: 19, fontWeight: '800' }, meta: { color: 'rgba(255,255,255,.85)', fontSize: 12 }, logout: { padding: 9, borderRadius: Radius.pill, backgroundColor: 'rgba(255,255,255,.18)' }, logoutText: { color: AppColors.textOnPrimary, fontWeight: '700' }, statsRow: { flexDirection: 'row', gap: 8 }, stat: { flex: 1, minHeight: 72, backgroundColor: 'rgba(255,255,255,.16)', borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', gap: 2 }, statValue: { color: AppColors.textOnPrimary, fontSize: 18, fontWeight: '800' }, statLabel: { color: AppColors.textOnPrimary, fontSize: 10 },
   tabBar: { flexDirection: 'row', backgroundColor: AppColors.surface, padding: 4, borderRadius: Radius.lg, borderWidth: 1, borderColor: AppColors.border, gap: 2 }, tab: { flex: 1, minHeight: 48, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', gap: 2 }, tabActive: { backgroundColor: AppColors.primarySoft }, tabText: { fontSize: 10, fontWeight: '700', color: AppColors.textMuted }, tabTextActive: { color: AppColors.primaryDark }, sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }, sectionTitle: { color: AppColors.text, fontSize: 18, fontWeight: '800' }, muted: { color: AppColors.textMuted, fontSize: 12, lineHeight: 18 }, label: { color: AppColors.text, fontSize: 13, fontWeight: '700' },
-  card: { backgroundColor: AppColors.surface, borderWidth: 1, borderColor: AppColors.border, borderRadius: Radius.lg, padding: Spacing.three, gap: 8, ...CardShadow }, row: { flexDirection: 'row', alignItems: 'center', gap: 10 }, itemTitle: { color: AppColors.text, fontSize: 15, fontWeight: '800' }, segment: { flexDirection: 'row', gap: 8 }, chip: { borderRadius: Radius.pill, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.surface }, chipActive: { backgroundColor: AppColors.primary, borderColor: AppColors.primary }, chipText: { color: AppColors.text, fontSize: 12, fontWeight: '700' }, chipTextActive: { color: AppColors.textOnPrimary }, horizontal: { gap: 8, paddingVertical: 2 }, inline: { flexDirection: 'row', alignItems: 'center', gap: 8 }, input: { minHeight: 46, paddingHorizontal: 12, borderRadius: Radius.md, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.background, color: AppColors.text, fontSize: 13 }, invalid: { borderColor: AppColors.danger }, errorText: { color: AppColors.danger }, addButton: { width: 44, height: 44, borderRadius: Radius.pill, backgroundColor: AppColors.primary, alignItems: 'center', justifyContent: 'center' }, modalBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.three, backgroundColor: AppColors.overlay }, modalKeyboard: { width: '100%', maxWidth: 560, justifyContent: 'center' }, modalScroll: { width: '100%', maxHeight: '90%' }, modalCard: { width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: AppColors.surface, borderRadius: Radius.xl, padding: Spacing.four, gap: Spacing.three }, reviewBackdrop: { justifyContent: 'flex-end' }, reviewKeyboard: { flex: 1, justifyContent: 'flex-end' }, reviewModal: { width: '100%', maxWidth: 760, maxHeight: '92%', alignSelf: 'center', backgroundColor: AppColors.surface, borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, padding: Spacing.four, paddingBottom: Spacing.four, gap: Spacing.three, marginTop: 'auto' }, reviewRows: { maxHeight: '55%' }, reviewRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: AppColors.border },
+  card: { backgroundColor: AppColors.surface, borderWidth: 1, borderColor: AppColors.border, borderRadius: Radius.lg, padding: Spacing.three, gap: 8, ...CardShadow }, row: { flexDirection: 'row', alignItems: 'center', gap: 10 }, itemTitle: { color: AppColors.text, fontSize: 15, fontWeight: '800' }, segment: { flexDirection: 'row', gap: 8 }, chip: { borderRadius: Radius.pill, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.surface }, chipActive: { backgroundColor: AppColors.primary, borderColor: AppColors.primary }, chipText: { color: AppColors.text, fontSize: 12, fontWeight: '700' }, chipTextActive: { color: AppColors.textOnPrimary }, horizontal: { gap: 8, paddingVertical: 2 }, inline: { flexDirection: 'row', alignItems: 'center', gap: 8 }, input: { minHeight: 46, paddingHorizontal: 12, borderRadius: Radius.md, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.background, color: AppColors.text, fontSize: 13 }, invalid: { borderColor: AppColors.danger }, errorText: { color: AppColors.danger }, addButton: { width: 44, height: 44, borderRadius: Radius.pill, backgroundColor: AppColors.primary, alignItems: 'center', justifyContent: 'center' }, modalBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.three, backgroundColor: AppColors.overlay }, modalKeyboard: { width: '100%', maxWidth: 560, justifyContent: 'center', alignItems: 'center' }, modalCard: { width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: AppColors.surface, borderRadius: Radius.xl, padding: Spacing.four, gap: Spacing.three }, reviewBackdrop: { justifyContent: 'flex-end', padding: 0 }, reviewKeyboard: { flex: 1, justifyContent: 'flex-end' }, reviewModal: { width: '100%', maxWidth: 760, maxHeight: '92%', alignSelf: 'center', backgroundColor: AppColors.surface, borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, padding: Spacing.four, paddingBottom: Spacing.four, gap: Spacing.three, marginTop: 'auto' }, reviewRows: { maxHeight: '55%' }, reviewRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: AppColors.border },
 });

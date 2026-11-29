@@ -9,6 +9,7 @@ import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import type { PermissionStatus, PracticeSession } from '@/types';
 import { formatDate, formatTimeRange } from '@/utils/format';
+import { getEffectiveSessionStatus } from '@/utils/session-time';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -33,6 +34,7 @@ export function SessionCard({
   footer,
   testID,
 }: SessionCardProps) {
+  const effectiveStatus = getEffectiveSessionStatus(session);
   const permissionMeta = permissionStatus ? PERMISSION_STATUS_META[permissionStatus] : null;
   const scale = useSharedValue(1);
   const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -51,7 +53,7 @@ export function SessionCard({
       accessibilityLabel={`${session.className}, ${session.practicalName}`}
       entering={FadeInDown.springify().damping(18).mass(0.8)}
       style={[styles.card, pressStyle]}>
-      <View style={[styles.accentBar, session.status === 'open' && styles.accentBarOpen]} />
+      <View style={[styles.accentBar, effectiveStatus === 'open' && styles.accentBarOpen]} />
       <View style={styles.body}>
         <View style={styles.headerRow}>
           <View style={styles.titleBlock}>
@@ -67,7 +69,7 @@ export function SessionCard({
               </Text>
             ) : null}
           </View>
-          <StatusBadge status={session.status} />
+          <StatusBadge status={effectiveStatus} />
         </View>
 
         <View style={styles.metaRow}>
