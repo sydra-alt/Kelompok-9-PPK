@@ -3,7 +3,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -15,7 +14,6 @@ import { AppIcon } from '@/components/AppIcon';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
-import type { Lab } from '@/types';
 
 type SessionAction = 'open' | 'close';
 
@@ -23,12 +21,10 @@ interface ConfirmActionModalProps {
   visible: boolean;
   action: SessionAction;
   sessionName: string;
-  labs: Lab[];
-  defaultLabId?: string;
   defaultGracePeriodMinutes: number;
   classGracePeriodMinutes: number;
   onCancel: () => void;
-  onConfirm: (lab?: Lab, gracePeriodMinutes?: number) => void;
+  onConfirm: (gracePeriodMinutes?: number) => void;
 }
 
 /** Konfirmasi sebelum asisten mengubah status sesi. */
@@ -36,17 +32,13 @@ export function ConfirmActionModal({
   visible,
   action,
   sessionName,
-  labs,
-  defaultLabId,
   defaultGracePeriodMinutes,
   classGracePeriodMinutes,
   onCancel,
   onConfirm,
 }: ConfirmActionModalProps) {
   const isOpening = action === 'open';
-  const [selectedLabId, setSelectedLabId] = useState(defaultLabId ?? '');
   const [gracePeriodText, setGracePeriodText] = useState(String(defaultGracePeriodMinutes));
-  const selectedLab = labs.find((lab) => lab.id === selectedLabId);
   const gracePeriodMinutes = Number(gracePeriodText.trim());
   const validGracePeriod =
     Number.isInteger(gracePeriodMinutes) && gracePeriodMinutes >= 0 && gracePeriodMinutes <= 1440;
@@ -69,44 +61,14 @@ export function ConfirmActionModal({
           <Text style={styles.title}>{isOpening ? 'Buka sesi praktikum?' : 'Tutup sesi praktikum?'}</Text>
           <Text style={styles.message}>
             {isOpening
-              ? `Pilih lokasi praktikum untuk ${sessionName}. Lokasi kelas menjadi pilihan awal, tetapi dapat diubah untuk sesi ini.`
+              ? `Buka ${sessionName} di lokasi yang dipilih saat sesi dibuat atau diedit?`
               : `Praktikan tidak dapat melakukan presensi lagi untuk ${sessionName} setelah sesi ditutup.`}
           </Text>
               {isOpening ? (
                 <>
-                  <View style={styles.labPicker}>
-              <Text style={styles.labPickerTitle}>Laboratorium sesi</Text>
-              {labs.length > 0 ? (
-                <ScrollView style={styles.labList} nestedScrollEnabled>
-                  {labs.map((lab) => {
-                    const selected = lab.id === selectedLabId;
-                    return (
-                      <Pressable
-                        key={lab.id}
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected }}
-                        onPress={() => setSelectedLabId(lab.id)}
-                        style={[styles.labOption, selected && styles.labOptionSelected]}>
-                        <View style={styles.labOptionText}>
-                          <Text style={styles.labName}>{lab.name}</Text>
-                          {lab.building ? (
-                            <Text style={styles.labBuilding}>{lab.building}</Text>
-                          ) : null}
-                        </View>
-                        <View style={[styles.radio, selected && styles.radioSelected]}>
-                          {selected ? <View style={styles.radioDot} /> : null}
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              ) : (
-                <Text style={styles.labEmpty}>Belum ada laboratorium yang dapat dipilih.</Text>
-              )}
-                  </View>
                   <View style={styles.gracePeriodField}>
-                    <Text style={styles.labPickerTitle}>Batas toleransi keterlambatan (menit)</Text>
-                    <Text style={styles.labBuilding}>Kebijakan kelas: {classGracePeriodMinutes} menit.</Text>
+                    <Text style={styles.gracePeriodLabel}>Batas toleransi keterlambatan (menit)</Text>
+                    <Text style={styles.policyText}>Kebijakan kelas: {classGracePeriodMinutes} menit.</Text>
                     <TextInput
                       value={gracePeriodText}
                       onChangeText={setGracePeriodText}
@@ -128,13 +90,8 @@ export function ConfirmActionModal({
                 </Pressable>
                 <AppButton
                   title={isOpening ? 'Ya, buka sesi' : 'Ya, tutup sesi'}
-                  onPress={() =>
-                    onConfirm(
-                      isOpening ? selectedLab : undefined,
-                      isOpening ? gracePeriodMinutes : undefined,
-                    )
-                  }
-                  disabled={isOpening && (!selectedLab || !validGracePeriod)}
+                  onPress={() => onConfirm(isOpening ? gracePeriodMinutes : undefined)}
+                  disabled={isOpening && !validGracePeriod}
                   style={styles.confirmButton}
                 />
               </View>
@@ -174,7 +131,6 @@ const styles = StyleSheet.create({
   closeIconWrap: { backgroundColor: AppColors.dangerSoft },
   title: { color: AppColors.text, fontSize: 20, fontWeight: '800' },
   message: { color: AppColors.textMuted, fontSize: 14, lineHeight: 21, marginTop: Spacing.two },
-  labPicker: { marginTop: Spacing.three },
   gracePeriodField: { marginTop: Spacing.three, gap: Spacing.one },
   gracePeriodInput: {
     minHeight: 46,
@@ -187,37 +143,8 @@ const styles = StyleSheet.create({
     backgroundColor: AppColors.background,
   },
   validationError: { color: AppColors.danger, fontSize: 12 },
-  labPickerTitle: { color: AppColors.text, fontSize: 13, fontWeight: '800', marginBottom: Spacing.one },
-  labList: { maxHeight: 180 },
-  labOption: {
-    minHeight: 54,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderWidth: 1,
-    borderColor: AppColors.border,
-    borderRadius: Radius.md,
-    marginTop: Spacing.one,
-  },
-  labOptionSelected: { borderColor: AppColors.primary, backgroundColor: AppColors.primarySoft },
-  labOptionText: { flex: 1 },
-  labName: { color: AppColors.text, fontSize: 14, fontWeight: '700' },
-  labBuilding: { color: AppColors.textMuted, fontSize: 12, marginTop: 2 },
-  labEmpty: { color: AppColors.danger, fontSize: 13, paddingVertical: Spacing.two },
-  radio: {
-    width: 20,
-    height: 20,
-    borderRadius: Radius.pill,
-    borderWidth: 2,
-    borderColor: AppColors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: Spacing.two,
-  },
-  radioSelected: { borderColor: AppColors.primary },
-  radioDot: { width: 10, height: 10, borderRadius: Radius.pill, backgroundColor: AppColors.primary },
+  gracePeriodLabel: { color: AppColors.text, fontSize: 13, fontWeight: '800' },
+  policyText: { color: AppColors.textMuted, fontSize: 12 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.four },
   cancelButton: {
     flex: 1,

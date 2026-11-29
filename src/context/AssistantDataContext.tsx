@@ -32,7 +32,6 @@ import {
   type AddMemberInput,
   type CreateClassInput,
   type CreateSessionInput,
-  type SessionLabChoice,
   type UpdateSessionInput,
 } from '@/services/assistant-data-service';
 import { getErrorMessage } from '@/services/errors';
@@ -97,7 +96,6 @@ interface AssistantDataContextValue {
   setSessionStatus: (
     sessionId: string,
     status: SessionStatus,
-    selectedLab?: SessionLabChoice,
     gracePeriodMinutes?: number,
   ) => Promise<NotificationDispatchResult | null>;
   // Keputusan Izin
@@ -415,7 +413,6 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
     async (
       sessionId: string,
       nextStatus: SessionStatus,
-      selectedLab?: SessionLabChoice,
       gracePeriodMinutes?: number,
     ): Promise<NotificationDispatchResult | null> => {
       if (nextStatus === 'scheduled') {
@@ -428,7 +425,7 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
           throw new Error('Sesi hanya dapat dibuka pada tanggal dan jam praktikum yang dijadwalkan.');
         }
       }
-      await serviceUpdateSessionStatus(sessionId, nextStatus, selectedLab, gracePeriodMinutes);
+      await serviceUpdateSessionStatus(sessionId, nextStatus, gracePeriodMinutes);
 
       if (nextStatus !== 'open') {
         return null;
@@ -449,7 +446,6 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
         return await notifySessionOpened({
           ...targetSession,
           status: 'open',
-          ...(selectedLab ? { labId: selectedLab.id, labName: selectedLab.name } : {}),
           ...(gracePeriodMinutes !== undefined ? { gracePeriodMinutes } : {}),
         });
       } catch (err) {

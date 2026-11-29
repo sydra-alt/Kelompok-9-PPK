@@ -396,7 +396,7 @@ service cloud.firestore {
           request.resource.data.labId == resource.data.labId
           || (
             resource.data.status == 'scheduled'
-            && request.resource.data.status == 'open'
+            && request.resource.data.status == 'scheduled'
           )
         )
         && request.resource.data.practicalName is string

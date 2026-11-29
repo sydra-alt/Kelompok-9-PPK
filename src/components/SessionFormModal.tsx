@@ -125,11 +125,13 @@ function SessionFormContent({
     initialData?.classId ?? classes[0]?.id ?? '',
   );
   const selectedClass = classes.find((item) => item.id === selectedClassId);
-  const availableLabs = labs.filter((lab) => !selectedClass?.labId || lab.id === selectedClass.labId);
   const [preferredLabId, setPreferredLabId] = useState(initialData?.labId ?? selectedClass?.labId ?? labs[0]?.id ?? '');
-  const selectedLabId = availableLabs.some((lab) => lab.id === preferredLabId)
+  const defaultClassLabId = labs.some((lab) => lab.id === selectedClass?.labId)
+    ? selectedClass?.labId
+    : labs[0]?.id;
+  const selectedLabId = labs.some((lab) => lab.id === preferredLabId)
     ? preferredLabId
-    : availableLabs[0]?.id ?? '';
+    : defaultClassLabId ?? '';
   const [date, setDate] = useState(initialData?.date ?? todayDate);
   const initialStart = initialData?.startTime ?? getJakartaNowParts().time;
   const [startTime, setStartTime] = useState(initialStart);
@@ -305,7 +307,7 @@ function SessionFormContent({
                         testID={`session-class-option-${c.id}`}
                         onPress={() => {
                           setSelectedClassId(c.id);
-                          if (c.labId) setPreferredLabId(c.labId);
+                          setPreferredLabId(c.labId ?? labs[0]?.id ?? '');
                           clearFieldErrors();
                         }}
                         accessibilityRole="button"
@@ -332,7 +334,7 @@ function SessionFormContent({
               </Text>
             ) : (
               <View style={styles.chipRow}>
-                {availableLabs.map((lab) => {
+                {labs.map((lab) => {
                   const selected = lab.id === selectedLabId;
                   return (
                     <Pressable

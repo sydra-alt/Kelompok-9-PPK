@@ -74,8 +74,6 @@ export default function AssistantSessionManagementScreen() {
   const session = contextSession ?? directSession;
   const linkedLab = session?.labId ? labs.find((item) => item.id === session.labId) : undefined;
   const sessionClass = classes.find((item) => item.id === session?.classId);
-  const defaultSessionLabId =
-    sessionClass?.labId ?? session?.labId;
   const classGracePeriodMinutes = sessionClass?.gracePeriodMinutes ?? 15;
   const defaultGracePeriodMinutes =
     session?.gracePeriodMinutes ?? classGracePeriodMinutes;
@@ -119,17 +117,13 @@ export default function AssistantSessionManagementScreen() {
   const isInsideScheduledWindow = isWithinSessionWindow(session, clockNow);
   const canChangeStatus = session.status === 'open' || (session.status === 'scheduled' && isInsideScheduledWindow);
 
-  async function confirmAction(
-    selectedLab?: { id: string; name: string },
-    gracePeriodMinutes?: number,
-  ) {
+  async function confirmAction(gracePeriodMinutes?: number) {
     if (!session || !pendingAction) return;
     const nextStatus: SessionStatus = pendingAction === 'open' ? 'open' : 'closed';
     try {
       const notifResult = await setSessionStatus(
         session.id,
         nextStatus,
-        selectedLab ? { id: selectedLab.id, name: selectedLab.name } : undefined,
         gracePeriodMinutes,
       );
       const baseMessage =
@@ -316,16 +310,14 @@ export default function AssistantSessionManagementScreen() {
 
       {/* MODALS */}
       <ConfirmActionModal
-        key={`${session.id}:${pendingAction ?? 'hidden'}:${defaultSessionLabId ?? ''}:${defaultGracePeriodMinutes}`}
+        key={`${session.id}:${pendingAction ?? 'hidden'}:${defaultGracePeriodMinutes}`}
         visible={pendingAction !== null}
         action={pendingAction ?? 'open'}
         sessionName={`${session.className} · ${session.practicalName}`}
-        labs={labs}
-        defaultLabId={defaultSessionLabId}
         defaultGracePeriodMinutes={defaultGracePeriodMinutes}
         classGracePeriodMinutes={classGracePeriodMinutes}
         onCancel={() => setPendingAction(null)}
-        onConfirm={(lab, gracePeriodMinutes) => void confirmAction(lab, gracePeriodMinutes)}
+        onConfirm={(gracePeriodMinutes) => void confirmAction(gracePeriodMinutes)}
       />
 
       <SessionFormModal
