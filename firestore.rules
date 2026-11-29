@@ -360,10 +360,11 @@ service cloud.firestore {
         && request.resource.data.startTime < request.resource.data.endTime
         && request.resource.data.status == 'scheduled'
         && !('openedAt' in request.resource.data)
-        && (!('gracePeriodMinutes' in request.resource.data)
-          || (request.resource.data.gracePeriodMinutes is number
-            && request.resource.data.gracePeriodMinutes >= 0
-            && request.resource.data.gracePeriodMinutes <= 1440))
+        && request.resource.data.gracePeriodMinutes is int
+        && request.resource.data.gracePeriodMinutes >= 0
+        && request.resource.data.gracePeriodMinutes <= 1440
+        && request.resource.data.gracePeriodMinutes
+          == get(classPath(request.resource.data.classId)).data.gracePeriodMinutes
         && nullableString(request.resource.data, 'topic')
         && nullableString(request.resource.data, 'room')
         && nullableString(request.resource.data, 'assistantName')
@@ -406,9 +407,15 @@ service cloud.firestore {
         && request.resource.data.startTime < request.resource.data.endTime
         && request.resource.data.status in ['scheduled', 'open', 'closed']
         && (!('gracePeriodMinutes' in request.resource.data)
-          || (request.resource.data.gracePeriodMinutes is number
+          || (request.resource.data.gracePeriodMinutes is int
             && request.resource.data.gracePeriodMinutes >= 0
-            && request.resource.data.gracePeriodMinutes <= 1440))
+            && request.resource.data.gracePeriodMinutes <= 1440
+            && (
+              !request.resource.data.diff(resource.data).affectedKeys()
+                .hasAny(['gracePeriodMinutes'])
+              || resource.data.status != 'closed'
+              || request.resource.data.gracePeriodMinutes == resource.data.gracePeriodMinutes
+            )))
         && (!('openedAt' in request.resource.data)
           || request.resource.data.openedAt is timestamp)
         && (

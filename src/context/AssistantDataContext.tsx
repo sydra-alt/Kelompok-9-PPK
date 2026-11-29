@@ -98,6 +98,7 @@ interface AssistantDataContextValue {
     sessionId: string,
     status: SessionStatus,
     selectedLab?: SessionLabChoice,
+    gracePeriodMinutes?: number,
   ) => Promise<NotificationDispatchResult | null>;
   // Keputusan Izin
   decidePermission: (
@@ -415,6 +416,7 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
       sessionId: string,
       nextStatus: SessionStatus,
       selectedLab?: SessionLabChoice,
+      gracePeriodMinutes?: number,
     ): Promise<NotificationDispatchResult | null> => {
       if (nextStatus === 'scheduled') {
         throw new Error('Status tidak dapat dikembalikan ke scheduled.');
@@ -426,7 +428,7 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
           throw new Error('Sesi hanya dapat dibuka pada tanggal dan jam praktikum yang dijadwalkan.');
         }
       }
-      await serviceUpdateSessionStatus(sessionId, nextStatus, selectedLab);
+      await serviceUpdateSessionStatus(sessionId, nextStatus, selectedLab, gracePeriodMinutes);
 
       if (nextStatus !== 'open') {
         return null;
@@ -448,6 +450,7 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
           ...targetSession,
           status: 'open',
           ...(selectedLab ? { labId: selectedLab.id, labName: selectedLab.name } : {}),
+          ...(gracePeriodMinutes !== undefined ? { gracePeriodMinutes } : {}),
         });
       } catch (err) {
         return {

@@ -85,6 +85,7 @@ Jadwal dan status sesi pertemuan praktikum.
 - `endTime`: `string` (wajib, format `HH:mm`)
 - `status`: `'scheduled' | 'open' | 'closed'` (wajib)
 - Saat asisten membuka sesi, `labId`/`labName` disimpan sebagai lokasi sesi yang dipilih. Nilai awal berasal dari laboratorium kelas; asisten boleh memilih lab aktif lain. Setelah sesi dibuka, lokasi sesi tidak dapat diubah.
+- `gracePeriodMinutes`: `integer` 0–1440 (wajib pada sesi baru, default dari kebijakan kelas yang ditetapkan Aslab). Asisten dapat mengubah toleransi khusus sesi saat mengedit jadwal atau membuka sesi; perubahan tidak mengubah kebijakan kelas.
 - `topic`: `string` (opsional)
 - `room`: `string` (opsional)
 - `assistantName`: `string` (opsional)

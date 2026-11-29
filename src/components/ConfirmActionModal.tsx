@@ -1,5 +1,14 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
@@ -16,8 +25,10 @@ interface ConfirmActionModalProps {
   sessionName: string;
   labs: Lab[];
   defaultLabId?: string;
+  defaultGracePeriodMinutes: number;
+  classGracePeriodMinutes: number;
   onCancel: () => void;
-  onConfirm: (lab?: Lab) => void;
+  onConfirm: (lab?: Lab, gracePeriodMinutes?: number) => void;
 }
 
 /** Konfirmasi sebelum asisten mengubah status sesi. */
@@ -27,12 +38,18 @@ export function ConfirmActionModal({
   sessionName,
   labs,
   defaultLabId,
+  defaultGracePeriodMinutes,
+  classGracePeriodMinutes,
   onCancel,
   onConfirm,
 }: ConfirmActionModalProps) {
   const isOpening = action === 'open';
   const [selectedLabId, setSelectedLabId] = useState(defaultLabId ?? '');
+  const [gracePeriodText, setGracePeriodText] = useState(String(defaultGracePeriodMinutes));
   const selectedLab = labs.find((lab) => lab.id === selectedLabId);
+  const gracePeriodMinutes = Number(gracePeriodText.trim());
+  const validGracePeriod =
+    Number.isInteger(gracePeriodMinutes) && gracePeriodMinutes >= 0 && gracePeriodMinutes <= 1440;
 
   return (
     <AnimatedModal
@@ -41,8 +58,11 @@ export function ConfirmActionModal({
       onRequestClose={onCancel}
       >
       <View style={styles.backdrop}>
-        <ModalMotion variant="popup" style={styles.card}>
-        <View accessibilityViewIsModal>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.keyboardView}>
+          <ModalMotion variant="popup" style={styles.card}>
+            <View accessibilityViewIsModal>
           <View style={[styles.iconWrap, !isOpening && styles.closeIconWrap]}>
             <AppIcon name={isOpening ? 'arrowRight' : 'check'} size={24} color={isOpening ? AppColors.primary : AppColors.danger} />
           </View>
@@ -52,8 +72,9 @@ export function ConfirmActionModal({
               ? `Pilih lokasi praktikum untuk ${sessionName}. Lokasi kelas menjadi pilihan awal, tetapi dapat diubah untuk sesi ini.`
               : `Praktikan tidak dapat melakukan presensi lagi untuk ${sessionName} setelah sesi ditutup.`}
           </Text>
-          {isOpening ? (
-            <View style={styles.labPicker}>
+              {isOpening ? (
+                <>
+                  <View style={styles.labPicker}>
               <Text style={styles.labPickerTitle}>Laboratorium sesi</Text>
               {labs.length > 0 ? (
                 <ScrollView style={styles.labList} nestedScrollEnabled>
@@ -82,21 +103,44 @@ export function ConfirmActionModal({
               ) : (
                 <Text style={styles.labEmpty}>Belum ada laboratorium yang dapat dipilih.</Text>
               )}
+                  </View>
+                  <View style={styles.gracePeriodField}>
+                    <Text style={styles.labPickerTitle}>Batas toleransi keterlambatan (menit)</Text>
+                    <Text style={styles.labBuilding}>Kebijakan kelas: {classGracePeriodMinutes} menit.</Text>
+                    <TextInput
+                      value={gracePeriodText}
+                      onChangeText={setGracePeriodText}
+                      keyboardType="number-pad"
+                      placeholder="15"
+                      placeholderTextColor={AppColors.textMuted}
+                      style={styles.gracePeriodInput}
+                      accessibilityLabel="Batas toleransi keterlambatan sesi"
+                    />
+                    {!validGracePeriod ? (
+                      <Text style={styles.validationError}>Masukkan bilangan bulat 0–1440 menit.</Text>
+                    ) : null}
+                  </View>
+                </>
+              ) : null}
+              <View style={styles.actions}>
+                <Pressable onPress={onCancel} style={styles.cancelButton} accessibilityRole="button">
+                  <Text style={styles.cancelText}>Kembali</Text>
+                </Pressable>
+                <AppButton
+                  title={isOpening ? 'Ya, buka sesi' : 'Ya, tutup sesi'}
+                  onPress={() =>
+                    onConfirm(
+                      isOpening ? selectedLab : undefined,
+                      isOpening ? gracePeriodMinutes : undefined,
+                    )
+                  }
+                  disabled={isOpening && (!selectedLab || !validGracePeriod)}
+                  style={styles.confirmButton}
+                />
+              </View>
             </View>
-          ) : null}
-          <View style={styles.actions}>
-            <Pressable onPress={onCancel} style={styles.cancelButton} accessibilityRole="button">
-              <Text style={styles.cancelText}>Kembali</Text>
-            </Pressable>
-            <AppButton
-              title={isOpening ? 'Ya, buka sesi' : 'Ya, tutup sesi'}
-              onPress={() => onConfirm(isOpening ? selectedLab : undefined)}
-              disabled={isOpening && !selectedLab}
-              style={styles.confirmButton}
-            />
-          </View>
-        </View>
-        </ModalMotion>
+          </ModalMotion>
+        </KeyboardAvoidingView>
       </View>
     </AnimatedModal>
   );
@@ -117,6 +161,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.xl,
     backgroundColor: AppColors.surface,
   },
+  keyboardView: { width: '100%', justifyContent: 'center', alignItems: 'center' },
   iconWrap: {
     width: 48,
     height: 48,
@@ -130,6 +175,18 @@ const styles = StyleSheet.create({
   title: { color: AppColors.text, fontSize: 20, fontWeight: '800' },
   message: { color: AppColors.textMuted, fontSize: 14, lineHeight: 21, marginTop: Spacing.two },
   labPicker: { marginTop: Spacing.three },
+  gracePeriodField: { marginTop: Spacing.three, gap: Spacing.one },
+  gracePeriodInput: {
+    minHeight: 46,
+    borderWidth: 1,
+    borderColor: AppColors.border,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.three,
+    fontSize: 14,
+    color: AppColors.text,
+    backgroundColor: AppColors.background,
+  },
+  validationError: { color: AppColors.danger, fontSize: 12 },
   labPickerTitle: { color: AppColors.text, fontSize: 13, fontWeight: '800', marginBottom: Spacing.one },
   labList: { maxHeight: 180 },
   labOption: {

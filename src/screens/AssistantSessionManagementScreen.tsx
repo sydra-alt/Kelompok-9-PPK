@@ -73,8 +73,12 @@ export default function AssistantSessionManagementScreen() {
 
   const session = contextSession ?? directSession;
   const linkedLab = session?.labId ? labs.find((item) => item.id === session.labId) : undefined;
+  const sessionClass = classes.find((item) => item.id === session?.classId);
   const defaultSessionLabId =
-    classes.find((item) => item.id === session?.classId)?.labId ?? session?.labId;
+    sessionClass?.labId ?? session?.labId;
+  const classGracePeriodMinutes = sessionClass?.gracePeriodMinutes ?? 15;
+  const defaultGracePeriodMinutes =
+    session?.gracePeriodMinutes ?? classGracePeriodMinutes;
 
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [feedback, setFeedback] = useState<{
@@ -115,7 +119,10 @@ export default function AssistantSessionManagementScreen() {
   const isInsideScheduledWindow = isWithinSessionWindow(session, clockNow);
   const canChangeStatus = session.status === 'open' || (session.status === 'scheduled' && isInsideScheduledWindow);
 
-  async function confirmAction(selectedLab?: { id: string; name: string }) {
+  async function confirmAction(
+    selectedLab?: { id: string; name: string },
+    gracePeriodMinutes?: number,
+  ) {
     if (!session || !pendingAction) return;
     const nextStatus: SessionStatus = pendingAction === 'open' ? 'open' : 'closed';
     try {
@@ -123,6 +130,7 @@ export default function AssistantSessionManagementScreen() {
         session.id,
         nextStatus,
         selectedLab ? { id: selectedLab.id, name: selectedLab.name } : undefined,
+        gracePeriodMinutes,
       );
       const baseMessage =
         pendingAction === 'open'
@@ -308,14 +316,16 @@ export default function AssistantSessionManagementScreen() {
 
       {/* MODALS */}
       <ConfirmActionModal
-        key={`${session.id}:${pendingAction ?? 'hidden'}:${defaultSessionLabId ?? ''}`}
+        key={`${session.id}:${pendingAction ?? 'hidden'}:${defaultSessionLabId ?? ''}:${defaultGracePeriodMinutes}`}
         visible={pendingAction !== null}
         action={pendingAction ?? 'open'}
         sessionName={`${session.className} · ${session.practicalName}`}
         labs={labs}
         defaultLabId={defaultSessionLabId}
+        defaultGracePeriodMinutes={defaultGracePeriodMinutes}
+        classGracePeriodMinutes={classGracePeriodMinutes}
         onCancel={() => setPendingAction(null)}
-        onConfirm={(lab) => void confirmAction(lab)}
+        onConfirm={(lab, gracePeriodMinutes) => void confirmAction(lab, gracePeriodMinutes)}
       />
 
       <SessionFormModal
@@ -333,6 +343,7 @@ export default function AssistantSessionManagementScreen() {
               endTime: data.endTime,
               labId: data.labId,
               labName: data.labName,
+              gracePeriodMinutes: data.gracePeriodMinutes,
               topic: data.topic,
               assistantName: data.assistantName,
               practicalName: data.practicalName,

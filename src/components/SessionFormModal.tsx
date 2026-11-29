@@ -139,6 +139,9 @@ function SessionFormContent({
   const [assistantName, setAssistantName] = useState(
     initialData?.assistantName ?? defaultAssistantName ?? '',
   );
+  const [gracePeriodText, setGracePeriodText] = useState(
+    String(initialData?.gracePeriodMinutes ?? selectedClass?.gracePeriodMinutes ?? 15),
+  );
   const [error, setError] = useState<string | null>(null);
   const [invalidFields, setInvalidFields] = useState<('class' | 'lab' | 'date' | 'start' | 'end')[]>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -217,6 +220,11 @@ function SessionFormContent({
       setError('Tanggal sesi baru tidak boleh sebelum hari ini.');
       return;
     }
+    const gracePeriodMinutes = Number(gracePeriodText.trim());
+    if (!Number.isInteger(gracePeriodMinutes) || gracePeriodMinutes < 0 || gracePeriodMinutes > 1440) {
+      setError('Batas toleransi harus berupa bilangan bulat 0–1440 menit.');
+      return;
+    }
 
     setSubmitting(true);
     clearFieldErrors();
@@ -227,7 +235,9 @@ function SessionFormContent({
         practicalName: selectedClass?.practicalName ?? initialData?.practicalName ?? 'Praktikum',
         labId: selectedLab.id,
         labName: selectedLab.name,
-        gracePeriodMinutes: selectedClass?.gracePeriodMinutes ?? initialData?.gracePeriodMinutes ?? 15,
+        gracePeriodMinutes: initialData
+          ? gracePeriodMinutes
+          : selectedClass?.gracePeriodMinutes ?? gracePeriodMinutes,
         date: trimmedDate,
         startTime: trimmedStart,
         endTime: trimmedEnd,
@@ -372,6 +382,27 @@ function SessionFormContent({
               </Pressable>
             </View>
           </View>
+
+          {initialData ? (
+            <View style={styles.field}>
+              <Text style={styles.label}>Batas toleransi keterlambatan (menit)</Text>
+              <Text style={styles.fieldHint}>
+                Kebijakan kelas: {selectedClass?.gracePeriodMinutes ?? 15} menit. Nilai ini hanya berlaku untuk sesi ini.
+              </Text>
+              <TextInput
+                value={gracePeriodText}
+                editable={!submitting}
+                onChangeText={(value) => {
+                  setGracePeriodText(value);
+                  clearFieldErrors();
+                }}
+                keyboardType="number-pad"
+                placeholder="15"
+                placeholderTextColor={AppColors.textMuted}
+                style={styles.input}
+              />
+            </View>
+          ) : null}
 
           <View style={styles.field}>
             <Text style={styles.label}>Topik / Materi</Text>
