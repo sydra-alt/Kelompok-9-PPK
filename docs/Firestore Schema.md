@@ -32,8 +32,8 @@ Aplikasi membaca konfigurasi Firebase client melalui variabel `EXPO_PUBLIC_*` di
 
 - Setiap pengguna memiliki dokumen profil di `users/{uid}` dengan `uid` yang sama persis dengan `request.auth.uid` Firebase Authentication.
 - Field `role` bernilai `'praktikan'`, `'asisten'`, atau `'aslab'`.
-- Registrasi praktikan membuat profil ber-role `praktikan` melalui aplikasi. Registrasi asisten menggunakan callable Cloud Function `registerAssistantProfile`; peran tidak dapat ditentukan atau diubah oleh client.
-- Profil `aslab` tetap dibuat oleh pengajar/admin. Callable registrasi asisten hanya dapat membuat profil untuk akun Auth baru yang belum memiliki dokumen profil.
+- Registrasi praktikan membuat profil ber-role `praktikan` melalui aplikasi. Pada paket Spark, akun dan profil Asisten (`role: 'asisten'`) serta Aslab dibuat oleh administrator melalui Firebase Console; client tidak dapat menaikkan role sendiri.
+- Untuk menambahkan Asisten di Spark, administrator membuat akun di Firebase Authentication, lalu membuat `users/{uid}` dengan `uid`, `name`, `email`, `identifier`, `role: 'asisten'`, `createdAt`, dan `updatedAt`. Setelah itu Aslab menambahkan UID tersebut ke kelas terkait.
 
 ---
 
@@ -172,10 +172,10 @@ Seluruh kode layar tidak memanggil SDK Firestore secara langsung, melainkan mela
 
 Aturan akses lengkap didefinisikan di [`firestore.rules`](../firestore.rules):
 - **Akses Publik Ditolak:** Seluruh koleksi membutuhkan `request.auth != null && request.auth.uid != null`.
-- **`users/{uid}`:** Pembaruan dari client tidak dapat mengubah `role` atau `uid`. Profil praktikan dibuat melalui Rules; profil asisten dibuat oleh callable `registerAssistantProfile`; profil Aslab ditetapkan administrator.
+- **`users/{uid}`:** Pembaruan dari client tidak dapat mengubah `role` atau `uid`. Profil praktikan dibuat melalui Rules; profil asisten dan Aslab ditetapkan administrator melalui Firebase Console.
 - **`labs/{labId}`:** Terbaca oleh pengguna terautentikasi; tambah/ubah/hapus hanya oleh asisten berwenang dengan validasi koordinat `[-90, 90]` / `[-180, 180]` dan `radiusMeters` `(0, 10000]`.
 - **`classes/{classId}` & `classMembers/{memberId}`:** Terbaca oleh pengguna terautentikasi; CRUD hanya oleh asisten berwenang.
-- **`sessions/{sessionId}`:** Terbaca oleh pengguna terautentikasi; tambah, ubah jadwal/lab (`labId`, `labName`), dan ubah status (`scheduled`/`open`/`closed`) hanya oleh pengelola/asisten kelas terkait. Penghapusan client ditolak; gunakan callable `deleteSessionWithPermissions` agar seluruh `permissionRequests` (pending, approved, maupun rejected) dihapus sebelum dokumen sesi.
+- **`sessions/{sessionId}`:** Terbaca oleh pengguna terautentikasi; tambah, ubah jadwal/lab (`labId`, `labName`), dan ubah status (`scheduled`/`open`/`closed`) hanya oleh pengelola/asisten kelas terkait. Pengelola dapat menghapus sesi dari client; aplikasi menutup sesi, menghapus seluruh `permissionRequests` (pending, approved, maupun rejected) dalam batch Firestore, lalu menghapus dokumen sesi.
 - **`attendance/{sessionId}_{uid}`:** Asisten membaca semua presensi; praktikan hanya membaca miliknya. Praktikan hanya dapat `create` dengan ID deterministik saat sesi berstatus `open`, `labId` valid, dan metadata `latitude`, `longitude`, serta `distanceMeters <= lab.radiusMeters`. Operasi `update` selalu ditolak (`false`).
 - **`permissionRequests/{sessionId}_{uid}`:** Asisten membaca semua izin dan memutuskan `approved`/`rejected` dengan mencatat `decidedBy == request.auth.uid`. Praktikan hanya membuat izin atas namanya sendiri (`status: 'pending'`) dan hanya boleh memperbarui field `aiClassification` & `updatedAt` selama masih `pending`.
 
@@ -184,7 +184,4 @@ Deploy aturan ke Firebase Project dengan Firebase CLI:
 firebase deploy --only firestore:rules
 ```
 
-Deploy callable Cloud Functions yang diperlukan untuk registrasi Asisten dan penghapusan sesi:
-```bash
-firebase deploy --only functions:registerAssistantProfile,functions:deleteSessionWithPermissions
-```
+Fitur registrasi role Asisten dan penghapusan sesi tidak memerlukan Cloud Functions. Penghapusan sesi memakai Firestore client SDK dan Rules; penetapan role Asisten tetap perlu dilakukan administrator melalui Firebase Console. Cloud Functions terjadwal untuk notifikasi adalah fitur terpisah dan memerlukan paket Blaze.

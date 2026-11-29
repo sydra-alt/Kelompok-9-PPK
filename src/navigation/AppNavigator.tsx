@@ -17,7 +17,6 @@ import { useAuth } from '@/context/AuthContext';
 export const navigateTo = {
   roleSelection: () => router.dismissTo('/'),
   register: () => router.push('/register' as any),
-  registerAssistant: () => router.push('/register-assistant' as any),
   studentHome: (studentId?: string) =>
     router.push({ pathname: '/student', params: studentId ? { studentId } : undefined }),
   studentSessionDetail: (studentId: string, sessionId: string) =>
@@ -77,7 +76,6 @@ export default function AppNavigator() {
       <Stack.Protected guard={!isAuthenticated} redirectTo={homeRoute}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="register" options={{ title: 'Registrasi Praktikan' }} />
-        <Stack.Screen name="register-assistant" options={{ title: 'Registrasi Asisten' }} />
       </Stack.Protected>
 
       {/* Peta laboratorium adalah informasi bersama dan dapat dibuka oleh semua role. */}

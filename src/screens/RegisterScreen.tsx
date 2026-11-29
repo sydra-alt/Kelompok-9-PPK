@@ -20,22 +20,13 @@ import { Spacing } from '@/constants/theme';
 import { useNetworkStatus } from '@/hooks/use-network-status';
 import {
   hasErrors,
-  registerAssistant,
   registerStudent,
   validateRegister,
   type ValidationErrors,
 } from '@/services/auth-service';
 import { getErrorMessage } from '@/services/errors';
 
-/**
- * The role is fixed by the route and persisted by the trusted registration flow.
- */
-export default function RegisterScreen({
-  accountRole = 'praktikan',
-}: {
-  accountRole?: 'praktikan' | 'asisten';
-}) {
-  const isAssistantRegistration = accountRole === 'asisten';
+export default function RegisterScreen() {
   const { isOffline } = useNetworkStatus();
 
   const [name, setName] = useState('');
@@ -63,17 +54,13 @@ export default function RegisterScreen({
     setSubmitting(true);
     setErrorBanner(null);
     try {
-      if (isAssistantRegistration) {
-        await registerAssistant({ name, identifier, email, password });
-      } else {
-        await registerStudent({ name, identifier, email, password });
-      }
-      // AuthContext routes the new account after its trusted profile is created.
+      await registerStudent({ name, identifier, email, password });
+      // AuthContext routes the new account after its profile is created.
     } catch (err) {
       setErrorBanner(
         getErrorMessage(
           err,
-          `Gagal mendaftarkan akun ${isAssistantRegistration ? 'asisten' : 'praktikan'}.`,
+          'Gagal mendaftarkan akun praktikan.',
         ),
       );
     } finally {
@@ -102,17 +89,16 @@ export default function RegisterScreen({
           <View style={styles.rolePill}>
             <AppIcon name="person" size={18} color={AppColors.primary} />
             <Text style={styles.rolePillText}>
-              Peran Akun: {isAssistantRegistration ? 'Asisten' : 'Praktikan'} (Terkunci)
+              Peran Akun: Praktikan (Terkunci)
             </Text>
           </View>
 
           <Text style={styles.title}>
-            Buat Akun {isAssistantRegistration ? 'Asisten' : 'Praktikan'}
+            Buat Akun Praktikan
           </Text>
           <Text style={styles.subtitle}>
-            {isAssistantRegistration
-              ? 'Isi identitas sesuai data akademik. Peran Asisten akan diberikan oleh server saat akun dibuat.'
-              : 'Isi identitas sesuai data akademik. Setelah akun dibuat, asisten dapat menambahkanmu ke kelas praktikum yang diikuti.'}
+            Isi identitas sesuai data akademik. Setelah akun dibuat, asisten dapat menambahkanmu ke
+            kelas praktikum yang diikuti.
           </Text>
 
           <View style={styles.field}>

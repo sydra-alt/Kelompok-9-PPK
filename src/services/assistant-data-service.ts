@@ -11,15 +11,15 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
   type DocumentReference,
   type DocumentSnapshot,
   type QuerySnapshot,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
 
 import { AppError, withTimeout } from '@/services/errors';
-import { getDb, getFirebaseFunctions } from '@/services/firebase';
+import { getDb } from '@/services/firebase';
 import {
   COLLECTIONS,
   toAttendanceRecord,
@@ -60,6 +60,7 @@ export type OnError = (error: unknown) => void;
 
 const WRITE_TIMEOUT_MS = 15000;
 const CASCADE_DELETE_TIMEOUT_MS = 60000;
+const MAX_BATCH_WRITES = 450;
 const MAX_IN_VALUES = 30;
 
 const bySchedule = (a: PracticeSession, b: PracticeSession) => {
@@ -507,12 +508,40 @@ export async function getSessionById(sessionId: string): Promise<PracticeSession
 }
 
 export async function deleteSession(sessionId: string): Promise<void> {
-  const removeSession = httpsCallable<
-    { sessionId: string },
-    { deletedPermissionRequests: number; deletedSession: boolean }
-  >(getFirebaseFunctions(), 'deleteSessionWithPermissions', { timeout: CASCADE_DELETE_TIMEOUT_MS });
   await withTimeout(
-    removeSession({ sessionId }),
+    (async () => {
+      const db = getDb();
+      const sessionRef = doc(db, COLLECTIONS.sessions, sessionId);
+      const sessionSnapshot = await getDoc(sessionRef);
+      if (!sessionSnapshot.exists()) {
+        throw new AppError('session-not-found', 'Sesi tidak ditemukan atau sudah dihapus.');
+      }
+      const classId = sessionSnapshot.data().classId;
+      if (typeof classId !== 'string' || !classId) {
+        throw new AppError('invalid-session-class', 'Kelas sesi tidak valid; sesi tidak dapat dihapus.');
+      }
+
+      // Close first so the Rules reject new permission requests during the cleanup.
+      await updateDoc(sessionRef, { status: 'closed', updatedAt: serverTimestamp() });
+
+      const permissionRequests = await getDocs(
+        query(
+          collection(db, COLLECTIONS.permissionRequests),
+          where('sessionId', '==', sessionId),
+          where('classId', '==', classId),
+        ),
+      );
+
+      for (let offset = 0; offset < permissionRequests.docs.length; offset += MAX_BATCH_WRITES) {
+        const batch = writeBatch(db);
+        for (const requestSnapshot of permissionRequests.docs.slice(offset, offset + MAX_BATCH_WRITES)) {
+          batch.delete(requestSnapshot.ref);
+        }
+        await batch.commit();
+      }
+
+      await deleteDoc(sessionRef);
+    })(),
     CASCADE_DELETE_TIMEOUT_MS,
     'Gagal menghapus sesi dan riwayat izinnya: koneksi ke server terlalu lama.',
   );

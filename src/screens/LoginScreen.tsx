@@ -372,20 +372,13 @@ export default function LoginScreen() {
                   disabled={submitting}
                   onPress={navigateTo.register}
                 />
-                <AppButton
-                  testID="go-to-assistant-register-button"
-                  title="Daftar sebagai Asisten"
-                  variant="secondary"
-                  disabled={submitting}
-                  onPress={navigateTo.registerAssistant}
-                />
               </View>
 
               <View style={styles.roleInfoCard}>
                 <View style={styles.roleInfoHeading}><AppIcon name="lock" size={16} color={AppColors.primary} /><Text style={styles.roleInfoTitle}>Informasi Peran & Otorisasi</Text></View>
                 <Text style={styles.roleInfoText}>
-                  Pilih jenis registrasi yang sesuai. Peran Asisten ditetapkan oleh server saat akun
-                  Asisten baru dibuat, bukan melalui perubahan data dari perangkat.
+                  Akun Asisten dibuat oleh administrator Firebase. Hubungi Aslab/pengelola untuk
+                  mendapatkan akun; peran tidak dapat diberikan dari aplikasi.
                 </Text>
               </View>
             </View>

@@ -8,11 +8,10 @@ import {
   updateProfile,
   type User,
 } from 'firebase/auth';
-import { httpsCallable } from 'firebase/functions';
 import { doc, onSnapshot, serverTimestamp, setDoc, type Unsubscribe } from 'firebase/firestore';
 
 import { AppError, withTimeout } from '@/services/errors';
-import { getDb, getFirebaseAuth, getFirebaseFunctions } from '@/services/firebase';
+import { getDb, getFirebaseAuth } from '@/services/firebase';
 import { COLLECTIONS, toUserProfile } from '@/services/firestore-schema';
 import type { UserProfile } from '@/types';
 
@@ -21,8 +20,7 @@ import type { UserProfile } from '@/types';
  *
  * Sumber peran tepercaya: field `role` di `users/{uid}`.
  * - Profil `praktikan` dibuat oleh Security Rules.
- * - Profil `asisten` dibuat oleh callable Cloud Function, only for a newly
- *   authenticated account without an existing profile.
+ * - Profil `asisten` dan `aslab` dibuat atau ditetapkan oleh administrator.
  */
 
 export interface RegisterInput {
@@ -116,40 +114,9 @@ export async function registerStudent(input: RegisterInput): Promise<void> {
   }
 }
 
-/** Create a new assistant profile through a trusted callable function. */
-export async function registerAssistant(input: RegisterInput): Promise<void> {
-  const auth = getFirebaseAuth();
-  const credential = await createUserWithEmailAndPassword(auth, input.email.trim(), input.password);
-  const { user } = credential;
-
-  try {
-    await updateProfile(user, { displayName: input.name.trim() });
-    const createAssistantProfile = httpsCallable<
-      { name: string; identifier: string },
-      { uid: string }
-    >(getFirebaseFunctions(), 'registerAssistantProfile');
-    await withTimeout(
-      createAssistantProfile({
-        name: input.name.trim(),
-        identifier: input.identifier.trim(),
-      }),
-      WRITE_TIMEOUT_MS,
-      'Pembuatan profil asisten terlalu lama. Periksa koneksi lalu coba lagi.',
-    );
-  } catch (error) {
-    await deleteUser(user).catch(() => firebaseSignOut(auth));
-    throw error instanceof AppError
-      ? error
-      : new AppError(
-          'assistant-profile-create-failed',
-          'Akun asisten gagal dibuat karena profil tidak dapat disimpan. Coba lagi.',
-        );
-  }
-}
-
 /**
  * Lengkapi profil `users/{uid}` bagi akun Auth yang belum memiliki dokumen profil.
- * Peran tetap dikunci `praktikan`; profil `asisten` dibuat melalui callable server tepercaya.
+ * Peran tetap dikunci `praktikan`; role elevated hanya dapat ditetapkan administrator.
  */
 export async function completeStudentProfile(input: { name: string; identifier: string }): Promise<void> {
   const user = getFirebaseAuth().currentUser;
