@@ -102,6 +102,8 @@ Data laboratorium yang dikelola Aslab sebagai acuan marker Maps dan validasi rad
 - `description`: `string` (opsional)
 - `createdAt`, `updatedAt`: `Timestamp` (opsional)
 
+Penghapusan lab meminta dua konfirmasi. Jika lab digunakan kelas atau sesi, aplikasi juga menghapus kelas terkait, keanggotaan kelas, sesi, presensi, dan permintaan izin; akun pengguna Firebase Authentication tetap dipertahankan.
+
 ### 3.5.1 `labMembers/{labId}_{uid}`
 Penempatan anggota pada laboratorium yang dikelola Aslab.
 - `labId`, `userId`, `role`, `identifier`, `name`: wajib; `role` berupa `praktikan` atau `asisten`.

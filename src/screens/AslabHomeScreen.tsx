@@ -28,7 +28,13 @@ type Period = 'day' | 'week' | 'month';
 type ReviewRow = { id: string; values: string[]; accepted: boolean; error?: string };
 type AslabListItem = PracticeSession | PracticeClass | Lab;
 type FeedbackState = { type: FeedbackType; title: string; message: string } | null;
-type DeleteConfirmState = { kind: 'lab'; item: Lab } | null;
+type DeleteConfirmState = {
+  kind: 'lab';
+  item: Lab;
+  classCount: number;
+  sessionCount: number;
+  step: 'review' | 'final';
+} | null;
 const MAX_IMPORT_ROWS = 450;
 const periods: { key: Period; label: string }[] = [{ key: 'day', label: 'Hari' }, { key: 'week', label: 'Minggu' }, { key: 'month', label: 'Bulan' }];
 const classTemplate = [
@@ -215,18 +221,35 @@ export default function AslabHomeScreen() {
     } finally { setBusy(false); }
   };
   const requestDeleteLab = (item: Lab) => {
-    if (classes.some((candidate) => candidate.labId === item.id) || sessions.some((session) => session.labId === item.id)) {
-      setFeedback({ type: 'warning', title: 'Tidak dapat dihapus', message: 'Lab masih digunakan kelas atau sesi, sehingga tidak dapat dihapus.' });
-      return;
-    }
-    setDeleteConfirm({ kind: 'lab', item });
+    const relatedClasses = classes.filter((candidate) => candidate.labId === item.id);
+    const relatedClassIds = new Set(relatedClasses.map((candidate) => candidate.id));
+    const relatedSessionIds = new Set(
+      sessions
+        .filter((session) => session.labId === item.id || relatedClassIds.has(session.classId ?? ''))
+        .map((session) => session.id),
+    );
+    setDeleteConfirm({
+      kind: 'lab',
+      item,
+      classCount: relatedClasses.length,
+      sessionCount: relatedSessionIds.size,
+      step: 'review',
+    });
   };
   const confirmDelete = async () => {
     if (!deleteConfirm) return;
+    if (deleteConfirm.step === 'review') {
+      setDeleteConfirm({ ...deleteConfirm, step: 'final' });
+      return;
+    }
     setBusy(true);
     try {
       await deleteLab(deleteConfirm.item.id);
-      setFeedback({ type: 'success', title: 'Berhasil', message: `Laboratorium ${deleteConfirm.item.name} dihapus.` });
+      setFeedback({
+        type: 'success',
+        title: 'Berhasil',
+        message: `Laboratorium ${deleteConfirm.item.name}, ${deleteConfirm.classCount} kelas, dan ${deleteConfirm.sessionCount} sesi beserta data operasionalnya dihapus. Akun Firebase pengguna tetap dipertahankan.`,
+      });
       setDeleteConfirm(null);
     } catch (reason) {
       setFeedback({ type: 'error', title: 'Gagal menghapus', message: reason instanceof Error ? reason.message : 'Gagal menghapus data.' });
@@ -406,8 +429,14 @@ export default function AslabHomeScreen() {
   <LabFormModal visible={labModal} initialData={editingLab} onClose={() => { setLabModal(false); setEditingLab(null); }} onSubmit={async (input: LabInput) => { if (editingLab) await updateLab(editingLab.id, input); else await createLab(input); setFeedback({ type: 'success', title: 'Berhasil', message: editingLab ? 'Laboratorium diperbarui.' : 'Laboratorium ditambahkan.' }); }} />
   <ConfirmDeleteModal
     visible={Boolean(deleteConfirm)}
-    title="Hapus laboratorium?"
-    message={deleteConfirm ? `${deleteConfirm.item.name} akan dihapus secara permanen.` : ''}
+    title={deleteConfirm?.step === 'final' ? 'Konfirmasi penghapusan permanen' : 'Hapus laboratorium?'}
+    message={
+      deleteConfirm
+        ? deleteConfirm.step === 'final'
+          ? `Konfirmasi terakhir: hapus ${deleteConfirm.item.name}, ${deleteConfirm.classCount} kelas, ${deleteConfirm.sessionCount} sesi, serta anggota kelas, presensi, dan permintaan izin terkait? Akun Firebase pengguna tidak akan dihapus.`
+          : `Penghapusan ${deleteConfirm.item.name} juga akan menghapus ${deleteConfirm.classCount} kelas dan ${deleteConfirm.sessionCount} sesi yang terkait, beserta anggota kelas, presensi, dan permintaan izin. Akun Firebase pengguna tetap dipertahankan. Tindakan ini permanen.`
+        : ''
+    }
     loading={busy}
     onCancel={() => setDeleteConfirm(null)}
     onConfirm={() => void confirmDelete()}
