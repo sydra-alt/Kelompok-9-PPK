@@ -192,7 +192,7 @@ service cloud.firestore {
         ])
         && request.resource.data.keys().hasOnly([
           'name', 'practicalName', 'labId', 'labName', 'gracePeriodMinutes',
-          'assistantIds', 'createdAt', 'updatedAt'
+          'lateFineAmount', 'assistantIds', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
@@ -203,6 +203,9 @@ service cloud.firestore {
         && request.resource.data.gracePeriodMinutes is int
         && request.resource.data.gracePeriodMinutes >= 0
         && request.resource.data.gracePeriodMinutes <= 1440
+        && (!('lateFineAmount' in request.resource.data)
+          || (request.resource.data.lateFineAmount is int
+            && request.resource.data.lateFineAmount >= 0))
         && request.resource.data.assistantIds is list
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
@@ -210,7 +213,7 @@ service cloud.firestore {
       allow update: if isLabAssistant()
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['name', 'practicalName', 'labId', 'labName',
-            'gracePeriodMinutes', 'assistantIds', 'updatedAt'])
+            'gracePeriodMinutes', 'lateFineAmount', 'assistantIds', 'updatedAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.practicalName is string
@@ -220,6 +223,9 @@ service cloud.firestore {
         && request.resource.data.gracePeriodMinutes is int
         && request.resource.data.gracePeriodMinutes >= 0
         && request.resource.data.gracePeriodMinutes <= 1440
+        && (!('lateFineAmount' in request.resource.data)
+          || (request.resource.data.lateFineAmount is int
+            && request.resource.data.lateFineAmount >= 0))
         && request.resource.data.assistantIds is list
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.updatedAt == request.time;
@@ -290,23 +296,36 @@ service cloud.firestore {
     match /labs/{labId} {
       allow read: if isAuthenticated();
 
-      // Dokumen lab berisi lokasi fisik; kelas dan toleransi berada di `classes`.
+      // Dokumen lab berisi lokasi fisik serta kebijakan dasar toleransi dan denda.
       allow create: if isLabAssistant()
         && request.resource.data.keys().hasAll([
           'name', 'latitude', 'longitude', 'radiusMeters'
         ])
         && request.resource.data.keys().hasOnly([
-          'name', 'latitude', 'longitude', 'radiusMeters',
+          'name', 'courseName', 'latitude', 'longitude', 'radiusMeters',
+          'gracePeriodMinutes', 'lateFineAmount', 'assistantIds', 'aslabIds',
           'building', 'description', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
+        && nullableString(request.resource.data, 'courseName')
         && validCoordinates(
           request.resource.data.latitude,
           request.resource.data.longitude
         )
         && request.resource.data.radiusMeters is number
         && request.resource.data.radiusMeters > 0
+        && (!('gracePeriodMinutes' in request.resource.data)
+          || (request.resource.data.gracePeriodMinutes is int
+            && request.resource.data.gracePeriodMinutes >= 0
+            && request.resource.data.gracePeriodMinutes <= 1440))
+        && (!('lateFineAmount' in request.resource.data)
+          || (request.resource.data.lateFineAmount is int
+            && request.resource.data.lateFineAmount >= 0))
+        && (!('assistantIds' in request.resource.data)
+          || request.resource.data.assistantIds is list)
+        && (!('aslabIds' in request.resource.data)
+          || request.resource.data.aslabIds is list)
         && (
           !('createdAt' in request.resource.data)
           || request.resource.data.createdAt is timestamp
@@ -318,14 +337,27 @@ service cloud.firestore {
 
       allow update: if isLabAssistant()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'name', 'latitude', 'longitude', 'radiusMeters',
+          'name', 'courseName', 'latitude', 'longitude', 'radiusMeters',
+          'gracePeriodMinutes', 'lateFineAmount', 'assistantIds', 'aslabIds',
           'building', 'description', 'updatedAt'
         ])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
+        && nullableString(request.resource.data, 'courseName')
         && validCoordinates(request.resource.data.latitude, request.resource.data.longitude)
         && request.resource.data.radiusMeters is number
         && request.resource.data.radiusMeters > 0
+        && (!('gracePeriodMinutes' in request.resource.data)
+          || (request.resource.data.gracePeriodMinutes is int
+            && request.resource.data.gracePeriodMinutes >= 0
+            && request.resource.data.gracePeriodMinutes <= 1440))
+        && (!('lateFineAmount' in request.resource.data)
+          || (request.resource.data.lateFineAmount is int
+            && request.resource.data.lateFineAmount >= 0))
+        && (!('assistantIds' in request.resource.data)
+          || request.resource.data.assistantIds is list)
+        && (!('aslabIds' in request.resource.data)
+          || request.resource.data.aslabIds is list)
         && request.resource.data.updatedAt == request.time;
 
       allow delete: if isLabAssistant();
@@ -364,6 +396,9 @@ service cloud.firestore {
           || (request.resource.data.gracePeriodMinutes is number
             && request.resource.data.gracePeriodMinutes >= 0
             && request.resource.data.gracePeriodMinutes <= 1440))
+        && (!('lateFineAmount' in request.resource.data)
+          || (request.resource.data.lateFineAmount is int
+            && request.resource.data.lateFineAmount >= 0))
         && nullableString(request.resource.data, 'topic')
         && nullableString(request.resource.data, 'room')
         && nullableString(request.resource.data, 'assistantName')
@@ -378,7 +413,8 @@ service cloud.firestore {
           .hasOnly([
             'labId', 'labName', 'practicalName', 'className',
             'date', 'startTime', 'endTime', 'topic', 'room',
-            'assistantName', 'status', 'openedAt', 'gracePeriodMinutes', 'updatedAt'
+            'assistantName', 'status', 'openedAt', 'closedAt',
+            'gracePeriodMinutes', 'lateFineAmount', 'updatedAt'
           ])
         && request.resource.data.labId is string
         && validLabReference(request.resource.data.labId)
@@ -409,6 +445,11 @@ service cloud.firestore {
           || (request.resource.data.gracePeriodMinutes is number
             && request.resource.data.gracePeriodMinutes >= 0
             && request.resource.data.gracePeriodMinutes <= 1440))
+        && (!('lateFineAmount' in request.resource.data)
+          || (request.resource.data.lateFineAmount is int
+            && request.resource.data.lateFineAmount >= 0))
+        && (!('closedAt' in request.resource.data)
+          || request.resource.data.closedAt is timestamp)
         && (!('openedAt' in request.resource.data)
           || request.resource.data.openedAt is timestamp)
         && (

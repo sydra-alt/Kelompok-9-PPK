@@ -9,6 +9,7 @@ Untuk setup React Native pertama kalinya, ikuti panduan [PPK 101](PPK%20101.md).
 - [Sprint 3 — Data Uji Presensi Lokasi](docs/Sprint%203%20Data%20Uji.md)
 
 - [Batas Presensi dan Pengingat Keterlambatan](docs/Attendance%20Grace%20Notifications.md)
+- [Sprint 4 — Panduan Backend, Midtrans Sandbox, Security Rules & Build iOS/Android](docs/Sprint%204%20Backend%20%26%20Build%20Guide.md)
 
 ## Pembagian SRS/Fitur — Sprint 1
 

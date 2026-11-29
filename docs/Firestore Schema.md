@@ -93,11 +93,15 @@ Jadwal dan status sesi pertemuan praktikum.
 - `updatedAt`: `Timestamp`
 
 ### 3.5 `labs/{labId}`
-Data laboratorium yang dikelola Aslab sebagai acuan marker Maps dan validasi radius presensi.
+Data laboratorium yang dikelola Aslab sebagai acuan marker Maps, validasi radius presensi, dan kebijakan dasar keterlambatan/denda.
 - `name`: `string` (wajib)
+- `courseName`: `string` (opsional, mata kuliah terkait lab)
 - `latitude`: `number` (wajib, rentang -90 sampai 90)
 - `longitude`: `number` (wajib, rentang -180 sampai 180)
 - `radiusMeters`: `number` (wajib, rentang lebih besar dari 0 sampai 10.000 meter)
+- `gracePeriodMinutes`: `integer` (opsional, default `15`, rentang 0–1440 menit)
+- `lateFineAmount`: `integer` (opsional, default `10000`, nominal denda tetap dalam IDR)
+- `assistantIds`, `aslabIds`: `string[]` (opsional, daftar UID pengampu/aslab)
 - `building`: `string` (opsional)
 - `description`: `string` (opsional)
 - `createdAt`, `updatedAt`: `Timestamp` (opsional)
@@ -149,6 +153,24 @@ Pengajuan izin praktikan untuk sesi tertentu. ID dokumen deterministik: `permiss
 - `decidedBy`: `string | null` (`uid` asisten)
 - `decidedByName`: `string | null` (nama asisten)
 - `decisionNote`: `string | null` (catatan keputusan asisten, opsional)
+
+### 3.8 `fines/{sessionId}_{studentId}` (Sprint 4)
+Tagihan denda keterlambatan deterministik yang ditulis oleh backend (`POST /api/attendance/submit`).
+- `studentId`, `studentName`, `studentIdentifier`, `sessionId`, `classId`, `labId`, `attendanceId`, `practicalName`, `sessionDate`: `string`
+- `amount`: `integer` (nominal tetap IDR; prioritas: sesi → kelas → lab → `10000`)
+- `lateMinutes`: `integer`
+- `status`: `'pending' | 'paid'`
+- `latestTransactionId`: `string | null`
+- `createdAt`: `Timestamp`
+- `paidAt`: `Timestamp | null`
+
+### 3.9 `paymentTransactions/{orderId}` (Sprint 4)
+Riwayat transaksi checkout Midtrans Snap Sandbox yang dibuat oleh `POST /api/payments/create` dan difinalisasi oleh `POST /api/payments/webhook`.
+- `orderId`, `fineId`, `sessionId`, `studentId`: `string`
+- `amount`: `integer`
+- `paymentType`, `snapToken`, `redirectUrl`, `midtransTransactionStatus`: `string | null`
+- `status`: `'pending' | 'success' | 'failed'`
+- `paidAt`, `createdAt`, `updatedAt`: `Timestamp | null`
 
 ---
 

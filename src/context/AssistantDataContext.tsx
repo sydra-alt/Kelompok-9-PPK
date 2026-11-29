@@ -36,6 +36,10 @@ import {
   type UpdateSessionInput,
 } from '@/services/assistant-data-service';
 import { getErrorMessage } from '@/services/errors';
+import {
+  closeSessionViaBackend,
+  isBackendApiConfigured,
+} from '@/services/attendance-payment-api-service';
 import { subscribeAllLabs } from '@/services/lab-service';
 import {
   hasScheduleChanged,
@@ -288,7 +292,10 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
         ) continue;
 
         autoClosingSessionIds.current.add(session.id);
-        void serviceUpdateSessionStatus(session.id, 'closed')
+        const closePromise = isBackendApiConfigured()
+          ? closeSessionViaBackend(session.id)
+          : serviceUpdateSessionStatus(session.id, 'closed');
+        void closePromise
           .catch((cause: unknown) => {
             setErrorState({
               key: assistantScopeKey ?? assistantUid,
@@ -426,7 +433,11 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
           throw new Error('Sesi hanya dapat dibuka pada tanggal dan jam praktikum yang dijadwalkan.');
         }
       }
-      await serviceUpdateSessionStatus(sessionId, nextStatus, selectedLab);
+      if (nextStatus === 'closed' && isBackendApiConfigured()) {
+        await closeSessionViaBackend(sessionId);
+      } else {
+        await serviceUpdateSessionStatus(sessionId, nextStatus, selectedLab);
+      }
 
       if (nextStatus !== 'open') {
         return null;

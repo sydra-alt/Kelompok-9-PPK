@@ -8,3 +8,12 @@ export interface AttendanceSubmissionResult {
   fineId?: string;
   fineAmount?: number;
 }
+
+/** Response from `POST /api/sessions/{sessionId}/close`. */
+export interface SessionCloseResult {
+  sessionId: string;
+  status: 'closed';
+  closedAt: string;
+  excusedCount: number;
+  alreadyClosed?: boolean;
+}
