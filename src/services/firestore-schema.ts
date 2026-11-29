@@ -82,9 +82,18 @@ export function toLab(snap: DocumentSnapshot): Lab | null {
   return {
     id: snap.id,
     name: str(d.name, 'Laboratorium'),
+    courseName: optStr(d.courseName),
     latitude,
     longitude,
     radiusMeters,
+    gracePeriodMinutes: finiteNumber(d.gracePeriodMinutes),
+    lateFineAmount: finiteNumber(d.lateFineAmount),
+    assistantIds: Array.isArray(d.assistantIds)
+      ? d.assistantIds.filter((item): item is string => typeof item === 'string')
+      : undefined,
+    aslabIds: Array.isArray(d.aslabIds)
+      ? d.aslabIds.filter((item): item is string => typeof item === 'string')
+      : undefined,
     building: optStr(d.building),
     description: optStr(d.description),
   };
@@ -139,6 +148,7 @@ export function toPracticeClass(snap: DocumentSnapshot): PracticeClass {
     labId: optStr(d.labId),
     labName: optStr(d.labName),
     gracePeriodMinutes: finiteNumber(d.gracePeriodMinutes),
+    lateFineAmount: finiteNumber(d.lateFineAmount),
     assistantIds,
   };
 }
@@ -170,7 +180,9 @@ export function toPracticeSession(snap: DocumentSnapshot): PracticeSession {
     endTime: str(d.endTime, '--:--'),
     status: SESSION_STATUSES.includes(d.status) ? (d.status as SessionStatus) : 'scheduled',
     openedAt: timestampToIso(d.openedAt),
+    closedAt: timestampToIso(d.closedAt),
     gracePeriodMinutes: finiteNumber(d.gracePeriodMinutes),
+    lateFineAmount: finiteNumber(d.lateFineAmount),
     topic: optStr(d.topic),
     assistantName: optStr(d.assistantName),
   };

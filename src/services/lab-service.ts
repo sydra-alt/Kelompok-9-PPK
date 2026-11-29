@@ -38,9 +38,12 @@ export type OnError = (error: unknown) => void;
 
 export interface LabInput {
   name: string;
+  courseName?: string;
   latitude: number;
   longitude: number;
   radiusMeters: number;
+  gracePeriodMinutes?: number;
+  lateFineAmount?: number;
   building?: string;
   description?: string;
 }
@@ -51,6 +54,10 @@ const MAX_BATCH_WRITES = 450;
 const MAX_QUERY_IDS = 30;
 const MAX_LAB_NAME_LENGTH = 120;
 const MAX_RADIUS_METERS = 10000;
+const MAX_GRACE_PERIOD_MINUTES = 1440;
+const MAX_LATE_FINE_AMOUNT = 10_000_000;
+export const DEFAULT_GRACE_PERIOD_MINUTES = 15;
+export const DEFAULT_LATE_FINE_AMOUNT = 10000;
 
 async function deleteReferences(references: DocumentReference[]): Promise<void> {
   for (let offset = 0; offset < references.length; offset += MAX_BATCH_WRITES) {
@@ -93,6 +100,22 @@ export function validateLabInput(input: LabInput): string | null {
   ) {
     return `Radius presensi harus antara 1 sampai ${MAX_RADIUS_METERS} meter.`;
   }
+  if (
+    input.gracePeriodMinutes !== undefined &&
+    (!Number.isInteger(input.gracePeriodMinutes) ||
+      input.gracePeriodMinutes < 0 ||
+      input.gracePeriodMinutes > MAX_GRACE_PERIOD_MINUTES)
+  ) {
+    return `Batas toleransi keterlambatan harus bilangan bulat 0 sampai ${MAX_GRACE_PERIOD_MINUTES} menit.`;
+  }
+  if (
+    input.lateFineAmount !== undefined &&
+    (!Number.isInteger(input.lateFineAmount) ||
+      input.lateFineAmount < 0 ||
+      input.lateFineAmount > MAX_LATE_FINE_AMOUNT)
+  ) {
+    return `Nominal denda harus bilangan bulat 0 sampai Rp ${MAX_LATE_FINE_AMOUNT.toLocaleString('id-ID')}.`;
+  }
   return null;
 }
 
@@ -113,18 +136,27 @@ export function subscribeAllLabs(onData: OnData<Lab[]>, onError: OnError): Unsub
   );
 }
 
+function toLabWritePayload(input: LabInput) {
+  return {
+    name: input.name.trim(),
+    courseName: input.courseName?.trim() || null,
+    latitude: input.latitude,
+    longitude: input.longitude,
+    radiusMeters: Math.round(input.radiusMeters),
+    gracePeriodMinutes: input.gracePeriodMinutes ?? DEFAULT_GRACE_PERIOD_MINUTES,
+    lateFineAmount: input.lateFineAmount ?? DEFAULT_LATE_FINE_AMOUNT,
+    building: input.building?.trim() || null,
+    description: input.description?.trim() || null,
+  };
+}
+
 export async function createLab(input: LabInput): Promise<string> {
   const error = validateLabInput(input);
   if (error) throw new AppError('invalid-input', error);
 
   const ref = await withTimeout<DocumentReference>(
     addDoc(collection(getDb(), COLLECTIONS.labs), {
-      name: input.name.trim(),
-      latitude: input.latitude,
-      longitude: input.longitude,
-      radiusMeters: Math.round(input.radiusMeters),
-      building: input.building?.trim() || null,
-      description: input.description?.trim() || null,
+      ...toLabWritePayload(input),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     }),
@@ -134,18 +166,42 @@ export async function createLab(input: LabInput): Promise<string> {
   return ref.id;
 }
 
+export async function bulkCreateLabs(inputs: LabInput[]): Promise<number> {
+  if (inputs.length === 0) return 0;
+  for (const input of inputs) {
+    const error = validateLabInput(input);
+    if (error) throw new AppError('invalid-input', error);
+  }
+
+  const db = getDb();
+  const labsCollection = collection(db, COLLECTIONS.labs);
+  for (let offset = 0; offset < inputs.length; offset += MAX_BATCH_WRITES) {
+    const batch = writeBatch(db);
+    const now = serverTimestamp();
+    for (const input of inputs.slice(offset, offset + MAX_BATCH_WRITES)) {
+      const ref = doc(labsCollection);
+      batch.set(ref, {
+        ...toLabWritePayload(input),
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+    await withTimeout(
+      batch.commit(),
+      CASCADE_TIMEOUT_MS,
+      'Gagal mengimpor data laboratorium: koneksi ke server terlalu lama.',
+    );
+  }
+  return inputs.length;
+}
+
 export async function updateLab(labId: string, input: LabInput): Promise<void> {
   const error = validateLabInput(input);
   if (error) throw new AppError('invalid-input', error);
 
   await withTimeout(
     updateDoc(doc(getDb(), COLLECTIONS.labs, labId), {
-      name: input.name.trim(),
-      latitude: input.latitude,
-      longitude: input.longitude,
-      radiusMeters: Math.round(input.radiusMeters),
-      building: input.building?.trim() || null,
-      description: input.description?.trim() || null,
+      ...toLabWritePayload(input),
       updatedAt: serverTimestamp(),
     }),
     WRITE_TIMEOUT_MS,

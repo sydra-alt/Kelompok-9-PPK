@@ -559,6 +559,7 @@ export async function updateSessionStatus(
   selectedLab?: SessionLabChoice,
 ): Promise<void> {
   let openedGracePeriodMinutes: number | undefined;
+  let openedLateFineAmount: number | undefined;
   let session: PracticeSession | undefined;
   let lab: SessionLabChoice | undefined;
   if (status === 'open') {
@@ -590,14 +591,43 @@ export async function updateSessionStatus(
       { ...session, labId: lab.id, labName: lab.name },
       sessionId,
     );
+    const classSnap = session.classId
+      ? await withTimeout(
+          getDoc(doc(getDb(), COLLECTIONS.classes, session.classId)),
+          WRITE_TIMEOUT_MS,
+          'Gagal memuat kebijakan kelas. Periksa koneksi lalu coba lagi.',
+        ).catch(() => null)
+      : null;
+    const classData = classSnap?.exists() ? classSnap.data() : undefined;
+
     if (session.gracePeriodMinutes !== undefined) {
       openedGracePeriodMinutes = session.gracePeriodMinutes;
+    } else if (
+      typeof classData?.gracePeriodMinutes === 'number' &&
+      Number.isFinite(classData.gracePeriodMinutes)
+    ) {
+      openedGracePeriodMinutes = classData.gracePeriodMinutes;
     } else {
-      const labGracePeriodMinutes = labSnapshot.data()?.gracePeriodMinutes;
+      const labGracePeriodMinutes = labData?.gracePeriodMinutes;
       openedGracePeriodMinutes =
         typeof labGracePeriodMinutes === 'number' && Number.isFinite(labGracePeriodMinutes)
           ? labGracePeriodMinutes
           : 15;
+    }
+
+    if (session.lateFineAmount !== undefined) {
+      openedLateFineAmount = session.lateFineAmount;
+    } else if (
+      typeof classData?.lateFineAmount === 'number' &&
+      Number.isFinite(classData.lateFineAmount)
+    ) {
+      openedLateFineAmount = classData.lateFineAmount;
+    } else {
+      const labFineAmount = labData?.lateFineAmount;
+      openedLateFineAmount =
+        typeof labFineAmount === 'number' && Number.isFinite(labFineAmount)
+          ? labFineAmount
+          : 10000;
     }
   }
 
@@ -610,6 +640,7 @@ export async function updateSessionStatus(
             labName: lab?.name,
             openedAt: serverTimestamp(),
             gracePeriodMinutes: openedGracePeriodMinutes ?? 15,
+            lateFineAmount: openedLateFineAmount ?? 10000,
           }
         : {}),
       updatedAt: serverTimestamp(),
