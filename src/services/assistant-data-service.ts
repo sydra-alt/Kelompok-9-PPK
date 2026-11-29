@@ -334,6 +334,11 @@ export interface CreateSessionInput {
 
 export type UpdateSessionInput = Partial<Omit<CreateSessionInput, 'classId'>>;
 
+export interface SessionLabChoice {
+  id: string;
+  name: string;
+}
+
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -551,8 +556,11 @@ export async function deleteSession(sessionId: string): Promise<void> {
 export async function updateSessionStatus(
   sessionId: string,
   status: 'open' | 'closed',
+  selectedLab?: SessionLabChoice,
 ): Promise<void> {
   let openedGracePeriodMinutes: number | undefined;
+  let session: PracticeSession | undefined;
+  let lab: SessionLabChoice | undefined;
   if (status === 'open') {
     const snapshot = await withTimeout(
       getDoc(doc(getDb(), COLLECTIONS.sessions, sessionId)),
@@ -562,19 +570,34 @@ export async function updateSessionStatus(
     if (!snapshot.exists() || !isWithinSessionWindow(toPracticeSession(snapshot))) {
       throw new AppError('outside-session-window', 'Sesi hanya dapat dibuka pada tanggal dan jam praktikum yang dijadwalkan.');
     }
-    const session = toPracticeSession(snapshot);
-    await ensureLabTimeIsAvailable(session, sessionId);
+    session = toPracticeSession(snapshot);
+    if (session.status !== 'scheduled') {
+      throw new AppError('invalid-session-status', 'Hanya sesi terjadwal yang dapat dibuka.');
+    }
+    const labId = selectedLab?.id ?? session.labId;
+    if (!labId) throw new AppError('lab-required', 'Pilih laboratorium sebelum membuka sesi.');
+    const labSnapshot = await withTimeout(
+      getDoc(doc(getDb(), COLLECTIONS.labs, labId)),
+      WRITE_TIMEOUT_MS,
+      'Gagal memuat laboratorium yang dipilih. Periksa koneksi lalu coba lagi.',
+    );
+    const labData = labSnapshot.data();
+    if (!labSnapshot.exists() || typeof labData?.name !== 'string' || !labData.name.trim()) {
+      throw new AppError('lab-not-found', 'Laboratorium yang dipilih tidak ditemukan atau tidak valid.');
+    }
+    lab = { id: labId, name: labData.name };
+    await ensureLabTimeIsAvailable(
+      { ...session, labId: lab.id, labName: lab.name },
+      sessionId,
+    );
     if (session.gracePeriodMinutes !== undefined) {
       openedGracePeriodMinutes = session.gracePeriodMinutes;
-    } else if (session.labId) {
-      const labSnapshot = await getDoc(doc(getDb(), COLLECTIONS.labs, session.labId));
+    } else {
       const labGracePeriodMinutes = labSnapshot.data()?.gracePeriodMinutes;
       openedGracePeriodMinutes =
         typeof labGracePeriodMinutes === 'number' && Number.isFinite(labGracePeriodMinutes)
           ? labGracePeriodMinutes
           : 15;
-    } else {
-      openedGracePeriodMinutes = 15;
     }
   }
 
@@ -582,7 +605,12 @@ export async function updateSessionStatus(
     updateDoc(doc(getDb(), COLLECTIONS.sessions, sessionId), {
       status,
       ...(status === 'open'
-        ? { openedAt: serverTimestamp(), gracePeriodMinutes: openedGracePeriodMinutes ?? 15 }
+        ? {
+            labId: lab?.id,
+            labName: lab?.name,
+            openedAt: serverTimestamp(),
+            gracePeriodMinutes: openedGracePeriodMinutes ?? 15,
+          }
         : {}),
       updatedAt: serverTimestamp(),
     }),

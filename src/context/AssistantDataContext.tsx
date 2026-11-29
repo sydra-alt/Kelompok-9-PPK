@@ -32,6 +32,7 @@ import {
   type AddMemberInput,
   type CreateClassInput,
   type CreateSessionInput,
+  type SessionLabChoice,
   type UpdateSessionInput,
 } from '@/services/assistant-data-service';
 import { getErrorMessage } from '@/services/errors';
@@ -96,6 +97,7 @@ interface AssistantDataContextValue {
   setSessionStatus: (
     sessionId: string,
     status: SessionStatus,
+    selectedLab?: SessionLabChoice,
   ) => Promise<NotificationDispatchResult | null>;
   // Keputusan Izin
   decidePermission: (
@@ -412,6 +414,7 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
     async (
       sessionId: string,
       nextStatus: SessionStatus,
+      selectedLab?: SessionLabChoice,
     ): Promise<NotificationDispatchResult | null> => {
       if (nextStatus === 'scheduled') {
         throw new Error('Status tidak dapat dikembalikan ke scheduled.');
@@ -423,7 +426,7 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
           throw new Error('Sesi hanya dapat dibuka pada tanggal dan jam praktikum yang dijadwalkan.');
         }
       }
-      await serviceUpdateSessionStatus(sessionId, nextStatus);
+      await serviceUpdateSessionStatus(sessionId, nextStatus, selectedLab);
 
       if (nextStatus !== 'open') {
         return null;
@@ -441,7 +444,11 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
             message: 'Detail sesi tidak ditemukan untuk pengiriman notifikasi.',
           };
         }
-        return await notifySessionOpened({ ...targetSession, status: 'open' });
+        return await notifySessionOpened({
+          ...targetSession,
+          status: 'open',
+          ...(selectedLab ? { labId: selectedLab.id, labName: selectedLab.name } : {}),
+        });
       } catch (err) {
         return {
           status: 'failed',

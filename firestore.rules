@@ -351,6 +351,7 @@ service cloud.firestore {
         && request.resource.data.labId is string
         && validLabReference(request.resource.data.labId)
         && request.resource.data.labName is string
+        && request.resource.data.labName == get(labPath(request.resource.data.labId)).data.name
         && request.resource.data.practicalName is string
         && request.resource.data.className is string
         && request.resource.data.date is string
@@ -382,6 +383,21 @@ service cloud.firestore {
         && request.resource.data.labId is string
         && validLabReference(request.resource.data.labId)
         && request.resource.data.labName is string
+        && (
+          (
+            resource.data.status != 'scheduled'
+            && request.resource.data.labId == resource.data.labId
+            && request.resource.data.labName == resource.data.labName
+          )
+          || request.resource.data.labName == get(labPath(request.resource.data.labId)).data.name
+        )
+        && (
+          request.resource.data.labId == resource.data.labId
+          || (
+            resource.data.status == 'scheduled'
+            && request.resource.data.status == 'open'
+          )
+        )
         && request.resource.data.practicalName is string
         && request.resource.data.className is string
         && request.resource.data.date is string

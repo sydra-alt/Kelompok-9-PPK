@@ -73,6 +73,8 @@ export default function AssistantSessionManagementScreen() {
 
   const session = contextSession ?? directSession;
   const linkedLab = session?.labId ? labs.find((item) => item.id === session.labId) : undefined;
+  const defaultSessionLabId =
+    classes.find((item) => item.id === session?.classId)?.labId ?? session?.labId;
 
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [feedback, setFeedback] = useState<{
@@ -113,11 +115,15 @@ export default function AssistantSessionManagementScreen() {
   const isInsideScheduledWindow = isWithinSessionWindow(session, clockNow);
   const canChangeStatus = session.status === 'open' || (session.status === 'scheduled' && isInsideScheduledWindow);
 
-  async function confirmAction() {
+  async function confirmAction(selectedLab?: { id: string; name: string }) {
     if (!session || !pendingAction) return;
     const nextStatus: SessionStatus = pendingAction === 'open' ? 'open' : 'closed';
     try {
-      const notifResult = await setSessionStatus(session.id, nextStatus);
+      const notifResult = await setSessionStatus(
+        session.id,
+        nextStatus,
+        selectedLab ? { id: selectedLab.id, name: selectedLab.name } : undefined,
+      );
       const baseMessage =
         pendingAction === 'open'
           ? 'Sesi berhasil dibuka. Praktikan sekarang dapat melakukan presensi secara real-time.'
@@ -302,11 +308,14 @@ export default function AssistantSessionManagementScreen() {
 
       {/* MODALS */}
       <ConfirmActionModal
+        key={`${session.id}:${pendingAction ?? 'hidden'}:${defaultSessionLabId ?? ''}`}
         visible={pendingAction !== null}
         action={pendingAction ?? 'open'}
         sessionName={`${session.className} · ${session.practicalName}`}
+        labs={labs}
+        defaultLabId={defaultSessionLabId}
         onCancel={() => setPendingAction(null)}
-        onConfirm={() => void confirmAction()}
+        onConfirm={(lab) => void confirmAction(lab)}
       />
 
       <SessionFormModal
