@@ -715,27 +715,37 @@ export default function AslabClassDetailScreen() {
               </View>
               <Text style={styles.helper}>Tolak baris yang tidak ingin diimpor. Perbaiki NIM yang salah sebelum menyimpan.</Text>
               <ScrollView style={styles.reviewList} keyboardShouldPersistTaps="handled">
-                {rows.map((row) => (
-                  <View key={row.id} style={styles.reviewRow}>
-                    <Pressable
-                      onPress={() => setRows((current) => current.map((item) => item.id === row.id ? { ...item, accepted: !item.accepted, error: undefined } : item))}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: row.accepted }}>
-                      <AppIcon name={row.accepted ? 'check' : 'close'} color={row.accepted ? AppColors.success : AppColors.danger} />
-                    </Pressable>
-                    <View style={{ flex: 1 }}>
-                      <TextInput
-                        value={row.identifier}
-                        onChangeText={(value) => setRows((current) => current.map((item) => item.id === row.id ? { ...item, identifier: value, error: undefined } : item))}
-                        placeholder="NIM"
-                        placeholderTextColor={AppColors.textMuted}
-                        keyboardType="number-pad"
-                        style={[styles.input, row.error ? styles.invalid : null]}
-                      />
-                      <Text style={[styles.helper, row.error ? styles.errorText : null]}>{row.error ?? (row.accepted ? 'Akan diimpor' : 'Baris ditolak')}</Text>
+                {rows.map((row) => {
+                  const matchedUser = users.find(
+                    (user) =>
+                      user.identifier.trim().toLowerCase() === row.identifier.trim().toLowerCase() &&
+                      user.role === activeType,
+                  );
+                  return (
+                    <View key={row.id} style={styles.reviewRow}>
+                      <Pressable
+                        onPress={() => setRows((current) => current.map((item) => item.id === row.id ? { ...item, accepted: !item.accepted, error: undefined } : item))}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: row.accepted }}>
+                        <AppIcon name={row.accepted ? 'check' : 'close'} color={row.accepted ? AppColors.success : AppColors.danger} />
+                      </Pressable>
+                      <View style={{ flex: 1 }}>
+                        <TextInput
+                          value={row.identifier}
+                          onChangeText={(value) => setRows((current) => current.map((item) => item.id === row.id ? { ...item, identifier: value, error: undefined } : item))}
+                          placeholder="NIM"
+                          placeholderTextColor={AppColors.textMuted}
+                          keyboardType="number-pad"
+                          style={[styles.input, row.error ? styles.invalid : null]}
+                        />
+                        <Text style={styles.memberName}>
+                          {matchedUser ? `Nama: ${matchedUser.name}` : `Nama ${activeType} tidak ditemukan`}
+                        </Text>
+                        <Text style={[styles.helper, row.error ? styles.errorText : null]}>{row.error ?? (row.accepted ? 'Akan diimpor' : 'Baris ditolak')}</Text>
+                      </View>
                     </View>
-                  </View>
-                ))}
+                  );
+                })}
               </ScrollView>
               <AppButton title={busy ? 'Menyimpan...' : `Terima ${rows.filter((row) => row.accepted).length} baris`} disabled={busy} onPress={() => void saveImport()} />
             </View>

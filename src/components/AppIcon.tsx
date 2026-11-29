@@ -36,6 +36,7 @@ const ICONS = {
   folder: ['folder.fill', 'folder'],
   inbox: ['tray.fill', 'inbox'],
   add: ['plus', 'add'],
+  edit: ['pencil', 'edit'],
   arrowRight: ['chevron.right', 'chevron_right'],
   check: ['checkmark', 'check'],
 } as const satisfies Record<string, readonly [SFSymbol, string]>;
