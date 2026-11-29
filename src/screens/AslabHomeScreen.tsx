@@ -22,6 +22,7 @@ import { COLLECTIONS, toClassMembership, toPracticeClass, toPracticeSession } fr
 import { createLab, deleteLab, subscribeAllLabs, updateLab, type LabInput } from '@/services/lab-service';
 import type { ClassMembership, Lab, PracticeClass, PracticeSession } from '@/types';
 import { formatDate, formatTimeRange, getInitials } from '@/utils/format';
+import { getEffectiveSessionStatus } from '@/utils/session-time';
 
 type Tab = 'overview' | 'classes' | 'labs';
 type Period = 'day' | 'week' | 'month';
@@ -121,6 +122,26 @@ function isLab(item: AslabListItem): item is Lab {
   return 'radiusMeters' in item;
 }
 
+type ClassActivityStatus = 'ongoing' | 'upcoming' | 'finished' | 'none';
+
+function getClassActivityStatus(
+  classSessions: PracticeSession[],
+  now: Date,
+): ClassActivityStatus {
+  const statuses = classSessions.map((session) => getEffectiveSessionStatus(session, now));
+  if (statuses.includes('open')) return 'ongoing';
+  if (statuses.includes('scheduled')) return 'upcoming';
+  if (statuses.includes('closed')) return 'finished';
+  return 'none';
+}
+
+const CLASS_ACTIVITY_META: Record<ClassActivityStatus, { label: string; color: string; background: string }> = {
+  ongoing: { label: 'Sedang berlangsung', color: AppColors.success, background: AppColors.successSoft },
+  upcoming: { label: 'Akan datang', color: AppColors.info, background: AppColors.infoSoft },
+  finished: { label: 'Selesai', color: AppColors.textMuted, background: AppColors.background },
+  none: { label: 'Belum ada sesi', color: AppColors.textMuted, background: AppColors.background },
+};
+
 function dateKey(date: Date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
 function matchesPeriod(date: string, period: Period) {
   const now = new Date(); const target = new Date(`${date}T00:00:00`);
@@ -148,6 +169,12 @@ export default function AslabHomeScreen() {
   const [className, setClassName] = useState(''); const [courseName, setCourseName] = useState(''); const [classLabId, setClassLabId] = useState(''); const [grace, setGrace] = useState('15');
   const [rows, setRows] = useState<ReviewRow[]>([]); const [reviewVisible, setReviewVisible] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<DeleteConfirmState>(null);
+  const [statusClock, setStatusClock] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setStatusClock(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!profile || profile.role !== 'aslab') return undefined;
@@ -405,12 +432,24 @@ export default function AslabHomeScreen() {
       }
       if (tab === 'classes' && isPracticeClass(item)) {
         const lab = labs.find((candidate) => candidate.id === item.labId);
+        const activity = CLASS_ACTIVITY_META[
+          getClassActivityStatus(
+            sessions.filter((session) => session.classId === item.id),
+            new Date(statusClock),
+          )
+        ];
         return (
           <Pressable onPress={() => navigateTo.aslabClass(item.id)} accessibilityRole="button" style={styles.card}>
-            <View style={styles.row}>
+            <View style={styles.classCardHeader}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.itemTitle}>{item.name}</Text>
                 <Text style={styles.muted}>{item.practicalName}</Text>
+              </View>
+              <View style={[styles.activityStatus, { backgroundColor: activity.background }]}>
+                <View style={[styles.activityStatusDot, { backgroundColor: activity.color }]} />
+                <Text style={[styles.activityStatusText, { color: activity.color }]}>
+                  {activity.label}
+                </Text>
               </View>
             </View>
             <Text style={styles.muted}>Tempat: {item.labName ?? lab?.name ?? 'Belum dipilih'} · Radius presensi: {lab?.radiusMeters ?? '—'} m</Text>
@@ -509,5 +548,5 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: AppColors.background }, listContent: { width: '100%', maxWidth: 760, alignSelf: 'center', padding: Spacing.three, paddingBottom: Spacing.six }, header: { gap: Spacing.three, marginBottom: Spacing.three },
   profileCard: { backgroundColor: AppColors.primary, experimental_backgroundImage: HeroGradient, borderRadius: Radius.xl, padding: Spacing.four, gap: Spacing.four }, profileRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three }, avatar: { width: 52, height: 52, borderRadius: Radius.pill, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }, avatarText: { color: AppColors.textOnPrimary, fontSize: 18, fontWeight: '800' }, greeting: { color: 'rgba(255,255,255,.8)', fontSize: 12 }, name: { color: AppColors.textOnPrimary, fontSize: 19, fontWeight: '800' }, meta: { color: 'rgba(255,255,255,.85)', fontSize: 12 }, logout: { padding: 9, borderRadius: Radius.pill, backgroundColor: 'rgba(255,255,255,.18)' }, logoutText: { color: AppColors.textOnPrimary, fontWeight: '700' }, statsRow: { flexDirection: 'row', gap: 8 }, stat: { flex: 1, minHeight: 72, backgroundColor: 'rgba(255,255,255,.16)', borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', gap: 2 }, statValue: { color: AppColors.textOnPrimary, fontSize: 18, fontWeight: '800' }, statLabel: { color: AppColors.textOnPrimary, fontSize: 10 },
   tabBar: { flexDirection: 'row', backgroundColor: AppColors.surface, padding: 4, borderRadius: Radius.lg, borderWidth: 1, borderColor: AppColors.border, gap: 2 }, tab: { flex: 1, minHeight: 48, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', gap: 2 }, tabActive: { backgroundColor: AppColors.primarySoft }, tabText: { fontSize: 10, fontWeight: '700', color: AppColors.textMuted }, tabTextActive: { color: AppColors.primaryDark }, sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }, sectionTitle: { color: AppColors.text, fontSize: 18, fontWeight: '800' }, muted: { color: AppColors.textMuted, fontSize: 12, lineHeight: 18 }, label: { color: AppColors.text, fontSize: 13, fontWeight: '700' },
-  card: { backgroundColor: AppColors.surface, borderWidth: 1, borderColor: AppColors.border, borderRadius: Radius.lg, padding: Spacing.three, gap: 8, ...CardShadow }, row: { flexDirection: 'row', alignItems: 'center', gap: 10 }, itemTitle: { color: AppColors.text, fontSize: 15, fontWeight: '800' }, segment: { flexDirection: 'row', gap: 8 }, chip: { borderRadius: Radius.pill, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.surface }, chipActive: { backgroundColor: AppColors.primary, borderColor: AppColors.primary }, chipText: { color: AppColors.text, fontSize: 12, fontWeight: '700' }, chipTextActive: { color: AppColors.textOnPrimary }, horizontal: { gap: 8, paddingVertical: 2 }, inline: { flexDirection: 'row', alignItems: 'center', gap: 8 }, input: { minHeight: 46, paddingHorizontal: 12, borderRadius: Radius.md, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.background, color: AppColors.text, fontSize: 13 }, invalid: { borderColor: AppColors.danger }, errorText: { color: AppColors.danger }, addButton: { width: 44, height: 44, borderRadius: Radius.pill, backgroundColor: AppColors.primary, alignItems: 'center', justifyContent: 'center' }, modalBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.three, backgroundColor: AppColors.overlay }, modalKeyboard: { width: '100%', maxWidth: 560, justifyContent: 'center', alignItems: 'center' }, modalCard: { width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: AppColors.surface, borderRadius: Radius.xl, padding: Spacing.four, gap: Spacing.three }, reviewBackdrop: { justifyContent: 'flex-end', padding: 0 }, reviewKeyboard: { flex: 1, justifyContent: 'flex-end' }, reviewModal: { width: '100%', maxWidth: 760, maxHeight: '92%', alignSelf: 'center', backgroundColor: AppColors.surface, borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, padding: Spacing.four, paddingBottom: Spacing.four, gap: Spacing.three, marginTop: 'auto' }, reviewRows: { maxHeight: '55%' }, reviewRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: AppColors.border },
+  card: { backgroundColor: AppColors.surface, borderWidth: 1, borderColor: AppColors.border, borderRadius: Radius.lg, padding: Spacing.three, gap: 8, ...CardShadow }, row: { flexDirection: 'row', alignItems: 'center', gap: 10 }, classCardHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: Spacing.two }, itemTitle: { color: AppColors.text, fontSize: 15, fontWeight: '800' }, activityStatus: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.pill }, activityStatusDot: { width: 7, height: 7, borderRadius: Radius.pill }, activityStatusText: { fontSize: 12, fontWeight: '700' }, segment: { flexDirection: 'row', gap: 8 }, chip: { borderRadius: Radius.pill, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.surface }, chipActive: { backgroundColor: AppColors.primary, borderColor: AppColors.primary }, chipText: { color: AppColors.text, fontSize: 12, fontWeight: '700' }, chipTextActive: { color: AppColors.textOnPrimary }, horizontal: { gap: 8, paddingVertical: 2 }, inline: { flexDirection: 'row', alignItems: 'center', gap: 8 }, input: { minHeight: 46, paddingHorizontal: 12, borderRadius: Radius.md, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.background, color: AppColors.text, fontSize: 13 }, invalid: { borderColor: AppColors.danger }, errorText: { color: AppColors.danger }, addButton: { width: 44, height: 44, borderRadius: Radius.pill, backgroundColor: AppColors.primary, alignItems: 'center', justifyContent: 'center' }, modalBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.three, backgroundColor: AppColors.overlay }, modalKeyboard: { width: '100%', maxWidth: 560, justifyContent: 'center', alignItems: 'center' }, modalCard: { width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: AppColors.surface, borderRadius: Radius.xl, padding: Spacing.four, gap: Spacing.three }, reviewBackdrop: { justifyContent: 'flex-end', padding: 0 }, reviewKeyboard: { flex: 1, justifyContent: 'flex-end' }, reviewModal: { width: '100%', maxWidth: 760, maxHeight: '92%', alignSelf: 'center', backgroundColor: AppColors.surface, borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, padding: Spacing.four, paddingBottom: Spacing.four, gap: Spacing.three, marginTop: 'auto' }, reviewRows: { maxHeight: '55%' }, reviewRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: AppColors.border },
 });
