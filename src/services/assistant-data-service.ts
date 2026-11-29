@@ -11,6 +11,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
   type DocumentReference,
   type DocumentSnapshot,
   type QuerySnapshot,
@@ -37,7 +38,7 @@ import type {
   PracticeSession,
   UserProfile,
 } from '@/types';
-import { getJakartaNowParts, isSessionStartAllowed, isWithinSessionWindow } from '@/utils/session-time';
+import { getJakartaNowParts, isSessionDateAllowed, isWithinSessionWindow } from '@/utils/session-time';
 
 /**
  * Layanan data dan operasi praktikum untuk asisten.
@@ -58,6 +59,8 @@ export type OnData<T> = (data: T, meta: SnapshotMeta) => void;
 export type OnError = (error: unknown) => void;
 
 const WRITE_TIMEOUT_MS = 15000;
+const CASCADE_DELETE_TIMEOUT_MS = 60000;
+const MAX_BATCH_WRITES = 450;
 const MAX_IN_VALUES = 30;
 
 const bySchedule = (a: PracticeSession, b: PracticeSession) => {
@@ -131,7 +134,7 @@ export async function createClass(
   const name = input.name.trim();
   const practicalName = input.practicalName.trim();
   if (!name) throw new AppError('invalid-input', 'Nama kelas wajib diisi.');
-  if (!practicalName) throw new AppError('invalid-input', 'Nama mata praktikum wajib diisi.');
+  if (!practicalName) throw new AppError('invalid-input', 'Nama mata kuliah wajib diisi.');
 
   const ref = await withTimeout<DocumentReference>(
     addDoc(collection(getDb(), COLLECTIONS.classes), {
@@ -159,7 +162,7 @@ export async function updateClass(
   }
   if (input.practicalName !== undefined) {
     const practicalName = input.practicalName.trim();
-    if (!practicalName) throw new AppError('invalid-input', 'Nama mata praktikum wajib diisi.');
+    if (!practicalName) throw new AppError('invalid-input', 'Nama mata kuliah wajib diisi.');
     updates.practicalName = practicalName;
   }
   await withTimeout(
@@ -321,15 +324,20 @@ export interface CreateSessionInput {
   className: string;
   labId?: string;
   labName?: string;
+  gracePeriodMinutes?: number;
   date: string;
   startTime: string;
   endTime: string;
   topic?: string;
-  room?: string;
   assistantName?: string;
 }
 
 export type UpdateSessionInput = Partial<Omit<CreateSessionInput, 'classId'>>;
+
+export interface SessionLabChoice {
+  id: string;
+  name: string;
+}
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -349,10 +357,39 @@ export function validateSessionInput(input: CreateSessionInput): string | null {
   if (!endTime) return 'Waktu selesai wajib diisi.';
   if (!TIME_PATTERN.test(endTime)) return 'Format waktu selesai harus HH:mm (mis. 10:00).';
   if (startTime >= endTime) return 'Waktu mulai harus sebelum waktu selesai.';
-  if (!isSessionStartAllowed(date, startTime)) {
-    return 'Untuk sesi baru, tanggal dan waktu mulai harus sekarang atau setelahnya.';
+  if (!isSessionDateAllowed(date)) {
+    return 'Tanggal sesi baru tidak boleh sebelum hari ini.';
   }
   return null;
+}
+
+function sessionsOverlap(a: PracticeSession, b: PracticeSession): boolean {
+  return a.date === b.date && a.startTime < b.endTime && a.endTime > b.startTime;
+}
+
+async function ensureLabTimeIsAvailable(
+  candidate: PracticeSession,
+  excludedSessionId?: string,
+): Promise<void> {
+  if (!candidate.labId) throw new AppError('lab-required', 'Pilih tempat praktikum terlebih dahulu.');
+  const snapshot = await withTimeout(
+    getDocs(query(collection(getDb(), COLLECTIONS.sessions), where('labId', '==', candidate.labId))),
+    WRITE_TIMEOUT_MS,
+    'Gagal memeriksa jadwal laboratorium. Periksa koneksi lalu coba lagi.',
+  );
+  const conflicting = snapshot.docs
+    .map(toPracticeSession)
+    .find((session) =>
+      session.id !== excludedSessionId &&
+      session.status !== 'closed' &&
+      sessionsOverlap(candidate, session),
+    );
+  if (conflicting) {
+    throw new AppError(
+      'lab-schedule-conflict',
+      `Jadwal bertabrakan dengan ${conflicting.className} di ${candidate.labName ?? 'laboratorium ini'} (${conflicting.startTime}–${conflicting.endTime}). Pilih waktu setelah sesi tersebut selesai.`,
+    );
+  }
 }
 
 export async function createSession(input: CreateSessionInput): Promise<string> {
@@ -361,11 +398,25 @@ export async function createSession(input: CreateSessionInput): Promise<string> 
 
   const labId = input.labId?.trim() || null;
   const labName = input.labName?.trim() || null;
+  const candidate: PracticeSession = {
+    id: '',
+    classId: input.classId,
+    labId: labId ?? undefined,
+    labName: labName ?? undefined,
+    practicalName: input.practicalName.trim(),
+    className: input.className.trim(),
+    date: input.date.trim(),
+    startTime: input.startTime.trim(),
+    endTime: input.endTime.trim(),
+    status: 'scheduled',
+  };
+  await ensureLabTimeIsAvailable(candidate);
   const ref = await withTimeout<DocumentReference>(
     addDoc(collection(getDb(), COLLECTIONS.sessions), {
       classId: input.classId,
       labId,
       labName,
+      gracePeriodMinutes: input.gracePeriodMinutes ?? 15,
       practicalName: input.practicalName.trim(),
       className: input.className.trim(),
       date: input.date.trim(),
@@ -373,7 +424,6 @@ export async function createSession(input: CreateSessionInput): Promise<string> 
       endTime: input.endTime.trim(),
       status: 'scheduled',
       topic: input.topic?.trim() || null,
-      room: input.room?.trim() || labName || null,
       assistantName: input.assistantName?.trim() || null,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -388,6 +438,21 @@ export async function updateSession(
   sessionId: string,
   updates: UpdateSessionInput,
 ): Promise<void> {
+  if (updates.labId !== undefined || updates.date !== undefined || updates.startTime !== undefined || updates.endTime !== undefined) {
+    const currentSnapshot = await getDoc(doc(getDb(), COLLECTIONS.sessions, sessionId));
+    if (currentSnapshot.exists()) {
+      const current = toPracticeSession(currentSnapshot);
+      const candidate: PracticeSession = {
+        ...current,
+        labId: updates.labId ?? current.labId,
+        labName: updates.labName ?? current.labName,
+        date: updates.date ?? current.date,
+        startTime: updates.startTime ?? current.startTime,
+        endTime: updates.endTime ?? current.endTime,
+      };
+      if (candidate.status !== 'closed') await ensureLabTimeIsAvailable(candidate, sessionId);
+    }
+  }
   const data: Record<string, unknown> = { updatedAt: serverTimestamp() };
   if (updates.practicalName !== undefined) data.practicalName = updates.practicalName.trim();
   if (updates.className !== undefined) data.className = updates.className.trim();
@@ -426,7 +491,6 @@ export async function updateSession(
     throw new AppError('invalid-input', 'Waktu mulai harus sebelum waktu selesai.');
   }
   if (updates.topic !== undefined) data.topic = updates.topic?.trim() || null;
-  if (updates.room !== undefined) data.room = updates.room?.trim() || null;
   if (updates.assistantName !== undefined) {
     data.assistantName = updates.assistantName?.trim() || null;
   }
@@ -450,9 +514,41 @@ export async function getSessionById(sessionId: string): Promise<PracticeSession
 
 export async function deleteSession(sessionId: string): Promise<void> {
   await withTimeout(
-    deleteDoc(doc(getDb(), COLLECTIONS.sessions, sessionId)),
-    WRITE_TIMEOUT_MS,
-    'Gagal menghapus sesi: koneksi ke server terlalu lama.',
+    (async () => {
+      const db = getDb();
+      const sessionRef = doc(db, COLLECTIONS.sessions, sessionId);
+      const sessionSnapshot = await getDoc(sessionRef);
+      if (!sessionSnapshot.exists()) {
+        throw new AppError('session-not-found', 'Sesi tidak ditemukan atau sudah dihapus.');
+      }
+      const classId = sessionSnapshot.data().classId;
+      if (typeof classId !== 'string' || !classId) {
+        throw new AppError('invalid-session-class', 'Kelas sesi tidak valid; sesi tidak dapat dihapus.');
+      }
+
+      // Close first so the Rules reject new permission requests during the cleanup.
+      await updateDoc(sessionRef, { status: 'closed', updatedAt: serverTimestamp() });
+
+      const permissionRequests = await getDocs(
+        query(
+          collection(db, COLLECTIONS.permissionRequests),
+          where('sessionId', '==', sessionId),
+          where('classId', '==', classId),
+        ),
+      );
+
+      for (let offset = 0; offset < permissionRequests.docs.length; offset += MAX_BATCH_WRITES) {
+        const batch = writeBatch(db);
+        for (const requestSnapshot of permissionRequests.docs.slice(offset, offset + MAX_BATCH_WRITES)) {
+          batch.delete(requestSnapshot.ref);
+        }
+        await batch.commit();
+      }
+
+      await deleteDoc(sessionRef);
+    })(),
+    CASCADE_DELETE_TIMEOUT_MS,
+    'Gagal menghapus sesi dan riwayat izinnya: koneksi ke server terlalu lama.',
   );
 }
 
@@ -460,7 +556,11 @@ export async function deleteSession(sessionId: string): Promise<void> {
 export async function updateSessionStatus(
   sessionId: string,
   status: 'open' | 'closed',
+  selectedLab?: SessionLabChoice,
 ): Promise<void> {
+  let openedGracePeriodMinutes: number | undefined;
+  let session: PracticeSession | undefined;
+  let lab: SessionLabChoice | undefined;
   if (status === 'open') {
     const snapshot = await withTimeout(
       getDoc(doc(getDb(), COLLECTIONS.sessions, sessionId)),
@@ -470,11 +570,48 @@ export async function updateSessionStatus(
     if (!snapshot.exists() || !isWithinSessionWindow(toPracticeSession(snapshot))) {
       throw new AppError('outside-session-window', 'Sesi hanya dapat dibuka pada tanggal dan jam praktikum yang dijadwalkan.');
     }
+    session = toPracticeSession(snapshot);
+    if (session.status !== 'scheduled') {
+      throw new AppError('invalid-session-status', 'Hanya sesi terjadwal yang dapat dibuka.');
+    }
+    const labId = selectedLab?.id ?? session.labId;
+    if (!labId) throw new AppError('lab-required', 'Pilih laboratorium sebelum membuka sesi.');
+    const labSnapshot = await withTimeout(
+      getDoc(doc(getDb(), COLLECTIONS.labs, labId)),
+      WRITE_TIMEOUT_MS,
+      'Gagal memuat laboratorium yang dipilih. Periksa koneksi lalu coba lagi.',
+    );
+    const labData = labSnapshot.data();
+    if (!labSnapshot.exists() || typeof labData?.name !== 'string' || !labData.name.trim()) {
+      throw new AppError('lab-not-found', 'Laboratorium yang dipilih tidak ditemukan atau tidak valid.');
+    }
+    lab = { id: labId, name: labData.name };
+    await ensureLabTimeIsAvailable(
+      { ...session, labId: lab.id, labName: lab.name },
+      sessionId,
+    );
+    if (session.gracePeriodMinutes !== undefined) {
+      openedGracePeriodMinutes = session.gracePeriodMinutes;
+    } else {
+      const labGracePeriodMinutes = labSnapshot.data()?.gracePeriodMinutes;
+      openedGracePeriodMinutes =
+        typeof labGracePeriodMinutes === 'number' && Number.isFinite(labGracePeriodMinutes)
+          ? labGracePeriodMinutes
+          : 15;
+    }
   }
 
   await withTimeout(
     updateDoc(doc(getDb(), COLLECTIONS.sessions, sessionId), {
       status,
+      ...(status === 'open'
+        ? {
+            labId: lab?.id,
+            labName: lab?.name,
+            openedAt: serverTimestamp(),
+            gracePeriodMinutes: openedGracePeriodMinutes ?? 15,
+          }
+        : {}),
       updatedAt: serverTimestamp(),
     }),
     WRITE_TIMEOUT_MS,
@@ -589,4 +726,3 @@ export async function getPermissionRequestById(
   );
   return snap.exists() ? toPermissionRequest(snap) : null;
 }
-

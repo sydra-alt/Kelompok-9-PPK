@@ -4,6 +4,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/AppButton';
+import { AppIcon } from '@/components/AppIcon';
+import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { getUsersByRole } from '@/data/users';
@@ -14,13 +16,13 @@ import { getInitials } from '@/utils/format';
 const ROLE_OPTIONS: { role: DummyRole; icon: string; title: string; description: string }[] = [
   {
     role: 'student',
-    icon: '🎓',
+    icon: 'person',
     title: 'Praktikan',
     description: 'Lihat jadwal, presensi, dan riwayat kehadiran.',
   },
   {
     role: 'assistant',
-    icon: '🧑‍🏫',
+    icon: 'assistant',
     title: 'Asisten',
     description: 'Kelola sesi dan lihat rekap presensi.',
   },
@@ -88,7 +90,7 @@ export default function RoleSelectionScreen() {
                       selected && styles.roleCardSelected,
                       pressed && styles.pressed,
                     ]}>
-                    <Text style={styles.roleIcon}>{option.icon}</Text>
+                    <AppIcon name={option.icon} size={30} color={selected ? AppColors.primary : AppColors.textMuted} />
                     <Text style={[styles.roleTitle, selected && styles.roleTitleSelected]}>
                       {option.title}
                     </Text>
@@ -142,6 +144,9 @@ export default function RoleSelectionScreen() {
             )}
           </Section>
 
+          {error ? (
+            <FeedbackBanner type="error" title="Pilihan belum lengkap" message={error} />
+          ) : null}
           {error ? (
             <Text testID="role-selection-error" style={styles.error}>
               {error}

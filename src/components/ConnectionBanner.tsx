@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
+import { AppIcon } from '@/components/AppIcon';
 
 interface ConnectionBannerProps {
   isOffline: boolean;
@@ -33,7 +34,7 @@ export function ConnectionBanner({ isOffline, fromCache = false, error, onRetry 
       testID="connection-banner"
       accessibilityRole="alert"
       style={[styles.banner, isError ? styles.bannerError : styles.bannerWarning]}>
-      <Text style={styles.icon}>{isError ? '⚠️' : '📡'}</Text>
+      <AppIcon name={isError ? 'warning' : 'connection'} size={22} color={isError ? AppColors.danger : AppColors.warning} />
       <View style={styles.body}>
         <Text style={[styles.title, { color: isError ? AppColors.danger : AppColors.warning }]}>{title}</Text>
         <Text style={styles.message}>{message}</Text>
@@ -73,9 +74,6 @@ const styles = StyleSheet.create({
   bannerError: {
     backgroundColor: AppColors.dangerSoft,
     borderColor: AppColors.danger,
-  },
-  icon: {
-    fontSize: 18,
   },
   body: {
     flex: 1,

@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/AppButton';
+import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
@@ -26,16 +28,18 @@ export function ClassFormModal({
       variant="popup"
       onRequestClose={onClose}
       >
-      <View style={styles.backdrop}>
-        <ModalMotion variant="popup" style={styles.motion}>
-          <ClassFormContent
-            key={initialData?.id ?? 'new-class'}
-            initialData={initialData}
-            onClose={onClose}
-            onSubmit={onSubmit}
-          />
-        </ModalMotion>
-      </View>
+      <SafeAreaView style={styles.backdrop} edges={['top', 'bottom', 'left', 'right']}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ width: '100%', maxWidth: 460 }}>
+          <ModalMotion variant="popup" style={styles.motion}>
+            <ClassFormContent
+              key={initialData?.id ?? 'new-class'}
+              initialData={initialData}
+              onClose={onClose}
+              onSubmit={onSubmit}
+            />
+          </ModalMotion>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
     </AnimatedModal>
   );
 }
@@ -62,7 +66,7 @@ function ClassFormContent({
       return;
     }
     if (!trimmedPractical) {
-      setError('Nama praktikum wajib diisi (mis. Pemrograman Mobile).');
+      setError('Nama mata kuliah wajib diisi (mis. Pemrograman Mobile).');
       return;
     }
 
@@ -89,7 +93,7 @@ function ClassFormContent({
           : 'Buat kelas baru untuk praktikum dan jadwalkan sesi.'}
       </Text>
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <FeedbackBanner type="error" title="Kelas belum tersimpan" message={error} /> : null}
 
       <View style={styles.field}>
         <Text style={styles.label}>Nama Kelas</Text>
@@ -107,7 +111,7 @@ function ClassFormContent({
       </View>
 
       <View style={styles.field}>
-        <Text style={styles.label}>Mata Praktikum</Text>
+        <Text style={styles.label}>Mata Kuliah</Text>
         <TextInput
           value={practicalName}
           editable={!submitting}

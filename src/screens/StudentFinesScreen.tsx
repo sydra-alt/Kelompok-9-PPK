@@ -38,6 +38,8 @@ export default function StudentFinesScreen() {
   const { fines, loading, error, fromCache, isOffline, retry } = useStudentBillingData(studentId);
   const [payingFineId, setPayingFineId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
+  const [configNoticeDismissed, setConfigNoticeDismissed] = useState(false);
+  const checkoutConfigured = isBackendApiConfigured();
 
   if (!studentId) {
     return (
@@ -69,10 +71,15 @@ export default function StudentFinesScreen() {
 
   const pendingFines = fines.filter((fine) => fine.status === 'pending');
   const pendingTotal = pendingFines.reduce((total, fine) => total + fine.amount, 0);
+  const visibleFeedback = feedback ?? (
+    !checkoutConfigured && !configNoticeDismissed
+      ? { type: 'info' as const, message: 'Daftar tagihan tetap tersedia. Pembayaran aktif setelah backend pembayaran dikonfigurasi.' }
+      : null
+  );
 
   const handleCheckout = async (fine: FineRecord) => {
     if (payingFineId) return;
-    if (!isBackendApiConfigured()) {
+    if (!checkoutConfigured) {
       setFeedback({ type: 'info', message: 'Checkout belum tersedia sampai backend pembayaran dikonfigurasi.' });
       return;
     }
@@ -105,11 +112,15 @@ export default function StudentFinesScreen() {
       ListHeaderComponent={
         <View style={styles.header}>
           <ConnectionBanner isOffline={isOffline} fromCache={fromCache} error={error} onRetry={retry} />
-          {feedback ? (
+          {visibleFeedback ? (
             <FeedbackBanner
-              type={feedback.type}
-              title={feedback.type === 'error' ? 'Checkout gagal' : feedback.type === 'success' ? 'Berhasil' : 'Informasi'}
-              message={feedback.message}
+              type={visibleFeedback.type}
+              title={visibleFeedback.type === 'error' ? 'Checkout gagal' : visibleFeedback.type === 'success' ? 'Berhasil' : 'Informasi'}
+              message={visibleFeedback.message}
+              onClose={() => {
+                if (feedback) setFeedback(null);
+                else setConfigNoticeDismissed(true);
+              }}
             />
           ) : null}
           <View style={styles.summaryCard}>
@@ -119,13 +130,6 @@ export default function StudentFinesScreen() {
               {pendingFines.length} tagihan belum dibayar • Status diperbarui dari backend.
             </Text>
           </View>
-          {!isBackendApiConfigured() ? (
-            <FeedbackBanner
-              type="info"
-              title="Checkout belum dikonfigurasi"
-              message="Daftar tagihan dapat ditampilkan setelah Rules dan backend tersedia. Tombol pembayaran aktif setelah EXPO_PUBLIC_PAYMENT_API_URL diatur."
-            />
-          ) : null}
           <AppButton
             title="Riwayat Pembayaran"
             variant="secondary"
@@ -154,8 +158,8 @@ function FineCard({ fine, busy, onPay }: { fine: FineRecord; busy: boolean; onPa
     <View style={styles.fineCard}>
       <View style={styles.cardTopRow}>
         <View style={styles.cardHeading}>
-          <Text style={styles.fineTitle}>{fine.practicalName}</Text>
-          <Text style={styles.mutedText}>{fine.classId || 'Sesi praktikum'}</Text>
+          <Text style={styles.fineTitle}>Tagihan Praktikum</Text>
+          <Text style={styles.mutedText}>{fine.practicalName}</Text>
         </View>
         <View style={[styles.statusBadge, isPending ? styles.pendingBadge : styles.paidBadge]}>
           <Text style={[styles.statusText, { color: isPending ? AppColors.warning : AppColors.success }]}>

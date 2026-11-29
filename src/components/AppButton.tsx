@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { AppColors, Radius } from '@/constants/app-theme';
+import { AppIcon, type AppIconName } from '@/components/AppIcon';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -14,6 +15,7 @@ interface AppButtonProps {
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  icon?: AppIconName;
 }
 
 /** Tombol standar aplikasi. */
@@ -24,7 +26,9 @@ export function AppButton({
   disabled = false,
   style,
   testID,
+  icon,
 }: AppButtonProps) {
+  const displayTitle = icon && title.includes(' ') ? title.slice(title.indexOf(' ') + 1) : title;
   const scale = useSharedValue(1);
   const pressStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -51,7 +55,10 @@ export function AppButton({
         pressStyle,
         style,
       ]}>
-      <Text style={[styles.text, textStyles[variant], disabled && styles.disabledText]}>{title}</Text>
+      <View style={styles.content}>
+        {icon ? <AppIcon name={icon} size={18} color={disabled ? AppColors.textMuted : variant === 'primary' ? AppColors.textOnPrimary : variant === 'secondary' ? AppColors.primary : AppColors.text} /> : null}
+        <Text style={[styles.text, textStyles[variant], disabled && styles.disabledText]}>{displayTitle}</Text>
+      </View>
     </AnimatedPressable>
   );
 }
@@ -72,6 +79,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
   },
+  content: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   disabledText: {
     color: AppColors.textMuted,
   },

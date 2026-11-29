@@ -11,6 +11,7 @@ import { Spacing } from '@/constants/theme';
 import { useAssistantData } from '@/context/AssistantDataContext';
 import { navigateTo } from '@/navigation/AppNavigator';
 import { formatClock, formatDate, formatTimeRange } from '@/utils/format';
+import { getEffectiveSessionStatus } from '@/utils/session-time';
 
 /**
  * FR-06 & Sprint 2 — Rekap presensi mandiri asisten berbasis Cloud Firestore real-time.
@@ -86,7 +87,7 @@ export default function AttendanceRecapScreen() {
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.heading}>
         <Text style={styles.title}>Rekap Presensi Praktikum</Text>
-        <Text style={styles.subtitle}>{selectedSession.practicalName} · {selectedSession.className}</Text>
+        <Text style={styles.subtitle}>{selectedSession.className} · {selectedSession.practicalName}</Text>
       </View>
 
       <ConnectionBanner
@@ -112,20 +113,20 @@ export default function AttendanceRecapScreen() {
           <View style={styles.sessionCard}>
             <View style={styles.sessionHeader}>
               <View style={styles.sessionText}>
-                <Text style={styles.sessionName}>{selectedSession.practicalName}</Text>
+                <Text style={styles.sessionName}>{selectedSession.className}</Text>
                 <Text style={styles.sessionMeta}>
-                  {selectedSession.className} • {formatDate(selectedSession.date)}
+                  {selectedSession.practicalName} • {formatDate(selectedSession.date)}
                 </Text>
                 <Text style={styles.sessionMeta}>
                   {formatTimeRange(selectedSession.startTime, selectedSession.endTime)} •{' '}
-                  {selectedLab?.name ?? selectedSession.labName ?? selectedSession.room ?? 'Lokasi belum ditentukan'}
+                  {selectedLab?.name ?? selectedSession.labName ?? 'Lokasi belum ditentukan'}
                   {selectedLab?.building ? ` (${selectedLab.building})` : ''}
                 </Text>
                 {selectedSession.topic ? (
                   <Text style={styles.sessionTopic}>Topik: {selectedSession.topic}</Text>
                 ) : null}
               </View>
-              <StatusBadge status={selectedSession.status} />
+              <StatusBadge status={getEffectiveSessionStatus(selectedSession)} />
             </View>
 
             <View style={styles.totalRow}>

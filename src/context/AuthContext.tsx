@@ -13,7 +13,7 @@ import {
 import { signOut, subscribeAuthState, subscribeUserProfile } from '@/services/auth-service';
 import { getErrorMessage } from '@/services/errors';
 import { isFirebaseConfigured, missingFirebaseEnv } from '@/services/firebase/config';
-import { unregisterPushToken } from '@/services/notification-service';
+import { registerPushToken, unregisterPushToken } from '@/services/notification-service';
 import type { UserProfile } from '@/types';
 
 /**
@@ -59,6 +59,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [retryKey, setRetryKey] = useState(0);
   const [profileSnapshot, setProfileSnapshot] = useState<ProfileSnapshot | null>(null);
   const profileRetryRef = useRef<{ uid: string | null; retried: boolean }>({ uid: null, retried: false });
+  const pushRegistrationUidRef = useRef<string | null>(null);
+  const pushRegistrationPromiseRef = useRef<Promise<string | null> | null>(null);
 
   const expectedKey = authUser ? `${authUser.uid}:${retryKey}` : null;
 
@@ -119,7 +121,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const logout = useCallback(async () => {
     if (!isFirebaseConfigured) return;
-    if (authUser?.uid) await unregisterPushToken(authUser.uid);
+    if (authUser?.uid) {
+      await pushRegistrationPromiseRef.current?.catch(() => undefined);
+      await unregisterPushToken(authUser.uid);
+    }
+    pushRegistrationUidRef.current = null;
+    pushRegistrationPromiseRef.current = null;
     await signOut();
   }, [authUser]);
 
@@ -136,6 +143,20 @@ export function AuthProvider({ children }: PropsWithChildren) {
     if (!profile) return 'profile-missing';
     return 'authenticated';
   }, [authReady, authUser, isProfileLoaded, errorMessage, profile]);
+
+  // Register silently after login/profile restore when OS permission is granted.
+  useEffect(() => {
+    if (!authUser || status !== 'authenticated' || !profile) {
+      if (!authUser) pushRegistrationUidRef.current = null;
+      return;
+    }
+    if (pushRegistrationUidRef.current === authUser.uid) return;
+
+    pushRegistrationUidRef.current = authUser.uid;
+    const registration = registerPushToken(authUser.uid, { requestPermission: false });
+    pushRegistrationPromiseRef.current = registration;
+    void registration.catch(() => undefined);
+  }, [authUser, profile, status]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

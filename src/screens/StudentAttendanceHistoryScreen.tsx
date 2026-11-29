@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { AppIcon } from '@/components/AppIcon';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
@@ -42,31 +43,31 @@ const HISTORY_META: Record<
     label: 'Hadir',
     color: AppColors.success,
     background: AppColors.successSoft,
-    icon: '✓',
+    icon: 'success',
   },
   late: {
     label: 'Terlambat',
     color: AppColors.warning,
     background: AppColors.warningSoft,
-    icon: '⏱',
+    icon: 'time',
   },
   excused: {
     label: 'Izin Disetujui',
     color: AppColors.primaryDark,
     background: AppColors.primarySoft,
-    icon: '📝',
+    icon: 'permission',
   },
   absent: {
     label: 'Tidak Hadir',
     color: AppColors.danger,
     background: AppColors.dangerSoft,
-    icon: '✕',
+    icon: 'close',
   },
   pending: {
     label: 'Belum Presensi',
     color: AppColors.warning,
     background: AppColors.warningSoft,
-    icon: '…',
+    icon: 'pending',
   },
 };
 
@@ -103,7 +104,11 @@ export default function StudentAttendanceHistoryScreen() {
         const status = getHistoryStatus(record, permission, session);
         return { session, record, permission, status };
       })
-      .reverse(); // terbaru di atas
+      .sort((a, b) => {
+        const aTime = a.record?.attendanceTime ?? `${a.session.date}T${a.session.startTime}:00`;
+        const bTime = b.record?.attendanceTime ?? `${b.session.date}T${b.session.startTime}:00`;
+        return bTime.localeCompare(aTime);
+      });
   }, [profile, sessions, attendance, permissionRequests]);
 
   if (!profile || profile.role !== 'praktikan') {
@@ -237,12 +242,12 @@ function HistoryItem({ entry, onPress }: { entry: HistoryEntry; onPress: () => v
       onPress={onPress}
       style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
       <View style={[styles.itemIcon, { backgroundColor: meta.background }]}>
-        <Text style={[styles.itemIconText, { color: meta.color }]}>{meta.icon}</Text>
+        <AppIcon name={meta.icon} size={18} color={meta.color} />
       </View>
       <View style={styles.itemBody}>
-        <Text style={styles.itemTitle}>{entry.session.practicalName}</Text>
+        <Text style={styles.itemTitle}>{entry.session.className}</Text>
         <Text style={styles.itemMeta}>
-          {entry.session.className} • {formatDate(entry.session.date)}
+          {entry.session.practicalName} • {formatDate(entry.session.date)}
         </Text>
         <Text style={styles.itemTime}>{detailText}</Text>
       </View>

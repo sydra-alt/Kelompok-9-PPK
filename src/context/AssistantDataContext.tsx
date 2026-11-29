@@ -21,7 +21,6 @@ import {
   getPermissionRequestById,
   getSessionById,
   removeClassMember as serviceRemoveClassMember,
-  subscribeAllClasses,
   subscribeAssistantClasses,
   subscribeAssistantSessions,
   subscribeAttendanceForClasses,
@@ -33,16 +32,11 @@ import {
   type AddMemberInput,
   type CreateClassInput,
   type CreateSessionInput,
+  type SessionLabChoice,
   type UpdateSessionInput,
 } from '@/services/assistant-data-service';
 import { getErrorMessage } from '@/services/errors';
-import {
-  createLab as serviceCreateLab,
-  deleteLab as serviceDeleteLab,
-  subscribeAllLabs,
-  updateLab as serviceUpdateLab,
-  type LabInput,
-} from '@/services/lab-service';
+import { subscribeAllLabs } from '@/services/lab-service';
 import {
   hasScheduleChanged,
   notifyPermissionDecision,
@@ -90,10 +84,6 @@ interface AssistantDataContextValue {
   createClass: (input: CreateClassInput) => Promise<string>;
   updateClass: (classId: string, input: Partial<CreateClassInput>) => Promise<void>;
   deleteClass: (classId: string) => Promise<void>;
-  // CRUD Laboratorium
-  createLab: (input: LabInput) => Promise<string>;
-  updateLab: (labId: string, input: LabInput) => Promise<void>;
-  deleteLab: (labId: string) => Promise<void>;
   // CRUD Peserta
   addMember: (input: AddMemberInput) => Promise<string>;
   removeMember: (memberId: string) => Promise<void>;
@@ -107,6 +97,7 @@ interface AssistantDataContextValue {
   setSessionStatus: (
     sessionId: string,
     status: SessionStatus,
+    selectedLab?: SessionLabChoice,
   ) => Promise<NotificationDispatchResult | null>;
   // Keputusan Izin
   decidePermission: (
@@ -144,49 +135,22 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
   const [attendanceSnap, setAttendanceSnap] = useState<KeyedData<AttendanceRecord[]> | null>(null);
   const [permissionsSnap, setPermissionsSnap] = useState<KeyedData<PermissionRequest[]> | null>(null);
 
-  // 1. Gabungkan kelas milik asisten dengan kelas legacy yang belum memiliki assistantIds.
+  // 1. Berlangganan kelas yang diampu asisten (where assistantIds array-contains uid).
   useEffect(() => {
     if (!assistantUid || !assistantScopeKey) return undefined;
 
-    const handleError = (err: unknown) => {
-      setErrorState({
-        key: assistantScopeKey,
-        message: getErrorMessage(err, 'Gagal memuat kelas yang diampu dari server.'),
-      });
-    };
-
-    let assignedClasses: PracticeClass[] = [];
-    let legacyClasses: PracticeClass[] = [];
-
-    const publishClasses = (fromCache: boolean) => {
-      const classesById = new Map<string, PracticeClass>();
-      for (const item of legacyClasses) classesById.set(item.id, item);
-      for (const item of assignedClasses) classesById.set(item.id, item);
-      const data = [...classesById.values()].sort((a, b) => a.name.localeCompare(b.name));
-      setClassesSnap({ key: assistantScopeKey, data, fromCache });
-    };
-
-    const unsubAll = subscribeAllClasses(
-      (data, meta) => {
-        // Pertahankan dokumen lama tanpa assistantIds saat kelas baru dibuat.
-        legacyClasses = data.filter((item) => item.assistantIds.length === 0);
-        publishClasses(meta.fromCache);
-      },
-      handleError,
-    );
-    const unsubAssigned = subscribeAssistantClasses(
+    return subscribeAssistantClasses(
       assistantUid,
       (data, meta) => {
-        assignedClasses = data;
-        publishClasses(meta.fromCache);
+        setClassesSnap({ key: assistantScopeKey, data, fromCache: meta.fromCache });
       },
-      handleError,
+      (err) => {
+        setErrorState({
+          key: assistantScopeKey,
+          message: getErrorMessage(err, 'Gagal memuat kelas yang diampu dari server.'),
+        });
+      },
     );
-
-    return () => {
-      unsubAll();
-      unsubAssigned();
-    };
   }, [assistantUid, assistantScopeKey]);
 
   // 1b. Berlangganan daftar laboratorium secara real-time (Sprint 3)
@@ -318,7 +282,7 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
       const now = new Date();
       for (const session of sessions) {
         if (
-          session.status !== 'open' ||
+          !['scheduled', 'open'].includes(session.status) ||
           !hasSessionEnded(session, now) ||
           autoClosingSessionIds.current.has(session.id)
         ) continue;
@@ -389,18 +353,6 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
     return serviceDeleteClass(classId);
   }, []);
 
-  const createLab = useCallback(async (input: LabInput) => {
-    return serviceCreateLab(input);
-  }, []);
-
-  const updateLab = useCallback(async (labId: string, input: LabInput) => {
-    return serviceUpdateLab(labId, input);
-  }, []);
-
-  const deleteLab = useCallback(async (labId: string) => {
-    return serviceDeleteLab(labId);
-  }, []);
-
   const addMember = useCallback(async (input: AddMemberInput) => {
     return serviceAddClassMember(input);
   }, []);
@@ -462,6 +414,7 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
     async (
       sessionId: string,
       nextStatus: SessionStatus,
+      selectedLab?: SessionLabChoice,
     ): Promise<NotificationDispatchResult | null> => {
       if (nextStatus === 'scheduled') {
         throw new Error('Status tidak dapat dikembalikan ke scheduled.');
@@ -473,7 +426,7 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
           throw new Error('Sesi hanya dapat dibuka pada tanggal dan jam praktikum yang dijadwalkan.');
         }
       }
-      await serviceUpdateSessionStatus(sessionId, nextStatus);
+      await serviceUpdateSessionStatus(sessionId, nextStatus, selectedLab);
 
       if (nextStatus !== 'open') {
         return null;
@@ -491,7 +444,11 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
             message: 'Detail sesi tidak ditemukan untuk pengiriman notifikasi.',
           };
         }
-        return await notifySessionOpened({ ...targetSession, status: 'open' });
+        return await notifySessionOpened({
+          ...targetSession,
+          status: 'open',
+          ...(selectedLab ? { labId: selectedLab.id, labName: selectedLab.name } : {}),
+        });
       } catch (err) {
         return {
           status: 'failed',
@@ -563,9 +520,6 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
       createClass,
       updateClass,
       deleteClass,
-      createLab,
-      updateLab,
-      deleteLab,
       addMember,
       removeMember,
       createSession,
@@ -589,9 +543,6 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
       createClass,
       updateClass,
       deleteClass,
-      createLab,
-      updateLab,
-      deleteLab,
       addMember,
       removeMember,
       createSession,
@@ -612,4 +563,3 @@ export function useAssistantData(): AssistantDataContextValue {
   }
   return ctx;
 }
-

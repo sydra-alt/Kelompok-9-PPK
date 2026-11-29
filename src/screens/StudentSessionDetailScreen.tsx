@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
+import { AppIcon } from '@/components/AppIcon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
 import { LoadingState } from '@/components/LoadingState';
 import { PermissionRequestSheet } from '@/components/PermissionRequestSheet';
 import { AiSentimentChip, PermissionStatusBadge } from '@/components/PermissionStatusBadge';
-import { StatusBadge } from '@/components/StatusBadge';
+import { SessionDetailsCard } from '@/components/SessionDetailsCard';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
@@ -20,7 +21,7 @@ import { getErrorMessage } from '@/services/errors';
 import { classifyPermissionRequest, submitPermissionRequest } from '@/services/permission-service';
 import { subscribeSession } from '@/services/student-data-service';
 import type { PracticeSession } from '@/types';
-import { formatDate, formatDateTime, formatTimeRange } from '@/utils/format';
+import { formatDateTime } from '@/utils/format';
 
 interface Feedback {
   type: FeedbackType;
@@ -234,29 +235,11 @@ export default function StudentSessionDetailScreen() {
           />
         ) : null}
 
-        <View style={styles.card}>
-          <View style={styles.titleRow}>
-            <View style={styles.titleBlock}>
-              <Text style={styles.practicalName}>{session.practicalName}</Text>
-              {session.topic ? <Text style={styles.topic}>{session.topic}</Text> : null}
-            </View>
-            <StatusBadge status={session.status} />
-          </View>
-
-          <View style={styles.divider} />
-
-          <InfoRow icon="🏷️" label="Kelas" value={session.className} />
-          <InfoRow icon="📅" label="Tanggal" value={formatDate(session.date)} />
-          <InfoRow
-            icon="⏰"
-            label="Waktu"
-            value={formatTimeRange(session.startTime, session.endTime)}
-          />
-          {session.room ? <InfoRow icon="📍" label="Ruangan" value={session.room} /> : null}
-          {session.assistantName ? (
-            <InfoRow icon="🧑‍🏫" label="Asisten" value={session.assistantName} />
-          ) : null}
-        </View>
+        <SessionDetailsCard
+          session={session}
+          place={session.labName ?? 'Belum ditautkan'}
+          assistantName={session.assistantName ?? 'Belum ditentukan'}
+        />
 
         {/* Bagian Presensi */}
         <View style={styles.card}>
@@ -264,7 +247,7 @@ export default function StudentSessionDetailScreen() {
 
           {myRecord ? (
             <View style={[styles.statusBox, styles.statusBoxSuccess]}>
-              <Text style={styles.statusIcon}>✅</Text>
+              <AppIcon name="success" size={18} color={AppColors.success} />
               <View style={styles.statusTextBlock}>
                 <Text style={[styles.statusTitle, { color: AppColors.success }]}>
                   {myRecord.attendanceStatus === 'excused_absence'
@@ -288,7 +271,7 @@ export default function StudentSessionDetailScreen() {
                 styles.statusBox,
                 session.status === 'closed' ? styles.statusBoxNeutral : styles.statusBoxWarning,
               ]}>
-              <Text style={styles.statusIcon}>{session.status === 'closed' ? '🔒' : '⏳'}</Text>
+              <AppIcon name={session.status === 'closed' ? 'lock' : 'pending'} size={18} color={session.status === 'closed' ? AppColors.neutral : AppColors.warning} />
               <View style={styles.statusTextBlock}>
                 <Text style={styles.statusTitle}>Presensi tidak tersedia</Text>
                 <Text testID="attendance-block-reason" style={styles.statusMessage}>
@@ -298,7 +281,7 @@ export default function StudentSessionDetailScreen() {
             </View>
           ) : (
             <View style={[styles.statusBox, styles.statusBoxPrimary]}>
-              <Text style={styles.statusIcon}>🟢</Text>
+              <AppIcon name="success" size={18} color={AppColors.success} />
               <View style={styles.statusTextBlock}>
                 <Text style={[styles.statusTitle, { color: AppColors.primaryDark }]}>
                   Sesi sedang dibuka
@@ -356,9 +339,7 @@ export default function StudentSessionDetailScreen() {
                       ? styles.statusBoxSuccess
                       : styles.statusBoxDanger,
                   ]}>
-                  <Text style={styles.statusIcon}>
-                    {myPermission.status === 'approved' ? '✅' : '❌'}
-                  </Text>
+                  <AppIcon name={myPermission.status === 'approved' ? 'success' : 'error'} size={18} color={myPermission.status === 'approved' ? AppColors.success : AppColors.danger} />
                   <View style={styles.statusTextBlock}>
                     <Text style={styles.statusTitle}>
                       Keputusan Asisten:{' '}
@@ -417,16 +398,6 @@ export default function StudentSessionDetailScreen() {
   );
 }
 
-function InfoRow({ icon, label, value }: { icon: string; label: string; value: string }) {
-  return (
-    <View style={styles.infoRow}>
-      <Text style={styles.infoIcon}>{icon}</Text>
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue}>{value}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   content: {
     width: '100%',
@@ -444,49 +415,6 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
     gap: Spacing.three,
     ...CardShadow,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: Spacing.two,
-  },
-  titleBlock: {
-    flex: 1,
-    gap: 4,
-  },
-  practicalName: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: AppColors.text,
-  },
-  topic: {
-    fontSize: 14,
-    color: AppColors.textMuted,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: AppColors.border,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two + 2,
-  },
-  infoIcon: {
-    fontSize: 15,
-    width: 22,
-    textAlign: 'center',
-  },
-  infoLabel: {
-    width: 80,
-    fontSize: 14,
-    color: AppColors.textMuted,
-  },
-  infoValue: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '600',
-    color: AppColors.text,
   },
   sectionTitle: {
     fontSize: 17,

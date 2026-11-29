@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/AppButton';
+import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
@@ -96,16 +98,18 @@ export function MemberFormModal({
       variant="popup"
       onRequestClose={onClose}
       >
-      <View style={styles.backdrop}>
-        <ModalMotion variant="popup" style={styles.motion}>
+      <SafeAreaView style={styles.backdrop} edges={['top', 'bottom', 'left', 'right']}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ width: '100%', maxWidth: 460 }}>
+          <ModalMotion variant="popup" style={styles.motion}>
         <View style={styles.card} accessibilityViewIsModal>
           <Text style={styles.title}>Tambah Peserta Praktikum</Text>
           <Text style={styles.subtitle}>Cari akun praktikan menggunakan NIM. UID akan dihubungkan otomatis.</Text>
           <Text style={styles.subtitle}>
-            Kelas: <Text style={styles.bold}>{targetClass?.name}</Text> ({targetClass?.practicalName})
+            Kelas: <Text style={styles.bold}>{targetClass?.name}</Text> • {targetClass?.practicalName}
           </Text>
 
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          {error ? <FeedbackBanner type="error" title="Aksi peserta gagal" message={error} /> : null}
+          {lookupMessage ? <FeedbackBanner type={matchedStudent ? 'success' : 'info'} title={matchedStudent ? 'Praktikan ditemukan' : 'Hasil pencarian'} message={lookupMessage} /> : null}
 
           <View style={styles.field}>
             <Text style={styles.label}>NIM Praktikan</Text>
@@ -160,7 +164,8 @@ export function MemberFormModal({
           </View>
         </View>
         </ModalMotion>
-      </View>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
     </AnimatedModal>
   );
 }

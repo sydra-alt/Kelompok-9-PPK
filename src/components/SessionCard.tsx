@@ -3,11 +3,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { PERMISSION_STATUS_META } from '@/components/PermissionStatusBadge';
+import { AppIcon } from '@/components/AppIcon';
 import { StatusBadge } from '@/components/StatusBadge';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import type { PermissionStatus, PracticeSession } from '@/types';
 import { formatDate, formatTimeRange } from '@/utils/format';
+import { getEffectiveSessionStatus } from '@/utils/session-time';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -32,6 +34,7 @@ export function SessionCard({
   footer,
   testID,
 }: SessionCardProps) {
+  const effectiveStatus = getEffectiveSessionStatus(session);
   const permissionMeta = permissionStatus ? PERMISSION_STATUS_META[permissionStatus] : null;
   const scale = useSharedValue(1);
   const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -47,31 +50,33 @@ export function SessionCard({
       }}
       disabled={!onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${session.practicalName} ${session.className}`}
+      accessibilityLabel={`${session.className}, ${session.practicalName}`}
       entering={FadeInDown.springify().damping(18).mass(0.8)}
       style={[styles.card, pressStyle]}>
-      <View style={[styles.accentBar, session.status === 'open' && styles.accentBarOpen]} />
+      <View style={[styles.accentBar, effectiveStatus === 'open' && styles.accentBarOpen]} />
       <View style={styles.body}>
         <View style={styles.headerRow}>
           <View style={styles.titleBlock}>
             <Text style={styles.title} numberOfLines={1}>
+              {session.className}
+            </Text>
+            <Text style={styles.topic} numberOfLines={1}>
               {session.practicalName}
             </Text>
             {session.topic ? (
               <Text style={styles.topic} numberOfLines={1}>
-                {session.topic}
+                Topik: {session.topic}
               </Text>
             ) : null}
           </View>
-          <StatusBadge status={session.status} />
+          <StatusBadge status={effectiveStatus} />
         </View>
 
         <View style={styles.metaRow}>
-          <MetaChip icon="🏷️" text={session.className} />
-          <MetaChip icon="📅" text={formatDate(session.date)} />
-          <MetaChip icon="⏰" text={formatTimeRange(session.startTime, session.endTime)} />
-          {session.labName || session.room ? (
-            <MetaChip icon="📍" text={session.labName ?? session.room ?? ''} />
+          <MetaChip icon="calendar" text={formatDate(session.date)} />
+          <MetaChip icon="time" text={formatTimeRange(session.startTime, session.endTime)} />
+          {session.labName ? (
+            <MetaChip icon="location" text={session.labName} />
           ) : null}
         </View>
 
@@ -96,7 +101,7 @@ export function SessionCard({
 function MetaChip({ icon, text }: { icon: string; text: string }) {
   return (
     <View style={styles.metaChip}>
-      <Text style={styles.metaIcon}>{icon}</Text>
+      <AppIcon name={icon} size={14} color={AppColors.textMuted} />
       <Text style={styles.metaText}>{text}</Text>
     </View>
   );

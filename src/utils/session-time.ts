@@ -1,4 +1,4 @@
-import type { PracticeSession } from '@/types';
+import type { PracticeSession, SessionStatus } from '@/types';
 
 const TIME_ZONE = 'Asia/Jakarta';
 
@@ -29,9 +29,19 @@ function jakartaDateTime(date: string, time: string): Date | null {
   return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour) - 7, Number(minute)));
 }
 
-export function isSessionStartAllowed(date: string, startTime: string, now = new Date()): boolean {
+export function isSessionDateAllowed(date: string, now = new Date()): boolean {
   const current = getJakartaNowParts(now);
-  return date > current.date || (date === current.date && startTime >= current.time);
+  return date >= current.date;
+}
+
+/** Batas tepat waktu dihitung dari waktu server ketika asisten membuka sesi. */
+export function getAttendanceDeadline(session: PracticeSession): Date | null {
+  if (!session.openedAt) return null;
+  const openedAt = Date.parse(session.openedAt);
+  if (!Number.isFinite(openedAt)) return null;
+  const gracePeriodMinutes = session.gracePeriodMinutes ?? 15;
+  if (!Number.isFinite(gracePeriodMinutes) || gracePeriodMinutes < 0) return null;
+  return new Date(openedAt + gracePeriodMinutes * 60_000);
 }
 
 export function isWithinSessionWindow(session: PracticeSession, now = new Date()): boolean {
@@ -43,4 +53,15 @@ export function isWithinSessionWindow(session: PracticeSession, now = new Date()
 export function hasSessionEnded(session: PracticeSession, now = new Date()): boolean {
   const end = jakartaDateTime(session.date, session.endTime);
   return Boolean(end && now >= end);
+}
+
+/** Mengembalikan status efektif sesi; sesi yang jamnya sudah berakhir otomatis dianggap ditutup. */
+export function getEffectiveSessionStatus(
+  session: PracticeSession,
+  now = new Date(),
+): SessionStatus {
+  if (session.status !== 'closed' && hasSessionEnded(session, now)) {
+    return 'closed';
+  }
+  return session.status;
 }

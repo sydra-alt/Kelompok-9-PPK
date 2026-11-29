@@ -26,6 +26,7 @@ export const COLLECTIONS = {
   users: 'users',
   classes: 'classes',
   classMembers: 'classMembers',
+  labMembers: 'labMembers',
   labs: 'labs',
   schedules: 'sessions',
   sessions: 'sessions',
@@ -96,6 +97,13 @@ export function timestampToLocal(value: unknown): string | null {
   return null;
 }
 
+/** Timestamp Firestore → ISO UTC agar deadline konsisten lintas zona waktu perangkat. */
+function timestampToIso(value: unknown): string | undefined {
+  if (value instanceof Timestamp) return value.toDate().toISOString();
+  if (value instanceof Date) return value.toISOString();
+  return undefined;
+}
+
 /**
  * Ambil data dengan estimasi serverTimestamp agar field waktu tidak null
  * saat tulis lokal belum dikonfirmasi server.
@@ -128,6 +136,9 @@ export function toPracticeClass(snap: DocumentSnapshot): PracticeClass {
     id: snap.id,
     name: str(d.name, '-'),
     practicalName: str(d.practicalName, 'Praktikum'),
+    labId: optStr(d.labId),
+    labName: optStr(d.labName),
+    gracePeriodMinutes: finiteNumber(d.gracePeriodMinutes),
     assistantIds,
   };
 }
@@ -141,6 +152,7 @@ export function toClassMembership(snap: DocumentSnapshot): ClassMembership {
     studentId: str(d.studentId),
     studentName: str(d.studentName),
     studentIdentifier: str(d.studentIdentifier),
+    labId: optStr(d.labId),
   };
 }
 
@@ -157,8 +169,9 @@ export function toPracticeSession(snap: DocumentSnapshot): PracticeSession {
     startTime: str(d.startTime, '--:--'),
     endTime: str(d.endTime, '--:--'),
     status: SESSION_STATUSES.includes(d.status) ? (d.status as SessionStatus) : 'scheduled',
+    openedAt: timestampToIso(d.openedAt),
+    gracePeriodMinutes: finiteNumber(d.gracePeriodMinutes),
     topic: optStr(d.topic),
-    room: optStr(d.room),
     assistantName: optStr(d.assistantName),
   };
 }

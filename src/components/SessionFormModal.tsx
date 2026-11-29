@@ -13,13 +13,16 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/AppButton';
+import { FeedbackBanner } from '@/components/FeedbackBanner';
+import { AppIcon } from '@/components/AppIcon';
 import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
 
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import type { Lab, PracticeClass, PracticeSession } from '@/types';
-import { getJakartaNowParts, isSessionStartAllowed } from '@/utils/session-time';
+import { formatDate } from '@/utils/format';
+import { getJakartaNowParts, isSessionDateAllowed } from '@/utils/session-time';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -35,9 +38,7 @@ function dateFromKey(value: string): Date {
 }
 
 function formatDateLabel(value: string): string {
-  return dateFromKey(value).toLocaleDateString('id-ID', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-  });
+  return formatDate(value);
 }
 
 function addOneMinute(value: string): string {
@@ -53,11 +54,11 @@ export interface SessionFormValues {
   practicalName: string;
   labId: string;
   labName: string;
+  gracePeriodMinutes: number;
   date: string;
   startTime: string;
   endTime: string;
   topic?: string;
-  room?: string;
   assistantName?: string;
 }
 
@@ -123,45 +124,40 @@ function SessionFormContent({
   const [selectedClassId, setSelectedClassId] = useState(
     initialData?.classId ?? classes[0]?.id ?? '',
   );
-  const [preferredLabId, setPreferredLabId] = useState(initialData?.labId ?? labs[0]?.id ?? '');
-  const selectedLabId = labs.some((lab) => lab.id === preferredLabId)
+  const selectedClass = classes.find((item) => item.id === selectedClassId);
+  const availableLabs = labs.filter((lab) => !selectedClass?.labId || lab.id === selectedClass.labId);
+  const [preferredLabId, setPreferredLabId] = useState(initialData?.labId ?? selectedClass?.labId ?? labs[0]?.id ?? '');
+  const selectedLabId = availableLabs.some((lab) => lab.id === preferredLabId)
     ? preferredLabId
-    : labs[0]?.id ?? '';
-  const initialLab = labs.find((l) => l.id === selectedLabId);
+    : availableLabs[0]?.id ?? '';
   const [date, setDate] = useState(initialData?.date ?? todayDate);
   const initialStart = initialData?.startTime ?? getJakartaNowParts().time;
   const [startTime, setStartTime] = useState(initialStart);
   const [endTime, setEndTime] = useState(initialData?.endTime ?? addOneMinute(initialStart));
   const [activePicker, setActivePicker] = useState<'date' | 'start' | 'end' | null>(null);
   const [topic, setTopic] = useState(initialData?.topic ?? '');
-  const [room, setRoom] = useState(initialData?.room ?? initialLab?.name ?? '');
   const [assistantName, setAssistantName] = useState(
     initialData?.assistantName ?? defaultAssistantName ?? '',
   );
   const [error, setError] = useState<string | null>(null);
+  const [invalidFields, setInvalidFields] = useState<('class' | 'lab' | 'date' | 'start' | 'end')[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
-  const handleSelectLab = (nextLab: Lab) => {
-    const previousLab = labs.find((l) => l.id === selectedLabId);
-    setPreferredLabId(nextLab.id);
+  const clearFieldErrors = () => {
+    setInvalidFields([]);
     setError(null);
-    if (!room.trim() || (previousLab && room.trim() === previousLab.name)) {
-      setRoom(nextLab.name);
-    }
+  };
+
+  const handleSelectLab = (nextLab: Lab) => {
+    setPreferredLabId(nextLab.id);
+    clearFieldErrors();
   };
 
   const chooseDate = (nextDate: Date) => {
     const nextDateKey = dateKey(nextDate);
     setDate(nextDateKey);
-    setError(null);
+    clearFieldErrors();
     setActivePicker(null);
-    if (isCreating && nextDateKey === todayDate) {
-      const minimumStart = getJakartaNowParts().time;
-      if (minimumStart && startTime < minimumStart) {
-        setStartTime(minimumStart);
-        setEndTime(addOneMinute(minimumStart));
-      }
-    }
   };
 
   const chooseTime = (target: 'start' | 'end', value: string) => {
@@ -173,19 +169,21 @@ function SessionFormContent({
     } else {
       setEndTime(value);
     }
-    setError(null);
+    clearFieldErrors();
     setActivePicker(null);
   };
 
   const handleSubmit = async () => {
     const selectedClass = classes.find((c) => c.id === selectedClassId);
     if (!selectedClass && !initialData) {
+      setInvalidFields(['class']);
       setError('Pilih kelas praktikum terlebih dahulu.');
       return;
     }
 
     const selectedLab = labs.find((lab) => lab.id === selectedLabId);
     if (!selectedLab) {
+      setInvalidFields(['lab']);
       setError('Pilih laboratorium pelaksanaan praktikum terlebih dahulu.');
       return;
     }
@@ -195,28 +193,33 @@ function SessionFormContent({
     const trimmedEnd = endTime.trim();
 
     if (!trimmedDate || !DATE_PATTERN.test(trimmedDate)) {
+      setInvalidFields(['date']);
       setError('Tanggal praktikum wajib diisi dengan format YYYY-MM-DD.');
       return;
     }
     if (!trimmedStart || !TIME_PATTERN.test(trimmedStart)) {
+      setInvalidFields(['start']);
       setError('Waktu mulai wajib diisi dengan format HH:mm (mis. 08:00).');
       return;
     }
     if (!trimmedEnd || !TIME_PATTERN.test(trimmedEnd)) {
+      setInvalidFields(['end']);
       setError('Waktu selesai wajib diisi dengan format HH:mm (mis. 10:00).');
       return;
     }
     if (trimmedStart >= trimmedEnd) {
+      setInvalidFields(['start', 'end']);
       setError('Waktu mulai harus lebih awal daripada waktu selesai.');
       return;
     }
-    if (isCreating && !isSessionStartAllowed(trimmedDate, trimmedStart)) {
-      setError('Untuk sesi baru, tanggal dan waktu mulai harus sekarang atau setelahnya.');
+    if (isCreating && !isSessionDateAllowed(trimmedDate)) {
+      setInvalidFields(['date']);
+      setError('Tanggal sesi baru tidak boleh sebelum hari ini.');
       return;
     }
 
     setSubmitting(true);
-    setError(null);
+    clearFieldErrors();
     try {
       await onSubmit({
         classId: selectedClass?.id ?? initialData?.classId ?? '',
@@ -224,11 +227,11 @@ function SessionFormContent({
         practicalName: selectedClass?.practicalName ?? initialData?.practicalName ?? 'Praktikum',
         labId: selectedLab.id,
         labName: selectedLab.name,
+        gracePeriodMinutes: selectedClass?.gracePeriodMinutes ?? initialData?.gracePeriodMinutes ?? 15,
         date: trimmedDate,
         startTime: trimmedStart,
         endTime: trimmedEnd,
         topic: topic.trim() || undefined,
-        room: room.trim() || selectedLab.name,
         assistantName: assistantName.trim() || defaultAssistantName,
       });
       onClose();
@@ -241,7 +244,7 @@ function SessionFormContent({
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.keyboardView}>
         <ModalMotion variant="sheet" style={styles.card}>
         <View style={styles.sheetContent} accessibilityViewIsModal>
@@ -266,7 +269,7 @@ function SessionFormContent({
           </Pressable>
         </View>
 
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+        {error ? <FeedbackBanner type="error" title="Sesi belum tersimpan" message={error} /> : null}
 
         <ScrollView
           style={styles.formScroll}
@@ -277,6 +280,7 @@ function SessionFormContent({
           {!initialData ? (
             <View style={styles.field}>
               <Text style={styles.label}>Pilih Kelas untuk Sesi</Text>
+              <View style={[styles.choiceField, invalidFields.includes('class') && styles.invalidOutline]}>
               {classes.length === 0 ? (
                 <Text style={styles.noClassesWarning}>
                   Belum ada kelas. Buat kelas terlebih dahulu.
@@ -289,30 +293,36 @@ function SessionFormContent({
                       <Pressable
                         key={c.id}
                         testID={`session-class-option-${c.id}`}
-                        onPress={() => setSelectedClassId(c.id)}
+                        onPress={() => {
+                          setSelectedClassId(c.id);
+                          if (c.labId) setPreferredLabId(c.labId);
+                          clearFieldErrors();
+                        }}
                         accessibilityRole="button"
                         accessibilityState={{ selected }}
                         style={[styles.chip, selected && styles.chipSelected]}>
                         <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                          {c.name} — {c.practicalName}
+                          {c.name} - {c.practicalName}
                         </Text>
                       </Pressable>
                     );
                   })}
                 </View>
               )}
+              </View>
             </View>
           ) : null}
 
           <View style={styles.field}>
             <Text style={styles.label}>Pilih Laboratorium</Text>
+              <View style={[styles.choiceField, invalidFields.includes('lab') && styles.invalidOutline]}>
             {labs.length === 0 ? (
               <Text style={styles.noClassesWarning}>
                 Belum ada laboratorium. Tambahkan laboratorium di tab Lab terlebih dahulu.
               </Text>
             ) : (
               <View style={styles.chipRow}>
-                {labs.map((lab) => {
+                {availableLabs.map((lab) => {
                   const selected = lab.id === selectedLabId;
                   return (
                     <Pressable
@@ -331,6 +341,7 @@ function SessionFormContent({
                 })}
               </View>
             )}
+              </View>
           </View>
 
           <View style={styles.field}>
@@ -339,25 +350,25 @@ function SessionFormContent({
               accessibilityRole="button"
               disabled={submitting}
               onPress={() => setActivePicker('date')}
-              style={styles.pickerButton}>
+              style={[styles.pickerButton, invalidFields.includes('date') && styles.invalidOutline]}>
               <Text style={styles.pickerButtonText}>{formatDateLabel(date)}</Text>
-              <Text style={styles.pickerIcon}>▦</Text>
+              <AppIcon name="calendar" size={18} color={AppColors.primary} />
             </Pressable>
           </View>
 
           <View style={styles.row}>
             <View style={[styles.field, styles.flex]}>
               <Text style={styles.label}>Waktu Mulai</Text>
-              <Pressable disabled={submitting} onPress={() => setActivePicker('start')} style={styles.pickerButton}>
+              <Pressable disabled={submitting} onPress={() => setActivePicker('start')} style={[styles.pickerButton, invalidFields.includes('start') && styles.invalidOutline]}>
                 <Text style={styles.pickerButtonText}>{startTime || 'Pilih jam'}</Text>
-                <Text style={styles.pickerIcon}>◷</Text>
+                <AppIcon name="time" size={18} color={AppColors.primary} />
               </Pressable>
             </View>
             <View style={[styles.field, styles.flex]}>
               <Text style={styles.label}>Waktu Selesai</Text>
-              <Pressable disabled={submitting || !startTime} onPress={() => setActivePicker('end')} style={styles.pickerButton}>
+              <Pressable disabled={submitting || !startTime} onPress={() => setActivePicker('end')} style={[styles.pickerButton, invalidFields.includes('end') && styles.invalidOutline]}>
                 <Text style={styles.pickerButtonText}>{endTime || 'Pilih jam'}</Text>
-                <Text style={styles.pickerIcon}>◷</Text>
+                <AppIcon name="time" size={18} color={AppColors.primary} />
               </Pressable>
             </View>
           </View>
@@ -369,18 +380,6 @@ function SessionFormContent({
               editable={!submitting}
               onChangeText={setTopic}
               placeholder="Contoh: Layouting Flexbox & Grid"
-              placeholderTextColor={AppColors.textMuted}
-              style={styles.input}
-            />
-          </View>
-
-          <View style={styles.field}>
-            <Text style={styles.label}>Keterangan Ruangan (Opsional)</Text>
-            <TextInput
-              value={room}
-              editable={!submitting}
-              onChangeText={setRoom}
-              placeholder="Contoh: Lab Komputer 2 / Gedung E"
               placeholderTextColor={AppColors.textMuted}
               style={styles.input}
             />
@@ -447,7 +446,6 @@ function SessionFormContent({
                   target={activePicker}
                   isCreating={isCreating}
                   date={date}
-                  todayDate={todayDate}
                   startTime={startTime}
                   onCancel={() => setActivePicker(null)}
                   onConfirm={(value) => chooseTime(activePicker, value)}
@@ -615,7 +613,6 @@ function TimeWheelPicker({
   target,
   isCreating,
   date,
-  todayDate,
   startTime,
   onCancel,
   onConfirm,
@@ -624,7 +621,6 @@ function TimeWheelPicker({
   target: 'start' | 'end';
   isCreating: boolean;
   date: string;
-  todayDate: string;
   startTime: string;
   onCancel: () => void;
   onConfirm: (value: string) => void;
@@ -636,7 +632,7 @@ function TimeWheelPicker({
   const allowed = (candidateHour: number, candidateMinute: number) => {
     const candidate = `${String(candidateHour).padStart(2, '0')}:${String(candidateMinute).padStart(2, '0')}`;
     if (target === 'start') {
-      return (!isCreating || date !== todayDate || isSessionStartAllowed(date, candidate)) && candidate !== '23:59';
+      return (!isCreating || isSessionDateAllowed(date)) && candidate !== '23:59';
     }
     return candidate > startTime;
   };
@@ -649,9 +645,7 @@ function TimeWheelPicker({
       <Text style={styles.pickerHint}>
         {target === 'end'
           ? 'Waktu sebelum jam mulai dinonaktifkan.'
-          : isCreating && date === todayDate
-            ? 'Pilih waktu sekarang atau setelahnya.'
-            : 'Gulir jam dan menit untuk mengatur waktu.'}
+          : 'Gulir jam dan menit untuk memilih waktu pada tanggal sesi.'}
       </Text>
       <View style={styles.wheelLabels}>
         <Text style={styles.wheelLabel}>Jam</Text>
@@ -752,13 +746,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: -Spacing.one,
   },
-  errorText: {
-    color: AppColors.danger,
-    fontSize: 13,
-    backgroundColor: AppColors.dangerSoft,
-    padding: Spacing.two,
-    borderRadius: Radius.md,
-  },
   noClassesWarning: {
     color: AppColors.warning,
     fontSize: 13,
@@ -771,6 +758,15 @@ const styles = StyleSheet.create({
   },
   field: {
     gap: 6,
+  },
+  choiceField: {
+    borderWidth: 1,
+    borderColor: 'transparent',
+    borderRadius: Radius.md,
+    padding: 4,
+  },
+  invalidOutline: {
+    borderColor: AppColors.danger,
   },
   row: {
     flexDirection: 'row',

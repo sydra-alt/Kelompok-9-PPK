@@ -30,7 +30,11 @@ function getServices(): FirebaseServices {
   if (!isFirebaseConfigured) throw new FirebaseConfigError();
 
   const app = getApps().length > 0 ? getApp() : initializeApp(firebaseOptions);
-  services = { app, auth: createAuth(app), db: getFirestore(app) };
+  services = {
+    app,
+    auth: createAuth(app),
+    db: getFirestore(app),
+  };
   return services;
 }
 
@@ -41,4 +45,3 @@ export function getFirebaseAuth(): Auth {
 export function getDb(): Firestore {
   return getServices().db;
 }
-

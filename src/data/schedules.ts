@@ -14,7 +14,6 @@ export const schedules: PracticeSession[] = [
     endTime: '10:00',
     status: 'closed',
     topic: 'Pengenalan React Native & Expo',
-    room: 'Lab Komputer 1',
     assistantName: 'Rizky Pratama',
   },
   {
@@ -26,7 +25,6 @@ export const schedules: PracticeSession[] = [
     endTime: '12:00',
     status: 'open',
     topic: 'Layout dengan Flexbox',
-    room: 'Lab Komputer 1',
     assistantName: 'Rizky Pratama',
   },
   {
@@ -38,7 +36,6 @@ export const schedules: PracticeSession[] = [
     endTime: '15:00',
     status: 'scheduled',
     topic: 'Normalisasi Tabel',
-    room: 'Lab Komputer 2',
     assistantName: 'Nadia Putri',
   },
   {
@@ -50,7 +47,6 @@ export const schedules: PracticeSession[] = [
     endTime: '10:00',
     status: 'scheduled',
     topic: 'Navigasi Antarlayar',
-    room: 'Lab Komputer 1',
     assistantName: 'Rizky Pratama',
   },
   {
@@ -62,7 +58,6 @@ export const schedules: PracticeSession[] = [
     endTime: '12:00',
     status: 'closed',
     topic: 'Subnetting IPv4',
-    room: 'Lab Jaringan',
     assistantName: 'Nadia Putri',
   },
   {
@@ -74,7 +69,6 @@ export const schedules: PracticeSession[] = [
     endTime: '12:00',
     status: 'open',
     topic: 'Layout dengan Flexbox',
-    room: 'Lab Komputer 3',
     assistantName: 'Rizky Pratama',
   },
   {
@@ -86,7 +80,6 @@ export const schedules: PracticeSession[] = [
     endTime: '15:00',
     status: 'scheduled',
     topic: 'Normalisasi Tabel',
-    room: 'Lab Komputer 2',
     assistantName: 'Nadia Putri',
   },
 ];

@@ -1,9 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
+import { AppIcon } from '@/components/AppIcon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
 import { SessionCard } from '@/components/SessionCard';
@@ -13,7 +15,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useStudentData } from '@/context/StudentDataContext';
 import { navigateTo } from '@/navigation/AppNavigator';
 import { getErrorMessage } from '@/services/errors';
-import { registerPushToken } from '@/services/notification-service';
+import { hasPushPermission, registerPushToken } from '@/services/notification-service';
 import type { SessionStatus } from '@/types';
 import { getInitials } from '@/utils/format';
 
@@ -50,8 +52,19 @@ export default function StudentHomeScreen() {
   const [filter, setFilter] = useState<Filter>('all');
   const [selectedClassId, setSelectedClassId] = useState<string>('all');
   const [registeringNotifications, setRegisteringNotifications] = useState(false);
-  const [notificationFeedback, setNotificationFeedback] = useState<string | null>(null);
+  const [notificationFeedback, setNotificationFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [notificationSettingsAvailable, setNotificationSettingsAvailable] = useState(false);
+  const [notificationPermissionGranted, setNotificationPermissionGranted] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    void hasPushPermission().then(setNotificationPermissionGranted).catch(() => setNotificationPermissionGranted(false));
+  }, []);
+
+  useEffect(() => {
+    if (!notificationFeedback) return undefined;
+    const timer = setTimeout(() => setNotificationFeedback(null), 5000);
+    return () => clearTimeout(timer);
+  }, [notificationFeedback]);
 
   const handleRegisterNotifications = async () => {
     if (!profile || registeringNotifications) return;
@@ -60,10 +73,11 @@ export default function StudentHomeScreen() {
     setNotificationSettingsAvailable(false);
     try {
       await registerPushToken(profile.uid);
-      setNotificationFeedback('Notifikasi praktikum aktif di perangkat ini.');
+      setNotificationPermissionGranted(true);
+      setNotificationFeedback({ type: 'success', message: 'Notifikasi praktikum aktif di perangkat ini.' });
     } catch (error) {
       const message = getErrorMessage(error, 'Notifikasi gagal diaktifkan. Coba lagi.');
-      setNotificationFeedback(message);
+      setNotificationFeedback({ type: 'error', message });
       setNotificationSettingsAvailable(message.includes('Pengaturan'));
     } finally {
       setRegisteringNotifications(false);
@@ -130,7 +144,7 @@ export default function StudentHomeScreen() {
   const openCount = sessions.filter((s) => s.status === 'open').length;
 
   return (
-    <>
+    <View style={styles.root}>
       <StatusBar style="dark" />
       <FlatList
         data={filteredSessions}
@@ -145,6 +159,14 @@ export default function StudentHomeScreen() {
               error={error}
               onRetry={retry}
             />
+            {notificationFeedback ? (
+              <FeedbackBanner
+                type={notificationFeedback.type}
+                title={notificationFeedback.type === 'success' ? 'Notifikasi aktif' : 'Notifikasi gagal diaktifkan'}
+                message={notificationFeedback.message}
+                onClose={() => setNotificationFeedback(null)}
+              />
+            ) : null}
 
             <View style={styles.profileCard}>
               <View style={styles.profileRow}>
@@ -168,10 +190,10 @@ export default function StudentHomeScreen() {
               </View>
 
               <View style={styles.statsRow}>
-                <Stat label="Total Sesi" value={sessions.length} />
-                <Stat label="Dibuka" value={openCount} />
-                <Stat label="Hadir" value={attendance.length} />
-                <Stat label="Izin" value={permissionRequests.length} />
+                <Stat icon="schedule" label="Total Sesi" value={sessions.length} />
+                <Stat icon="time" label="Dibuka" value={openCount} />
+                <Stat icon="check" label="Hadir" value={attendance.length} />
+                <Stat icon="permission" label="Izin" value={permissionRequests.length} />
               </View>
             </View>
 
@@ -211,8 +233,12 @@ export default function StudentHomeScreen() {
                         style={[styles.classChip, active && styles.classChipActive]}>
                         <Text style={[styles.classChipTitle, active && styles.classChipTitleActive]}>
                           {m.className}
-                          {cls?.practicalName ? ` • ${cls.practicalName}` : ''}
                         </Text>
+                        {cls?.practicalName ? (
+                          <Text style={[styles.classChipMeta, active && styles.classChipMetaActive]}>
+                            {cls.practicalName}
+                          </Text>
+                        ) : null}
                         <Text style={[styles.classChipMeta, active && styles.classChipMetaActive]}>
                           👥 {count} peserta
                         </Text>
@@ -226,6 +252,7 @@ export default function StudentHomeScreen() {
             <View style={styles.actionRow}>
               <AppButton
                 testID="open-history-button"
+                icon="history"
                 title="📋 Riwayat Kehadiran"
                 variant="secondary"
                 onPress={() => navigateTo.studentHistory(profile.uid)}
@@ -235,6 +262,7 @@ export default function StudentHomeScreen() {
             <View style={styles.actionRow}>
               <AppButton
                 testID="open-fines-button"
+                icon="receipt"
                 title="💳 Tagihan Denda"
                 variant="secondary"
                 onPress={navigateTo.studentFines}
@@ -242,6 +270,7 @@ export default function StudentHomeScreen() {
               />
               <AppButton
                 testID="open-payment-history-button"
+                icon="receipt"
                 title="🧾 Riwayat Bayar"
                 variant="secondary"
                 onPress={navigateTo.studentPayments}
@@ -250,25 +279,27 @@ export default function StudentHomeScreen() {
             </View>
             <AppButton
               testID="open-labs-map-button"
+              icon="map"
               title="🗺️ Peta Laboratorium"
               variant="secondary"
-              onPress={navigateTo.studentLabsMap}
+              onPress={navigateTo.labsMap}
             />
             <View style={styles.notificationsCard}>
               <Text style={styles.notificationsTitle}>Pemberitahuan Praktikum</Text>
               <Text style={styles.notificationsHint}>
-                Aktifkan notifikasi untuk mendapat kabar pembukaan sesi, perubahan jadwal, dan keputusan izin.
+                {notificationPermissionGranted === true
+                  ? 'Notifikasi aktif di perangkat ini dan token akan terdaftar otomatis setiap login.'
+                  : 'Notifikasi akan aktif otomatis setelah izin perangkat diberikan.'}
               </Text>
-              {notificationFeedback ? (
-                <Text style={styles.notificationsFeedback}>{notificationFeedback}</Text>
+              {notificationPermissionGranted === false ? (
+                <AppButton
+                  testID="enable-notifications-button"
+                  title={registeringNotifications ? 'Mengaktifkan...' : 'Aktifkan Notifikasi'}
+                  variant="secondary"
+                  disabled={registeringNotifications}
+                  onPress={() => void handleRegisterNotifications()}
+                />
               ) : null}
-              <AppButton
-                testID="enable-notifications-button"
-                title={registeringNotifications ? 'Mengaktifkan...' : 'Aktifkan Notifikasi'}
-                variant="secondary"
-                disabled={registeringNotifications}
-                onPress={() => void handleRegisterNotifications()}
-              />
               {notificationSettingsAvailable ? (
                 <AppButton
                   title="Buka Pengaturan Aplikasi"
@@ -343,13 +374,14 @@ export default function StudentHomeScreen() {
           )
         }
       />
-    </>
+    </View>
   );
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
+function Stat({ icon, label, value }: { icon: 'schedule' | 'time' | 'check' | 'permission'; label: string; value: number }) {
   return (
     <View style={styles.stat}>
+      <AppIcon name={icon} size={15} color={AppColors.textOnPrimary} />
       <Text style={styles.statValue}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
     </View>
@@ -357,6 +389,7 @@ function Stat({ label, value }: { label: string; value: number }) {
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: AppColors.background },
   listContent: {
     width: '100%',
     maxWidth: 720,

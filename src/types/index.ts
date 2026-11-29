@@ -53,8 +53,13 @@ export interface PracticeClass {
   id: string;
   /** Nama kelas, mis. "TI-3A". */
   name: string;
-  /** Nama mata praktikum, mis. "Pemrograman Mobile". */
+  /** Nama mata kuliah, mis. "Pemrograman Mobile". */
   practicalName: string;
+  /** Lab fisik yang digunakan kelas; radius validasi dibaca dari dokumen lab. */
+  labId?: string;
+  labName?: string;
+  /** Masa toleransi presensi khusus kelas, dalam menit. */
+  gracePeriodMinutes?: number;
   /** uid asisten pengampu. */
   assistantIds: string[];
 }
@@ -67,6 +72,8 @@ export interface ClassMembership {
   studentId: string;
   studentName: string;
   studentIdentifier: string;
+  /** Laboratorium penempatan praktikan, diatur oleh Aslab. */
+  labId?: string;
 }
 
 /** Dokumen `labs/{labId}` yang dipakai peta dan validasi radius presensi. */
@@ -103,9 +110,12 @@ export interface PracticeSession {
   /** Format: HH:mm */
   endTime: string;
   status: SessionStatus;
+  /** Waktu server saat asisten membuka sesi, dalam ISO 8601. */
+  openedAt?: string;
+  /** Toleransi sesi; jika kosong gunakan kebijakan lab atau 15 menit. */
+  gracePeriodMinutes?: number;
   /** Informasi tambahan opsional untuk detail sesi. */
   topic?: string;
-  room?: string;
   assistantName?: string;
 }
 

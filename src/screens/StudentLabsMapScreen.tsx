@@ -12,21 +12,23 @@ import {
 } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNetInfo } from '@react-native-community/netinfo';
 
 import { AppButton } from '@/components/AppButton';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { EmptyState } from '@/components/EmptyState';
+import { LoadingState } from '@/components/LoadingState';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
-import { useStudentData } from '@/context/StudentDataContext';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { getErrorMessage } from '@/services/errors';
 import { getCurrentDeviceLocation, watchDeviceLocation } from '@/services/location-service';
-import { subscribeLabs } from '@/services/student-data-service';
+import { subscribeAllSessions, subscribeLabs } from '@/services/student-data-service';
 import type { Lab, PracticeSession } from '@/types';
 import type { Coordinates } from '@/utils/distance';
 import { nowLocalDateTime, formatDate, formatTimeRange } from '@/utils/format';
+import { isWithinSessionWindow } from '@/utils/session-time';
 
 const GOOGLE_MAPS_API_KEY = Constants.expoConfig?.extra?.googleMapsApiKey;
 
@@ -164,15 +166,19 @@ function createGoogleMapsHtml(apiKey: string) {
 }
 
 export default function StudentLabsMapScreen() {
-  const { profile } = useAuth();
+  const { profile, status: authStatus, errorMessage: authError, retryProfile } = useAuth();
+  const netInfo = useNetInfo();
   const insets = useSafeAreaInsets();
-  const { sessions, error: studentDataError, fromCache, isOffline, retry } = useStudentData();
   const mapRef = useRef<WebView<object> | null>(null);
   const [labs, setLabs] = useState<Lab[]>([]);
   const [labsLoading, setLabsLoading] = useState(true);
   const [labsError, setLabsError] = useState<string | null>(null);
   const [labsFromCache, setLabsFromCache] = useState(false);
   const [labsRetryKey, setLabsRetryKey] = useState(0);
+  const [sessions, setSessions] = useState<PracticeSession[]>([]);
+  const [sessionsError, setSessionsError] = useState<string | null>(null);
+  const [sessionsFromCache, setSessionsFromCache] = useState(false);
+  const [sessionsRetryKey, setSessionsRetryKey] = useState(0);
   const [selectedLabId, setSelectedLabId] = useState<string | null>(null);
   const [deviceLocation, setDeviceLocation] = useState<Coordinates | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
@@ -193,10 +199,19 @@ export default function StudentLabsMapScreen() {
       },
       (error) => {
         setLabsLoading(false);
-        setLabsError(getErrorMessage(error, 'Daftar laboratorium tidak dapat dimuat. Coba lagi.'));
+        setLabsError(getMapReadError(error, 'labs'));
       },
     );
   }, [labsRetryKey]);
+
+  useEffect(() => subscribeAllSessions(
+    (nextSessions, meta) => {
+      setSessions(nextSessions);
+      setSessionsFromCache(meta.fromCache);
+      setSessionsError(null);
+    },
+    (error) => setSessionsError(getMapReadError(error, 'sessions')),
+  ), [sessionsRetryKey]);
 
   useEffect(() => {
     let active = true;
@@ -266,7 +281,7 @@ export default function StudentLabsMapScreen() {
   const activity = useMemo(() => {
     if (!selectedLab) return { active: [], next: null };
     const related = sessions.filter((session) => session.labId === selectedLab.id);
-    const active = related.filter((session) => session.status === 'open');
+    const active = related.filter((session) => session.status === 'open' && isWithinSessionWindow(session));
     const currentTime = nowLocalDateTime().slice(0, 16);
     const next = related
       .filter(
@@ -281,17 +296,21 @@ export default function StudentLabsMapScreen() {
     setLabsError(null);
     setLabsLoading(true);
     setLabsRetryKey((key) => key + 1);
-    retry();
+    setSessionsRetryKey((key) => key + 1);
   };
 
-  if (!profile || profile.role !== 'praktikan') {
+  if (authStatus === 'initializing') {
+    return <LoadingState title="Menyiapkan peta laboratorium..." message="Memastikan akun dan izin akses terlebih dahulu." />;
+  }
+
+  if (!profile) {
     return (
       <EmptyState
         icon="🗺️"
-        title="Akses Praktikan Diperlukan"
-        message="Masuk dengan akun praktikan untuk melihat peta laboratorium."
-        actionLabel="Kembali"
-        onAction={() => router.back()}
+        title={authStatus === 'error' ? 'Profil akun gagal dimuat' : 'Profil akun belum tersedia'}
+        message={authError ?? 'Akun belum memiliki dokumen users/{uid} yang valid di Firestore.'}
+        actionLabel="Coba Lagi"
+        onAction={retryProfile}
       />
     );
   }
@@ -320,9 +339,9 @@ export default function StudentLabsMapScreen() {
 
       <View pointerEvents="box-none" style={styles.topOverlay}>
         <ConnectionBanner
-          isOffline={isOffline}
-          fromCache={fromCache || labsFromCache}
-          error={labsError ?? studentDataError}
+          isOffline={netInfo.isConnected === false}
+          fromCache={labsFromCache || sessionsFromCache}
+          error={labsError ?? sessionsError}
           onRetry={retryMapData}
         />
         {labsLoading && labs.length === 0 ? (
@@ -422,7 +441,7 @@ export default function StudentLabsMapScreen() {
                       statusLabel="Dibuka"
                       onPress={() => {
                         setSelectedLabId(null);
-                        router.push({ pathname: '/student/session/[sessionId]', params: { sessionId: session.id } });
+                        if (profile.role === 'praktikan') router.push({ pathname: '/student/session/[sessionId]', params: { sessionId: session.id } });
                       }}
                     />
                   ))
@@ -438,7 +457,7 @@ export default function StudentLabsMapScreen() {
                     statusLabel="Terjadwal"
                     onPress={() => {
                       setSelectedLabId(null);
-                      router.push({ pathname: '/student/session/[sessionId]', params: { sessionId: activity.next!.id } });
+                      if (profile.role === 'praktikan') router.push({ pathname: '/student/session/[sessionId]', params: { sessionId: activity.next!.id } });
                     }}
                   />
                 ) : (
@@ -452,6 +471,16 @@ export default function StudentLabsMapScreen() {
       </AnimatedModal>
     </View>
   );
+}
+
+function getMapReadError(error: unknown, collectionName: 'labs' | 'sessions') {
+  const code = typeof error === 'object' && error !== null && 'code' in error
+    ? String((error as { code?: unknown }).code)
+    : '';
+  if (code.includes('permission-denied')) {
+    return `Firebase menolak pembacaan koleksi ${collectionName}. Di Firebase Console, buka Firestore Database > Rules dan terapkan aturan baca untuk pengguna yang sudah login; setelah menyimpan rules, muat ulang peta.`;
+  }
+  return getErrorMessage(error, `Data ${collectionName} tidak dapat dimuat. Periksa koneksi lalu coba lagi.`);
 }
 
 function ActivityRow({
@@ -469,7 +498,8 @@ function ActivityRow({
       onPress={onPress}
       style={({ pressed }) => [styles.activityRow, pressed && styles.pressed]}>
       <View style={styles.activityText}>
-        <Text style={styles.activityName}>{session.practicalName} · {session.className}</Text>
+        <Text style={styles.activityName}>{session.className}</Text>
+        <Text style={styles.bodyText}>{session.practicalName}</Text>
         <Text style={styles.bodyText}>
           {formatDate(session.date)} · {formatTimeRange(session.startTime, session.endTime)}
         </Text>

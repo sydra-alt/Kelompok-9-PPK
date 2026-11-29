@@ -19,10 +19,8 @@ import type { UserProfile } from '@/types';
  * Layanan autentikasi dan pengelolaan profil pengguna.
  *
  * Sumber peran tepercaya: field `role` di `users/{uid}`.
- * - Registrasi dari aplikasi SELALU membuat profil `praktikan`.
- * - Akun `asisten` ditetapkan oleh pengajar/admin dengan mengubah `role`
- *   langsung di Firebase Console. Security Rules melarang
- *   pengguna mengubah `role` miliknya sendiri.
+ * - Profil `praktikan` dibuat oleh Security Rules.
+ * - Profil `asisten` dan `aslab` dibuat atau ditetapkan oleh administrator.
  */
 
 export interface RegisterInput {
@@ -83,12 +81,10 @@ export async function signIn(email: string, password: string): Promise<void> {
   await signInWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
 }
 
-/**
- * Registrasi praktikan: buat akun Auth lalu profil `users/{uid}`.
- * Jika pembuatan profil gagal, akun Auth dihapus agar tidak ada akun "yatim"
- * tanpa profil/peran.
- */
-export async function registerStudent(input: RegisterInput): Promise<void> {
+async function registerWithRole(
+  input: RegisterInput,
+  role: 'praktikan' | 'asisten',
+): Promise<void> {
   const auth = getFirebaseAuth();
   const credential = await createUserWithEmailAndPassword(auth, input.email.trim(), input.password);
   const { user } = credential;
@@ -101,7 +97,7 @@ export async function registerStudent(input: RegisterInput): Promise<void> {
         name: input.name.trim(),
         email: input.email.trim().toLowerCase(),
         identifier: input.identifier.trim(),
-        role: 'praktikan',
+        role,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       }),
@@ -117,8 +113,24 @@ export async function registerStudent(input: RegisterInput): Promise<void> {
 }
 
 /**
+ * Registrasi praktikan: buat akun Auth lalu profil `users/{uid}` dengan role `praktikan`.
+ * Jika pembuatan profil gagal, akun Auth dihapus agar tidak ada akun "yatim"
+ * tanpa profil/peran.
+ */
+export async function registerStudent(input: RegisterInput): Promise<void> {
+  await registerWithRole(input, 'praktikan');
+}
+
+/**
+ * Registrasi asisten: buat akun Auth lalu profil `users/{uid}` dengan role `asisten`.
+ */
+export async function registerAssistant(input: RegisterInput): Promise<void> {
+  await registerWithRole(input, 'asisten');
+}
+
+/**
  * Lengkapi profil `users/{uid}` bagi akun Auth yang belum memiliki dokumen profil.
- * Peran tetap dikunci `praktikan` (peran `asisten` hanya dapat ditetapkan di server/Console).
+ * Peran tetap dikunci `praktikan`; role elevated hanya dapat ditetapkan administrator.
  */
 export async function completeStudentProfile(input: { name: string; identifier: string }): Promise<void> {
   const user = getFirebaseAuth().currentUser;
@@ -160,4 +172,3 @@ export function subscribeUserProfile(
     onError,
   );
 }
-

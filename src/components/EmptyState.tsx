@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
+import { AppIcon } from '@/components/AppIcon';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 
@@ -13,11 +14,11 @@ interface EmptyStateProps {
 }
 
 /** Tampilan kondisi kosong untuk daftar atau data yang tidak ditemukan. */
-export function EmptyState({ icon = '🗂️', title, message, actionLabel, onAction }: EmptyStateProps) {
+export function EmptyState({ icon = 'folder', title, message, actionLabel, onAction }: EmptyStateProps) {
   return (
     <View style={styles.container}>
       <View style={styles.iconWrap}>
-        <Text style={styles.icon}>{icon}</Text>
+        <AppIcon name={icon} size={32} color={AppColors.primary} />
       </View>
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.message}>{message}</Text>
@@ -43,9 +44,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.two,
-  },
-  icon: {
-    fontSize: 32,
   },
   title: {
     fontSize: 17,

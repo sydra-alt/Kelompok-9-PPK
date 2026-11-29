@@ -4,15 +4,30 @@
  */
 
 const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const MONTHS = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+];
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
-/** "2026-10-21" -> "Rabu, 21 Okt 2026" */
+/** Mengganti nama hari untuk tanggal sekitar hari ini dan memakai nama bulan lengkap. */
 export function formatDate(date: string): string {
   const [year, month, day] = date.split('-').map(Number);
   const parsed = new Date(year, month - 1, day);
-  return `${DAYS[parsed.getDay()]}, ${day} ${MONTHS[month - 1]} ${year}`;
+  const today = new Date();
+  const dateOrdinal = Date.UTC(year, month - 1, day);
+  const todayOrdinal = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  const dayDifference = Math.round((dateOrdinal - todayOrdinal) / 86_400_000);
+  const dayLabel = dayDifference === -1
+    ? 'Kemarin'
+    : dayDifference === 0
+      ? 'Hari ini'
+      : dayDifference === 1
+        ? 'Besok'
+        : DAYS[parsed.getDay()];
+
+  return `${dayLabel}, ${day} ${MONTHS[month - 1]} ${year}`;
 }
 
 /** "08:00", "10:00" -> "08:00 – 10:00 WIB" */
@@ -29,6 +44,24 @@ export function formatClock(dateTime: string): string {
 export function formatDateTime(dateTime: string): string {
   const [datePart] = dateTime.split('T');
   return `${formatDate(datePart)} • ${formatClock(dateTime)} WIB`;
+}
+
+/** Format tanggal dan jam absolut pada zona WIB dengan label hari relatif. */
+export function formatJakartaDateTime(dateTime: Date): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(dateTime);
+  const value = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? '00';
+  const date = `${value('year')}-${value('month')}-${value('day')}`;
+
+  return `${formatDate(date)} • ${value('hour')}:${value('minute')} WIB`;
 }
 
 /** Waktu lokal saat ini dalam format YYYY-MM-DDTHH:mm:ss */
