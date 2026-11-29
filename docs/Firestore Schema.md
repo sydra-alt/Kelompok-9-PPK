@@ -31,9 +31,9 @@ Aplikasi membaca konfigurasi Firebase client melalui variabel `EXPO_PUBLIC_*` di
 ## 2. Sumber Peran Tepercaya & Otorisasi
 
 - Setiap pengguna memiliki dokumen profil di `users/{uid}` dengan `uid` yang sama persis dengan `request.auth.uid` Firebase Authentication.
-- Field `role` hanya bernilai `'praktikan'` atau `'asisten'`.
-- **Alur registrasi aplikasi** ([`registerStudent`](../src/services/auth-service.ts)) selalu menetapkan `role: 'praktikan'`. Tidak ada pilihan peran pada layar registrasi.
-- **Penetapan peran `asisten`** dilakukan oleh pengajar/admin dengan mengubah field `role` menjadi `'asisten'` pada dokumen `users/{uid}` di Firebase Console. Security Rules wajib menolak perubahan `role` oleh pengguna sendiri.
+- Field `role` bernilai `'praktikan'`, `'asisten'`, atau `'aslab'`.
+- Registrasi praktikan membuat profil ber-role `praktikan` melalui aplikasi. Registrasi asisten menggunakan callable Cloud Function `registerAssistantProfile`; peran tidak dapat ditentukan atau diubah oleh client.
+- Profil `aslab` tetap dibuat oleh pengajar/admin. Callable registrasi asisten hanya dapat membuat profil untuk akun Auth baru yang belum memiliki dokumen profil.
 
 ---
 
@@ -47,7 +47,7 @@ Profil pengguna terikat pada `uid` Firebase Auth.
 - `name`: `string` (wajib)
 - `email`: `string` (wajib, huruf kecil)
 - `identifier`: `string` (wajib — NIM untuk praktikan, NIP/ID asisten untuk asisten)
-- `role`: `'praktikan' | 'asisten'` (wajib)
+- `role`: `'praktikan' | 'asisten' | 'aslab'` (wajib)
 - `pushTokens`: `string[]` (opsional, Expo Push Token untuk perangkat pengguna)
 - `pushTokenUpdatedAt`: `Timestamp` (opsional, waktu token terakhir didaftarkan)
 - `createdAt`: `Timestamp`
@@ -172,14 +172,19 @@ Seluruh kode layar tidak memanggil SDK Firestore secara langsung, melainkan mela
 
 Aturan akses lengkap didefinisikan di [`firestore.rules`](../firestore.rules):
 - **Akses Publik Ditolak:** Seluruh koleksi membutuhkan `request.auth != null && request.auth.uid != null`.
-- **`users/{uid}`:** Hanya pemilik (`request.auth.uid == uid`) atau asisten berwenang yang boleh membaca profil & `pushTokens`. Registrasi hanya boleh menetapkan `role: 'praktikan'`; pembaruan oleh pemilik dibatasi pada profil & `pushTokens` tanpa perubahan `role` atau `uid`.
+- **`users/{uid}`:** Pembaruan dari client tidak dapat mengubah `role` atau `uid`. Profil praktikan dibuat melalui Rules; profil asisten dibuat oleh callable `registerAssistantProfile`; profil Aslab ditetapkan administrator.
 - **`labs/{labId}`:** Terbaca oleh pengguna terautentikasi; tambah/ubah/hapus hanya oleh asisten berwenang dengan validasi koordinat `[-90, 90]` / `[-180, 180]` dan `radiusMeters` `(0, 10000]`.
 - **`classes/{classId}` & `classMembers/{memberId}`:** Terbaca oleh pengguna terautentikasi; CRUD hanya oleh asisten berwenang.
-- **`sessions/{sessionId}`:** Terbaca oleh pengguna terautentikasi; tambah, ubah jadwal/lab (`labId`, `labName`), ubah status (`scheduled`/`open`/`closed`), dan hapus hanya oleh asisten berwenang.
+- **`sessions/{sessionId}`:** Terbaca oleh pengguna terautentikasi; tambah, ubah jadwal/lab (`labId`, `labName`), dan ubah status (`scheduled`/`open`/`closed`) hanya oleh pengelola/asisten kelas terkait. Penghapusan client ditolak; gunakan callable `deleteSessionWithPermissions` agar seluruh `permissionRequests` (pending, approved, maupun rejected) dihapus sebelum dokumen sesi.
 - **`attendance/{sessionId}_{uid}`:** Asisten membaca semua presensi; praktikan hanya membaca miliknya. Praktikan hanya dapat `create` dengan ID deterministik saat sesi berstatus `open`, `labId` valid, dan metadata `latitude`, `longitude`, serta `distanceMeters <= lab.radiusMeters`. Operasi `update` selalu ditolak (`false`).
 - **`permissionRequests/{sessionId}_{uid}`:** Asisten membaca semua izin dan memutuskan `approved`/`rejected` dengan mencatat `decidedBy == request.auth.uid`. Praktikan hanya membuat izin atas namanya sendiri (`status: 'pending'`) dan hanya boleh memperbarui field `aiClassification` & `updatedAt` selama masih `pending`.
 
 Deploy aturan ke Firebase Project dengan Firebase CLI:
 ```bash
 firebase deploy --only firestore:rules
+```
+
+Deploy callable Cloud Functions yang diperlukan untuk registrasi Asisten dan penghapusan sesi:
+```bash
+firebase deploy --only functions:registerAssistantProfile,functions:deleteSessionWithPermissions
 ```

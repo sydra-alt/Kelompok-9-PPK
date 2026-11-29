@@ -94,6 +94,13 @@ export default function AssistantHomeScreen() {
   const [notificationFeedback, setNotificationFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [notificationSettingsAvailable, setNotificationSettingsAvailable] = useState(false);
   const [notificationPermissionGranted, setNotificationPermissionGranted] = useState<boolean | null>(null);
+  const visibleFeedback = feedback ?? (notificationFeedback
+    ? {
+        type: notificationFeedback.type,
+        title: notificationFeedback.type === 'success' ? 'Notifikasi aktif' : 'Notifikasi gagal diaktifkan',
+        message: notificationFeedback.message,
+      }
+    : null);
 
   useEffect(() => {
     void hasPushPermission().then(setNotificationPermissionGranted).catch(() => setNotificationPermissionGranted(false));
@@ -215,20 +222,15 @@ export default function AssistantHomeScreen() {
               error={error}
               onRetry={retry}
             />
-            {feedback ? (
+            {visibleFeedback ? (
               <FeedbackBanner
-                type={feedback.type}
-                title={feedback.title}
-                message={feedback.message}
-                onClose={() => setFeedback(null)}
-              />
-            ) : null}
-            {notificationFeedback ? (
-              <FeedbackBanner
-                type={notificationFeedback.type}
-                title={notificationFeedback.type === 'success' ? 'Notifikasi aktif' : 'Notifikasi gagal diaktifkan'}
-                message={notificationFeedback.message}
-                onClose={() => setNotificationFeedback(null)}
+                type={visibleFeedback.type}
+                title={visibleFeedback.title}
+                message={visibleFeedback.message}
+                onClose={() => {
+                  if (feedback) setFeedback(null);
+                  else setNotificationFeedback(null);
+                }}
               />
             ) : null}
 
@@ -1022,5 +1024,4 @@ const styles = StyleSheet.create({
     color: AppColors.textMuted,
   },
 });
-
 

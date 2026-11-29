@@ -62,7 +62,7 @@ service cloud.firestore {
 
     // Aslab berwenang lintas kelas. Asisten hanya berwenang pada kelasnya.
     function canManageClass(classId) {
-      return isAssistantForClass(classId);
+      return isLabAssistant() || isAssistantForClass(classId);
     }
 
     function isStudentInClass(classId) {
@@ -491,11 +491,9 @@ service cloud.firestore {
 
       allow update: if false;
 
-      allow delete: if isLabAssistant()
-        || (
-          resource.data.classId is string
-          && isAssistantForClass(resource.data.classId)
-        );
+      // Session deletion must go through the trusted callable so permission
+      // requests are removed together with the session.
+      allow delete: if false;
     }
 
     // -----------------------------------------------------------------------

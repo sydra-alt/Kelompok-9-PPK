@@ -1,5 +1,6 @@
 const { initializeApp } = require('firebase-admin/app');
 const { FieldValue, Timestamp, getFirestore } = require('firebase-admin/firestore');
+const { HttpsError, onCall } = require('firebase-functions/v2/https');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 
 initializeApp();
@@ -9,6 +10,97 @@ const DEFAULT_GRACE_PERIOD_MINUTES = 15;
 const REMINDER_LEAD_MINUTES = 5;
 const CLAIM_TTL_MS = 5 * 60 * 1000;
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
+
+exports.registerAssistantProfile = onCall({ region: 'asia-southeast2' }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Silakan masuk terlebih dahulu.');
+  }
+
+  const { name, identifier } = request.data || {};
+  const email = request.auth.token.email;
+  if (
+    typeof name !== 'string' || name.trim().length < 3 ||
+    typeof identifier !== 'string' || !/^\d{5,20}$/.test(identifier.trim()) ||
+    typeof email !== 'string' || !email
+  ) {
+    throw new HttpsError('invalid-argument', 'Data registrasi asisten tidak valid.');
+  }
+
+  const profileRef = db.collection('users').doc(request.auth.uid);
+  const existingProfile = await profileRef.get();
+  if (existingProfile.exists) {
+    throw new HttpsError('already-exists', 'Akun ini sudah memiliki profil.');
+  }
+
+  await profileRef.create({
+    uid: request.auth.uid,
+    name: name.trim(),
+    email: email.trim().toLowerCase(),
+    identifier: identifier.trim(),
+    role: 'asisten',
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+
+  return { uid: request.auth.uid };
+});
+
+exports.deleteSessionWithPermissions = onCall(
+  { region: 'asia-southeast2', timeoutSeconds: 120 },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError('unauthenticated', 'Silakan masuk terlebih dahulu.');
+    }
+
+    const { sessionId } = request.data || {};
+    if (typeof sessionId !== 'string' || !sessionId.trim()) {
+      throw new HttpsError('invalid-argument', 'ID sesi tidak valid.');
+    }
+
+    const uid = request.auth.uid;
+    const profile = await db.collection('users').doc(uid).get();
+    if (!profile.exists) {
+      throw new HttpsError('permission-denied', 'Profil pengguna tidak ditemukan.');
+    }
+
+    const sessionRef = db.collection('sessions').doc(sessionId);
+    const session = await sessionRef.get();
+    const isLabAssistant = profile.data().role === 'aslab';
+    if (session.exists) {
+      const classId = session.data().classId;
+      const practiceClass = typeof classId === 'string'
+        ? await db.collection('classes').doc(classId).get()
+        : null;
+      const assistantIds = practiceClass?.exists && Array.isArray(practiceClass.data().assistantIds)
+        ? practiceClass.data().assistantIds
+        : [];
+      if (!isLabAssistant && !assistantIds.includes(uid)) {
+        throw new HttpsError('permission-denied', 'Anda tidak berwenang menghapus sesi ini.');
+      }
+    } else if (!isLabAssistant) {
+      throw new HttpsError('permission-denied', 'Hanya Aslab yang dapat membersihkan data sesi yang sudah tidak ada.');
+    }
+
+    if (session.exists) {
+      await sessionRef.update({
+        status: 'closed',
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    }
+
+    const requests = await db.collection('permissionRequests').where('sessionId', '==', sessionId).get();
+    const documents = requests.docs.map((item) => item.ref);
+    if (session.exists) documents.push(sessionRef);
+
+    for (let offset = 0; offset < documents.length; offset += 450) {
+      const batch = db.batch();
+      for (const reference of documents.slice(offset, offset + 450)) batch.delete(reference);
+      await batch.commit();
+    }
+
+    return { deletedPermissionRequests: requests.size, deletedSession: session.exists };
+  },
+);
 
 exports.notifyAttendanceGraceDeadlines = onSchedule(
   {

@@ -6,6 +6,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { AppButton } from '@/components/AppButton';
 import { Spacing } from '@/constants/theme';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function StudentQrScannerScreen() {
   const [permission, requestPermission] = useCameraPermissions();
@@ -19,21 +20,21 @@ export default function StudentQrScannerScreen() {
     router.replace({ pathname: '/student/attendance/[sessionId]' as any, params: { sessionId: match[1] } });
   };
 
-  if (!permission) return <View style={styles.center}><Text style={styles.message}>Memeriksa izin kamera…</Text></View>;
+  if (!permission) return <SafeAreaView style={styles.center} edges={['top', 'bottom']}><Text style={styles.message}>Memeriksa izin kamera…</Text></SafeAreaView>;
   if (!permission.granted) {
     return (
-      <View style={styles.center}>
+      <SafeAreaView style={styles.center} edges={['top', 'bottom']}>
         <Text style={styles.title}>Izin kamera diperlukan</Text>
         <Text style={styles.message}>Izinkan kamera agar aplikasi dapat membaca QR presensi. Kamera hanya digunakan saat halaman pemindai dibuka.</Text>
         <AppButton title="Izinkan Kamera" onPress={() => void requestPermission()} />
         {!permission.canAskAgain ? <AppButton title="Buka Pengaturan" variant="secondary" onPress={() => void Linking.openSettings()} /> : null}
         <AppButton title="Kembali" variant="ghost" onPress={() => router.back()} />
-      </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
       <CameraView style={StyleSheet.absoluteFill} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={handleScan} />
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Tutup pemindai" onPress={() => router.back()} style={styles.close}>
@@ -43,7 +44,7 @@ export default function StudentQrScannerScreen() {
       </View>
       <View pointerEvents="none" style={styles.frameWrap}><View style={styles.frame} /></View>
       <View style={styles.bottom}><Text style={styles.hint}>Setelah QR terbaca, halaman presensi sesi akan terbuka dan memeriksa lokasi perangkat.</Text></View>
-    </View>
+    </SafeAreaView>
   );
 }
 

@@ -205,19 +205,22 @@ export default function StudentAttendanceScreen() {
     );
   }
 
+  const activeError = feedback
+    ? { title: 'Presensi gagal', message: feedback, onClose: () => setFeedback(null) }
+    : locationError
+      ? { title: 'Lokasi perangkat tidak tersedia', message: locationError, onClose: () => setLocationError(null) }
+      : labError
+        ? { title: 'Lokasi lab gagal dimuat', message: labError, onClose: undefined }
+        : mapError
+          ? { title: 'Peta presensi gagal dimuat', message: mapError, onClose: () => setMapError(null) }
+          : null;
+
   return (
     <View style={styles.screen}>
     <ScrollView contentContainerStyle={styles.content}>
       <ConnectionBanner isOffline={isOffline} fromCache={fromCache} error={null} />
-      {feedback ? <FeedbackBanner type="error" title="Presensi gagal" message={feedback} onClose={() => setFeedback(null)} /> : null}
-      {labError ? <FeedbackBanner type="error" title="Lokasi lab gagal dimuat" message={labError} /> : null}
-      {locationError ? (
-        <View style={styles.feedbackGroup}>
-          <FeedbackBanner type="error" title="Lokasi perangkat tidak tersedia" message={locationError} onClose={() => setLocationError(null)} />
-          {locationError.includes('Pengaturan') ? <AppButton title="Buka Pengaturan Aplikasi" variant="ghost" onPress={() => void Linking.openSettings()} /> : null}
-        </View>
-      ) : null}
-      {mapError ? <FeedbackBanner type="error" title="Peta presensi gagal dimuat" message={mapError} onClose={() => setMapError(null)} /> : null}
+      {activeError ? <FeedbackBanner type="error" {...activeError} /> : null}
+      {locationError?.includes('Pengaturan') ? <AppButton title="Buka Pengaturan Aplikasi" variant="ghost" onPress={() => void Linking.openSettings()} /> : null}
 
       <View style={styles.card}>
         <View style={styles.titleRow}>
@@ -248,9 +251,6 @@ export default function StudentAttendanceScreen() {
         {blockReason ? <Notice tone="warning" message={blockReason} /> : null}
         {permissionApproved ? (
           <Notice tone="warning" message="Pengajuan izin sesi ini sudah disetujui; presensi tidak tersedia." />
-        ) : null}
-        {existingAttendance ? (
-          <Notice tone="success" message="Presensi untuk sesi ini sudah tercatat." />
         ) : null}
         {!labError && !lab ? <Text style={styles.hint}>Memuat data laboratorium...</Text> : null}
         {distanceMeters !== null && lab ? (

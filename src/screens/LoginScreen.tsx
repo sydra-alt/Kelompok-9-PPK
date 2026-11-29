@@ -372,15 +372,20 @@ export default function LoginScreen() {
                   disabled={submitting}
                   onPress={navigateTo.register}
                 />
+                <AppButton
+                  testID="go-to-assistant-register-button"
+                  title="Daftar sebagai Asisten"
+                  variant="secondary"
+                  disabled={submitting}
+                  onPress={navigateTo.registerAssistant}
+                />
               </View>
 
               <View style={styles.roleInfoCard}>
                 <View style={styles.roleInfoHeading}><AppIcon name="lock" size={16} color={AppColors.primary} /><Text style={styles.roleInfoTitle}>Informasi Peran & Otorisasi</Text></View>
                 <Text style={styles.roleInfoText}>
-                  Registrasi mandiri hanya membuat akun dengan peran{' '}
-                  <Text style={styles.roleInfoBold}>Praktikan</Text>. Peran{' '}
-                  <Text style={styles.roleInfoBold}>Asisten</Text> ditetapkan oleh pengajar/admin pada
-                  koleksi <Text style={styles.mono}>users/{'{uid}'}</Text> di Firebase Console.
+                  Pilih jenis registrasi yang sesuai. Peran Asisten ditetapkan oleh server saat akun
+                  Asisten baru dibuat, bukan melalui perubahan data dari perangkat.
                 </Text>
               </View>
             </View>
@@ -587,4 +592,3 @@ const styles = StyleSheet.create({
     color: AppColors.primaryDark,
   },
 });
-

@@ -20,6 +20,7 @@ import { Spacing } from '@/constants/theme';
 import { useNetworkStatus } from '@/hooks/use-network-status';
 import {
   hasErrors,
+  registerAssistant,
   registerStudent,
   validateRegister,
   type ValidationErrors,
@@ -27,13 +28,14 @@ import {
 import { getErrorMessage } from '@/services/errors';
 
 /**
- * Layar registrasi praktikan.
- *
- * Sesuai kontrak keamanan Sprint 2:
- * - Pengguna yang mendaftar melalui aplikasi SELALU mendapatkan peran `praktikan`.
- * - Tidak ada opsi memilih peran `asisten` pada form registrasi.
+ * The role is fixed by the route and persisted by the trusted registration flow.
  */
-export default function RegisterScreen() {
+export default function RegisterScreen({
+  accountRole = 'praktikan',
+}: {
+  accountRole?: 'praktikan' | 'asisten';
+}) {
+  const isAssistantRegistration = accountRole === 'asisten';
   const { isOffline } = useNetworkStatus();
 
   const [name, setName] = useState('');
@@ -61,10 +63,19 @@ export default function RegisterScreen() {
     setSubmitting(true);
     setErrorBanner(null);
     try {
-      await registerStudent({ name, identifier, email, password });
-      // Setelah berhasil, listener AuthContext + Stack.Protected otomatis mengarahkan ke /student.
+      if (isAssistantRegistration) {
+        await registerAssistant({ name, identifier, email, password });
+      } else {
+        await registerStudent({ name, identifier, email, password });
+      }
+      // AuthContext routes the new account after its trusted profile is created.
     } catch (err) {
-      setErrorBanner(getErrorMessage(err, 'Gagal mendaftarkan akun praktikan.'));
+      setErrorBanner(
+        getErrorMessage(
+          err,
+          `Gagal mendaftarkan akun ${isAssistantRegistration ? 'asisten' : 'praktikan'}.`,
+        ),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -90,13 +101,18 @@ export default function RegisterScreen() {
         <View style={styles.card}>
           <View style={styles.rolePill}>
             <AppIcon name="person" size={18} color={AppColors.primary} />
-            <Text style={styles.rolePillText}>Peran Akun: Praktikan (Terkunci)</Text>
+            <Text style={styles.rolePillText}>
+              Peran Akun: {isAssistantRegistration ? 'Asisten' : 'Praktikan'} (Terkunci)
+            </Text>
           </View>
 
-          <Text style={styles.title}>Buat Akun Praktikan</Text>
+          <Text style={styles.title}>
+            Buat Akun {isAssistantRegistration ? 'Asisten' : 'Praktikan'}
+          </Text>
           <Text style={styles.subtitle}>
-            Isi identitas sesuai data akademik. Setelah akun dibuat, asisten dapat menambahkanmu ke
-            kelas praktikum yang diikuti.
+            {isAssistantRegistration
+              ? 'Isi identitas sesuai data akademik. Peran Asisten akan diberikan oleh server saat akun dibuat.'
+              : 'Isi identitas sesuai data akademik. Setelah akun dibuat, asisten dapat menambahkanmu ke kelas praktikum yang diikuti.'}
           </Text>
 
           <View style={styles.field}>
@@ -312,4 +328,3 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
-

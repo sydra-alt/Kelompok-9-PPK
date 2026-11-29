@@ -5,6 +5,7 @@ import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { FeedbackToastProvider } from '@/components/FeedbackToastProvider';
 import { NotificationRuntime } from '@/components/NotificationRuntime';
 import { AppColors } from '@/constants/app-theme';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AssistantDataProvider } from '@/context/AssistantDataContext';
 import { AuthProvider } from '@/context/AuthContext';
 import { StudentDataProvider } from '@/context/StudentDataContext';
@@ -28,19 +29,21 @@ const AppTheme = {
 export default function RootLayout() {
   return (
     <ThemeProvider value={AppTheme}>
-      <FeedbackToastProvider>
-        <AuthProvider>
-          <StudentDataProvider>
-            <AssistantDataProvider>
-              <AssistantStoreProvider>
-                <AnimatedSplashOverlay />
-                <NotificationRuntime />
-                <AppNavigator />
-              </AssistantStoreProvider>
-            </AssistantDataProvider>
-          </StudentDataProvider>
-        </AuthProvider>
-      </FeedbackToastProvider>
+      <SafeAreaProvider>
+        <FeedbackToastProvider>
+          <AuthProvider>
+            <StudentDataProvider>
+              <AssistantDataProvider>
+                <AssistantStoreProvider>
+                  <AnimatedSplashOverlay />
+                  <NotificationRuntime />
+                  <AppNavigator />
+                </AssistantStoreProvider>
+              </AssistantDataProvider>
+            </StudentDataProvider>
+          </AuthProvider>
+        </FeedbackToastProvider>
+      </SafeAreaProvider>
     </ThemeProvider>
   );
 }

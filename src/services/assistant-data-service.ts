@@ -16,9 +16,10 @@ import {
   type QuerySnapshot,
   type Unsubscribe,
 } from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
 
 import { AppError, withTimeout } from '@/services/errors';
-import { getDb } from '@/services/firebase';
+import { getDb, getFirebaseFunctions } from '@/services/firebase';
 import {
   COLLECTIONS,
   toAttendanceRecord,
@@ -58,6 +59,7 @@ export type OnData<T> = (data: T, meta: SnapshotMeta) => void;
 export type OnError = (error: unknown) => void;
 
 const WRITE_TIMEOUT_MS = 15000;
+const CASCADE_DELETE_TIMEOUT_MS = 60000;
 const MAX_IN_VALUES = 30;
 
 const bySchedule = (a: PracticeSession, b: PracticeSession) => {
@@ -505,10 +507,14 @@ export async function getSessionById(sessionId: string): Promise<PracticeSession
 }
 
 export async function deleteSession(sessionId: string): Promise<void> {
+  const removeSession = httpsCallable<
+    { sessionId: string },
+    { deletedPermissionRequests: number; deletedSession: boolean }
+  >(getFirebaseFunctions(), 'deleteSessionWithPermissions', { timeout: CASCADE_DELETE_TIMEOUT_MS });
   await withTimeout(
-    deleteDoc(doc(getDb(), COLLECTIONS.sessions, sessionId)),
-    WRITE_TIMEOUT_MS,
-    'Gagal menghapus sesi: koneksi ke server terlalu lama.',
+    removeSession({ sessionId }),
+    CASCADE_DELETE_TIMEOUT_MS,
+    'Gagal menghapus sesi dan riwayat izinnya: koneksi ke server terlalu lama.',
   );
 }
 
@@ -663,4 +669,3 @@ export async function getPermissionRequestById(
   );
   return snap.exists() ? toPermissionRequest(snap) : null;
 }
-

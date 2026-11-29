@@ -1,6 +1,7 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import type { Auth } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
+import { getFunctions, type Functions } from 'firebase/functions';
 
 import { createAuth } from './auth-instance';
 import { firebaseOptions, isFirebaseConfigured, missingFirebaseEnv } from './config';
@@ -14,6 +15,7 @@ interface FirebaseServices {
   app: FirebaseApp;
   auth: Auth;
   db: Firestore;
+  functions: Functions;
 }
 
 let services: FirebaseServices | null = null;
@@ -30,7 +32,12 @@ function getServices(): FirebaseServices {
   if (!isFirebaseConfigured) throw new FirebaseConfigError();
 
   const app = getApps().length > 0 ? getApp() : initializeApp(firebaseOptions);
-  services = { app, auth: createAuth(app), db: getFirestore(app) };
+  services = {
+    app,
+    auth: createAuth(app),
+    db: getFirestore(app),
+    functions: getFunctions(app, 'asia-southeast2'),
+  };
   return services;
 }
 
@@ -42,3 +49,6 @@ export function getDb(): Firestore {
   return getServices().db;
 }
 
+export function getFirebaseFunctions(): Functions {
+  return getServices().functions;
+}

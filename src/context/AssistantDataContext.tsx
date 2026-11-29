@@ -308,7 +308,7 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
       const now = new Date();
       for (const session of sessions) {
         if (
-          session.status !== 'open' ||
+          !['scheduled', 'open'].includes(session.status) ||
           !hasSessionEnded(session, now) ||
           autoClosingSessionIds.current.has(session.id)
         ) continue;
@@ -584,4 +584,3 @@ export function useAssistantData(): AssistantDataContextValue {
   }
   return ctx;
 }
-

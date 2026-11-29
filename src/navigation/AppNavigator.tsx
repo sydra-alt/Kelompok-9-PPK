@@ -17,6 +17,7 @@ import { useAuth } from '@/context/AuthContext';
 export const navigateTo = {
   roleSelection: () => router.dismissTo('/'),
   register: () => router.push('/register' as any),
+  registerAssistant: () => router.push('/register-assistant' as any),
   studentHome: (studentId?: string) =>
     router.push({ pathname: '/student', params: studentId ? { studentId } : undefined }),
   studentSessionDetail: (studentId: string, sessionId: string) =>
@@ -38,6 +39,10 @@ export const navigateTo = {
   assistantRecap: (assistantId: string, sessionId: string) =>
     router.push({ pathname: '/assistant/recap', params: { assistantId, sessionId } }),
   aslabHome: () => router.push('/aslab'),
+  aslabClass: (classId: string) =>
+    router.push({ pathname: '/aslab/class/[classId]', params: { classId } }),
+  aslabSession: (sessionId: string) =>
+    router.push({ pathname: '/aslab/session/[sessionId]', params: { sessionId } }),
 };
 
 export default function AppNavigator() {
@@ -72,6 +77,7 @@ export default function AppNavigator() {
       <Stack.Protected guard={!isAuthenticated} redirectTo={homeRoute}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="register" options={{ title: 'Registrasi Praktikan' }} />
+        <Stack.Screen name="register-assistant" options={{ title: 'Registrasi Asisten' }} />
       </Stack.Protected>
 
       {/* Peta laboratorium adalah informasi bersama dan dapat dibuka oleh semua role. */}
@@ -117,6 +123,8 @@ export default function AppNavigator() {
           name="aslab/index"
           options={{ title: 'Dashboard Aslab', headerBackVisible: false }}
         />
+        <Stack.Screen name="aslab/class/[classId]" options={{ title: 'Detail Kelas' }} />
+        <Stack.Screen name="aslab/session/[sessionId]" options={{ title: 'Detail Sesi' }} />
       </Stack.Protected>
     </Stack>
   );
