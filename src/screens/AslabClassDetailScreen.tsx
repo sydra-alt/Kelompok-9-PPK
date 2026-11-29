@@ -12,7 +12,7 @@ import {
   query,
   writeBatch,
 } from 'firebase/firestore';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -38,7 +38,9 @@ import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { getDb } from '@/services/firebase';
 import { COLLECTIONS, toClassMembership, toPracticeClass, toUserProfile } from '@/services/firestore-schema';
-import type { ClassMembership, PracticeClass, UserProfile } from '@/types';
+import { subscribeAllLabs } from '@/services/lab-service';
+import { deleteClassWithRelatedData } from '@/services/aslab-class-service';
+import type { ClassMembership, Lab, PracticeClass, UserProfile } from '@/types';
 
 type MemberType = 'praktikan' | 'asisten';
 type ReviewRow = { id: string; identifier: string; accepted: boolean; error?: string };
@@ -146,6 +148,7 @@ export default function AslabClassDetailScreen() {
   const { classId } = useLocalSearchParams<{ classId: string }>();
   const { profile } = useAuth();
   const [classItem, setClassItem] = useState<PracticeClass | null>(null);
+  const [labs, setLabs] = useState<Lab[]>([]);
   const [members, setMembers] = useState<ClassMembership[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -158,6 +161,12 @@ export default function AslabClassDetailScreen() {
   const [selectedDestinationId, setSelectedDestinationId] = useState('');
   const [classes, setClasses] = useState<PracticeClass[]>([]);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
+  const [classDeleteStep, setClassDeleteStep] = useState<1 | 2 | null>(null);
+  const [editClassVisible, setEditClassVisible] = useState(false);
+  const [className, setClassName] = useState('');
+  const [practicalName, setPracticalName] = useState('');
+  const [labId, setLabId] = useState('');
+  const [gracePeriod, setGracePeriod] = useState('15');
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
@@ -166,11 +175,14 @@ export default function AslabClassDetailScreen() {
     let loaded = 0;
     const markLoaded = () => {
       loaded += 1;
-      if (loaded === 4) setLoading(false);
+      if (loaded === 5) setLoading(false);
     };
-    const reportError = (error: Error) => {
+    const reportError = (error: unknown) => {
       setLoading(false);
-      setFeedback({ type: 'error', message: error.message || 'Gagal memuat detail kelas.' });
+      setFeedback({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Gagal memuat detail kelas.',
+      });
     };
     const unsubscribers = [
       onSnapshot(doc(getDb(), COLLECTIONS.classes, classId), (snapshot) => {
@@ -189,6 +201,13 @@ export default function AslabClassDetailScreen() {
         setClasses(snapshot.docs.map(toPracticeClass));
         markLoaded();
       }, reportError),
+      subscribeAllLabs(
+        (data) => {
+          setLabs(data);
+          markLoaded();
+        },
+        reportError,
+      ),
     ];
     return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
   }, [classId, profile?.role]);
@@ -206,6 +225,72 @@ export default function AslabClassDetailScreen() {
       (!search || `${item.name} ${item.practicalName}`.toLowerCase().includes(search)),
     );
   }, [classId, classes, moveSearch]);
+
+  const openClassEditor = () => {
+    if (!classItem) return;
+    setClassName(classItem.name);
+    setPracticalName(classItem.practicalName);
+    setLabId(classItem.labId ?? '');
+    setGracePeriod(String(classItem.gracePeriodMinutes ?? 15));
+    setEditClassVisible(true);
+  };
+
+  const saveClassDetails = async () => {
+    if (!classItem) return;
+    const name = className.trim();
+    const course = practicalName.trim();
+    const selectedLab = labs.find((lab) => lab.id === labId);
+    const grace = Number(gracePeriod);
+    if (!name || !course || !selectedLab) {
+      setFeedback({ type: 'error', message: 'Nama kelas, mata kuliah, dan laboratorium wajib dipilih.' });
+      return;
+    }
+    if (!Number.isInteger(grace) || grace < 0 || grace > 1440) {
+      setFeedback({ type: 'error', message: 'Batas toleransi harus berupa bilangan bulat 0–1440 menit.' });
+      return;
+    }
+    if (classes.some((item) =>
+      item.id !== classItem.id &&
+      item.name.trim().toLowerCase() === name.toLowerCase() &&
+      item.practicalName.trim().toLowerCase() === course.toLowerCase(),
+    )) {
+      setFeedback({ type: 'error', message: 'Nama kelas tersebut sudah digunakan pada mata kuliah yang sama.' });
+      return;
+    }
+
+    setBusy(true);
+    try {
+      await updateDoc(doc(getDb(), COLLECTIONS.classes, classItem.id), {
+        name,
+        practicalName: course,
+        labId: selectedLab.id,
+        labName: selectedLab.name,
+        gracePeriodMinutes: grace,
+        updatedAt: serverTimestamp(),
+      });
+      setEditClassVisible(false);
+      setFeedback({ type: 'success', message: 'Informasi kelas berhasil diperbarui.' });
+    } catch (error) {
+      setFeedback({ type: 'error', message: error instanceof Error ? error.message : 'Gagal memperbarui kelas.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmClassDeletion = async () => {
+    if (!classItem) return;
+    setBusy(true);
+    try {
+      await deleteClassWithRelatedData(classItem.id);
+      setClassDeleteStep(null);
+      router.replace('/aslab');
+    } catch (error) {
+      setClassDeleteStep(null);
+      setFeedback({ type: 'error', message: error instanceof Error ? error.message : 'Gagal menghapus kelas.' });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const addUser = async (value: string) => {
     if (!classItem) return;
@@ -445,6 +530,23 @@ export default function AslabClassDetailScreen() {
           <Text style={styles.course}>{classItem.practicalName}</Text>
           <Text style={styles.meta}>Laboratorium: {classItem.labName ?? 'Belum ditentukan'}</Text>
           <Text style={styles.meta}>Batas keterlambatan: {classItem.gracePeriodMinutes ?? 15} menit</Text>
+          <View style={styles.classActions}>
+            <AppButton
+              title="Edit informasi kelas"
+              variant="secondary"
+              onPress={openClassEditor}
+              style={styles.classActionButton}
+            />
+            <Pressable
+              onPress={() => setClassDeleteStep(1)}
+              disabled={busy}
+              accessibilityRole="button"
+              accessibilityLabel={`Hapus kelas ${classItem.name}`}
+              style={styles.deleteClassButton}>
+              <AppIcon name="delete" color={AppColors.danger} />
+              <Text style={styles.deleteClassText}>Hapus kelas</Text>
+            </Pressable>
+          </View>
         </View>
 
         <View style={styles.sectionHeader}>
@@ -502,6 +604,106 @@ export default function AslabClassDetailScreen() {
           <EmptyState icon="person" title={`Belum ada ${activeType}`} message={`Tambahkan ${activeType} satu per satu atau melalui template CSV.`} />
         ) : null}
       </ScrollView>
+
+      <Modal
+        visible={editClassVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setEditClassVisible(false)}>
+        <SafeAreaView style={styles.modalBackdrop} edges={['top', 'bottom', 'left', 'right']}>
+          <KeyboardAvoidingView
+            style={styles.modalKeyboard}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+            <ScrollView
+              contentContainerStyle={styles.classEditCard}
+              keyboardShouldPersistTaps="handled">
+              <Text style={styles.sectionTitle}>Edit informasi kelas</Text>
+              <Text style={styles.helper}>
+                Perubahan laboratorium dan batas toleransi akan berlaku untuk penggunaan kelas
+                selanjutnya.
+              </Text>
+              <Text style={styles.fieldLabel}>Nama kelas</Text>
+              <TextInput
+                value={className}
+                onChangeText={setClassName}
+                placeholder="Contoh: PPK A1"
+                placeholderTextColor={AppColors.textMuted}
+                style={styles.input}
+              />
+              <Text style={styles.fieldLabel}>Mata kuliah</Text>
+              <TextInput
+                value={practicalName}
+                onChangeText={setPracticalName}
+                placeholder="Contoh: Pengembangan Platform Khusus"
+                placeholderTextColor={AppColors.textMuted}
+                style={styles.input}
+              />
+              <Text style={styles.fieldLabel}>Laboratorium / tempat</Text>
+              <View style={styles.labOptions}>
+                {labs.map((lab) => {
+                  const selected = lab.id === labId;
+                  return (
+                    <Pressable
+                      key={lab.id}
+                      onPress={() => setLabId(lab.id)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected }}
+                      style={[styles.labOption, selected && styles.labOptionSelected]}>
+                      <Text style={[styles.labOptionText, selected && styles.labOptionTextSelected]}>
+                        {lab.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+                {labs.length === 0 ? (
+                  <Text style={styles.helper}>Tambahkan laboratorium sebelum mengedit kelas.</Text>
+                ) : null}
+              </View>
+              <Text style={styles.fieldLabel}>Batas toleransi keterlambatan (menit)</Text>
+              <TextInput
+                value={gracePeriod}
+                onChangeText={setGracePeriod}
+                keyboardType="number-pad"
+                placeholder="15"
+                placeholderTextColor={AppColors.textMuted}
+                style={styles.input}
+              />
+              <View style={styles.classEditActions}>
+                <AppButton
+                  title="Batal"
+                  variant="secondary"
+                  disabled={busy}
+                  onPress={() => setEditClassVisible(false)}
+                  style={styles.classActionButton}
+                />
+                <AppButton
+                  title={busy ? 'Menyimpan...' : 'Simpan perubahan'}
+                  disabled={busy}
+                  onPress={() => void saveClassDetails()}
+                  style={styles.classActionButton}
+                />
+              </View>
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </SafeAreaView>
+      </Modal>
+
+      <ConfirmDeleteModal
+        visible={classDeleteStep === 1}
+        title="Hapus kelas?"
+        message={`Kelas ${classItem.name} tetap dapat dihapus walaupun memiliki asisten atau praktikan. Data anggota, sesi, presensi, dan pengajuan izin yang terkait juga akan dihapus.`}
+        loading={busy}
+        onCancel={() => setClassDeleteStep(null)}
+        onConfirm={() => setClassDeleteStep(2)}
+      />
+      <ConfirmDeleteModal
+        visible={classDeleteStep === 2}
+        title="Konfirmasi kedua: hapus permanen?"
+        message={`Ini adalah langkah terakhir. Kelas ${classItem.name} beserta data terkait akan dihapus permanen dan tidak dapat dipulihkan.`}
+        loading={busy}
+        onCancel={() => setClassDeleteStep(null)}
+        onConfirm={() => void confirmClassDeletion()}
+      />
 
       <Modal visible={reviewVisible} transparent animationType="slide" onRequestClose={() => setReviewVisible(false)}>
         <SafeAreaView style={[styles.modalBackdrop, styles.bottomSheetBackdrop]} edges={['top', 'bottom', 'left', 'right']}>
@@ -611,6 +813,21 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: AppColors.background },
   content: { width: '100%', maxWidth: 760, alignSelf: 'center', padding: Spacing.three, paddingBottom: Spacing.six, gap: Spacing.three },
   classCard: { backgroundColor: AppColors.primary, borderRadius: Radius.xl, padding: Spacing.four, gap: Spacing.two, ...CardShadow },
+  classActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.two },
+  classActionButton: { flex: 1 },
+  deleteClassButton: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.one,
+    paddingHorizontal: Spacing.two,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.5)',
+    backgroundColor: AppColors.surface,
+  },
+  deleteClassText: { color: AppColors.danger, fontSize: 13, fontWeight: '700' },
   className: { color: AppColors.textOnPrimary, fontSize: 24, fontWeight: '800' },
   course: { color: AppColors.textOnPrimary, fontSize: 16, fontWeight: '700' },
   meta: { color: 'rgba(255,255,255,.85)', fontSize: 13 },
@@ -625,6 +842,14 @@ const styles = StyleSheet.create({
   helper: { color: AppColors.textMuted, fontSize: 12, lineHeight: 18 },
   singleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   input: { minHeight: 46, paddingHorizontal: 12, borderRadius: Radius.md, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.background, color: AppColors.text, fontSize: 14 },
+  fieldLabel: { color: AppColors.text, fontSize: 13, fontWeight: '700', marginTop: Spacing.one },
+  classEditCard: { padding: Spacing.four, gap: Spacing.two, backgroundColor: AppColors.surface, borderRadius: Radius.xl },
+  classEditActions: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.two },
+  labOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  labOption: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderRadius: Radius.pill, borderWidth: 1, borderColor: AppColors.border },
+  labOptionSelected: { borderColor: AppColors.primary, backgroundColor: AppColors.primarySoft },
+  labOptionText: { color: AppColors.textMuted, fontSize: 13, fontWeight: '600' },
+  labOptionTextSelected: { color: AppColors.primary, fontWeight: '800' },
   memberCard: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.three, backgroundColor: AppColors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: AppColors.border },
   memberIdentity: { flex: 1, gap: 3 },
   memberName: { color: AppColors.text, fontSize: 15, fontWeight: '700' },

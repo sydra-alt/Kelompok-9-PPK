@@ -507,9 +507,8 @@ service cloud.firestore {
 
       allow update: if false;
 
-      // Session deletion must go through the trusted callable so permission
-      // requests are removed together with the session.
-      allow delete: if false;
+      // Aslab may remove attendance while deleting its parent class.
+      allow delete: if isLabAssistant();
     }
 
     // -----------------------------------------------------------------------

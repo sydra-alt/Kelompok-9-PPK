@@ -64,6 +64,7 @@ Data kelas praktikum yang dikelola Aslab. Satu mata kuliah (`practicalName`) dap
 - `createdAt`, `updatedAt`: `Timestamp`
 
 Impor CSV kelas membuat beberapa kelas untuk satu mata kuliah per proses. Mata kuliah, laboratorium, dan batas keterlambatan ditentukan sebelum baris impor diterima.
+Penghapusan kelas oleh Aslab meminta dua konfirmasi, lalu menghapus anggota kelas, sesi, presensi, dan pengajuan izin terkait sebelum dokumen kelas dihapus.
 
 ### 3.3 `classMembers/{classId}_{studentId}`
 Relasi keanggotaan praktikan pada kelas. ID dokumen deterministik: `classMemberId(classId, studentId)`.
@@ -175,7 +176,7 @@ Aturan akses lengkap didefinisikan di [`firestore.rules`](../firestore.rules):
 - **Akses Publik Ditolak:** Seluruh koleksi membutuhkan `request.auth != null && request.auth.uid != null`.
 - **`users/{uid}`:** Pembaruan dari client tidak dapat mengubah `role` atau `uid`. Profil praktikan dibuat melalui Rules; profil asisten dan Aslab ditetapkan administrator melalui Firebase Console.
 - **`labs/{labId}`:** Terbaca oleh pengguna terautentikasi; tambah/ubah/hapus hanya oleh asisten berwenang dengan validasi koordinat `[-90, 90]` / `[-180, 180]` dan `radiusMeters` `(0, 10000]`.
-- **`classes/{classId}` & `classMembers/{memberId}`:** Terbaca oleh pengguna terautentikasi; CRUD hanya oleh asisten berwenang.
+- **`classes/{classId}` & `classMembers/{memberId}`:** Terbaca oleh pengguna terautentikasi; perubahan kelas hanya oleh Aslab, dan penghapusan kelas hanya tersedia untuk Aslab. Penghapusan melalui aplikasi membersihkan anggota, sesi, presensi, dan pengajuan izin terkait sebelum menghapus kelas.
 - **`sessions/{sessionId}`:** Terbaca oleh pengguna terautentikasi; tambah, ubah jadwal/lab (`labId`, `labName`), dan ubah status (`scheduled`/`open`/`closed`) hanya oleh pengelola/asisten kelas terkait. Pengelola dapat menghapus sesi dari client; aplikasi menutup sesi, menghapus seluruh `permissionRequests` (pending, approved, maupun rejected) dalam batch Firestore, lalu menghapus dokumen sesi.
 - **`attendance/{sessionId}_{uid}`:** Asisten membaca semua presensi; praktikan hanya membaca miliknya. Praktikan hanya dapat `create` dengan ID deterministik saat sesi berstatus `open`, `labId` valid, dan metadata `latitude`, `longitude`, serta `distanceMeters <= lab.radiusMeters`. Operasi `update` selalu ditolak (`false`).
 - **`permissionRequests/{sessionId}_{uid}`:** Asisten membaca semua izin dan memutuskan `approved`/`rejected` dengan mencatat `decidedBy == request.auth.uid`. Praktikan hanya membuat izin atas namanya sendiri (`status: 'pending'`) dan hanya boleh memperbarui field `aiClassification` & `updatedAt` selama masih `pending`.

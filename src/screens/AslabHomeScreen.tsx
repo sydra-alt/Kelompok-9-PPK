@@ -1,5 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker';
-import { collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -28,10 +28,7 @@ type Period = 'day' | 'week' | 'month';
 type ReviewRow = { id: string; values: string[]; accepted: boolean; error?: string };
 type AslabListItem = PracticeSession | PracticeClass | Lab;
 type FeedbackState = { type: FeedbackType; title: string; message: string } | null;
-type DeleteConfirmState =
-  | { kind: 'class'; item: PracticeClass }
-  | { kind: 'lab'; item: Lab }
-  | null;
+type DeleteConfirmState = { kind: 'lab'; item: Lab } | null;
 const MAX_IMPORT_ROWS = 450;
 const periods: { key: Period; label: string }[] = [{ key: 'day', label: 'Hari' }, { key: 'week', label: 'Minggu' }, { key: 'month', label: 'Bulan' }];
 const classTemplate = [
@@ -141,7 +138,7 @@ export default function AslabHomeScreen() {
   const [payments, setPayments] = useState<{ id: string; amount: number; status: string; createdAt: Date | null }[]>([]);
   const [loading, setLoading] = useState(true); const [error, setError] = useState<string | null>(null); const [feedback, setFeedback] = useState<FeedbackState>(null); const [busy, setBusy] = useState(false);
   const [labModal, setLabModal] = useState(false); const [editingLab, setEditingLab] = useState<Lab | null>(null);
-  const [classModal, setClassModal] = useState(false); const [editingClass, setEditingClass] = useState<PracticeClass | null>(null);
+  const [classModal, setClassModal] = useState(false);
   const [className, setClassName] = useState(''); const [courseName, setCourseName] = useState(''); const [classLabId, setClassLabId] = useState(''); const [grace, setGrace] = useState('15');
   const [rows, setRows] = useState<ReviewRow[]>([]); const [reviewVisible, setReviewVisible] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<DeleteConfirmState>(null);
@@ -189,14 +186,13 @@ export default function AslabHomeScreen() {
   if (!profile || profile.role !== 'aslab') return <EmptyState icon="lock" title="Akses Aslab diperlukan" message="Masuk dengan akun yang memiliki role Aslab." />;
   if (loading) return <LoadingState title="Memuat dashboard Aslab..." message="Mengambil kelas, laboratorium, jadwal, dan distribusi." />;
 
-  const openClassForm = (item?: PracticeClass) => { setEditingClass(item ?? null); setClassName(item?.name ?? ''); setCourseName(item?.practicalName ?? ''); setClassLabId(item?.labId ?? labs[0]?.id ?? ''); setGrace(String(item?.gracePeriodMinutes ?? 15)); setClassModal(true); };
+  const openClassForm = () => { setClassName(''); setCourseName(''); setClassLabId(labs[0]?.id ?? ''); setGrace('15'); setClassModal(true); };
   const saveClass = async () => {
     if (!className.trim() || !courseName.trim() || !selectedLab) {
       setFeedback({ type: 'warning', title: 'Data belum lengkap', message: 'Isi nama kelas, mata kuliah, dan pilih laboratorium.' });
       return;
     }
     if (classes.some((item) =>
-      item.id !== editingClass?.id &&
       item.name.trim().toLowerCase() === className.trim().toLowerCase() &&
       item.practicalName.trim().toLowerCase() === courseName.trim().toLowerCase(),
     )) {
@@ -211,20 +207,12 @@ export default function AslabHomeScreen() {
     setBusy(true);
     try {
       const payload = { name: className.trim(), practicalName: courseName.trim(), labId: selectedLab.id, labName: selectedLab.name, gracePeriodMinutes: graceValue, updatedAt: serverTimestamp() };
-      if (editingClass) await updateDoc(doc(getDb(), COLLECTIONS.classes, editingClass.id), payload);
-      else await setDoc(doc(collection(getDb(), COLLECTIONS.classes)), { ...payload, assistantIds: [], createdAt: serverTimestamp() });
+      await setDoc(doc(collection(getDb(), COLLECTIONS.classes)), { ...payload, assistantIds: [], createdAt: serverTimestamp() });
       setClassModal(false);
-      setFeedback({ type: 'success', title: 'Berhasil', message: editingClass ? 'Data kelas berhasil diperbarui.' : 'Kelas berhasil ditambahkan.' });
+      setFeedback({ type: 'success', title: 'Berhasil', message: 'Kelas berhasil ditambahkan.' });
     } catch (reason) {
       setFeedback({ type: 'error', title: 'Gagal menyimpan kelas', message: reason instanceof Error ? reason.message : 'Gagal menyimpan kelas.' });
     } finally { setBusy(false); }
-  };
-  const requestDeleteClass = (item: PracticeClass) => {
-    if (members.some((member) => member.classId === item.id) || sessions.some((session) => session.classId === item.id) || item.assistantIds.length > 0) {
-      setFeedback({ type: 'warning', title: 'Tidak dapat dihapus', message: 'Kelas masih memiliki praktikan, asisten, atau jadwal. Pindahkan data terkait sebelum menghapus.' });
-      return;
-    }
-    setDeleteConfirm({ kind: 'class', item });
   };
   const requestDeleteLab = (item: Lab) => {
     if (classes.some((candidate) => candidate.labId === item.id) || sessions.some((session) => session.labId === item.id)) {
@@ -237,13 +225,8 @@ export default function AslabHomeScreen() {
     if (!deleteConfirm) return;
     setBusy(true);
     try {
-      if (deleteConfirm.kind === 'class') {
-        await deleteDoc(doc(getDb(), COLLECTIONS.classes, deleteConfirm.item.id));
-        setFeedback({ type: 'success', title: 'Berhasil', message: `Kelas ${deleteConfirm.item.name} dihapus.` });
-      } else {
-        await deleteLab(deleteConfirm.item.id);
-        setFeedback({ type: 'success', title: 'Berhasil', message: `Laboratorium ${deleteConfirm.item.name} dihapus.` });
-      }
+      await deleteLab(deleteConfirm.item.id);
+      setFeedback({ type: 'success', title: 'Berhasil', message: `Laboratorium ${deleteConfirm.item.name} dihapus.` });
       setDeleteConfirm(null);
     } catch (reason) {
       setFeedback({ type: 'error', title: 'Gagal menghapus', message: reason instanceof Error ? reason.message : 'Gagal menghapus data.' });
@@ -406,8 +389,6 @@ export default function AslabHomeScreen() {
                 <Text style={styles.itemTitle}>{item.name}</Text>
                 <Text style={styles.muted}>{item.practicalName}</Text>
               </View>
-              <Pressable onPress={() => openClassForm(item)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Ubah kelas ${item.name}`}><AppIcon name="edit" color={AppColors.primary} /></Pressable>
-              <Pressable onPress={() => requestDeleteClass(item)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Hapus kelas ${item.name}`}><AppIcon name="delete" color={AppColors.danger} /></Pressable>
             </View>
             <Text style={styles.muted}>Tempat: {item.labName ?? lab?.name ?? 'Belum dipilih'} · Radius presensi: {lab?.radiusMeters ?? '—'} m</Text>
             <Text style={styles.muted}>Batas keterlambatan: {item.gracePeriodMinutes ?? 15} menit · Validasi lokasi diwajibkan</Text>
@@ -425,7 +406,7 @@ export default function AslabHomeScreen() {
   <LabFormModal visible={labModal} initialData={editingLab} onClose={() => { setLabModal(false); setEditingLab(null); }} onSubmit={async (input: LabInput) => { if (editingLab) await updateLab(editingLab.id, input); else await createLab(input); setFeedback({ type: 'success', title: 'Berhasil', message: editingLab ? 'Laboratorium diperbarui.' : 'Laboratorium ditambahkan.' }); }} />
   <ConfirmDeleteModal
     visible={Boolean(deleteConfirm)}
-    title={deleteConfirm?.kind === 'class' ? 'Hapus kelas?' : 'Hapus laboratorium?'}
+    title="Hapus laboratorium?"
     message={deleteConfirm ? `${deleteConfirm.item.name} akan dihapus secara permanen.` : ''}
     loading={busy}
     onCancel={() => setDeleteConfirm(null)}
@@ -435,7 +416,7 @@ export default function AslabHomeScreen() {
     <SafeAreaView style={styles.modalBackdrop} edges={['top', 'bottom', 'left', 'right']}>
       <KeyboardAvoidingView style={styles.modalKeyboard} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={styles.modalCard} accessibilityViewIsModal>
-          <Text style={styles.sectionTitle}>{editingClass ? 'Ubah Kelas' : 'Tambah Kelas'}</Text>
+          <Text style={styles.sectionTitle}>Tambah Kelas</Text>
           <Field label="Nama Kelas" value={className} onChangeText={setClassName} placeholder="Contoh: PPK A1" />
           <Field label="Mata Kuliah" value={courseName} onChangeText={setCourseName} placeholder="Contoh: Pengembangan Platform Khusus" />
           <Text style={styles.label}>Laboratorium / Tempat</Text>
