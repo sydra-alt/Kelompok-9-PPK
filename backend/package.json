@@ -1,0 +1,21 @@
+{
+  "name": "kelompok-9-ppk-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend service for Sprint 4 trusted attendance, session close, and Midtrans Sandbox payments",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "check": "node --check src/server.js src/firebase.js src/middleware/auth.js src/utils/geo.js src/utils/policy.js src/utils/midtrans.js src/utils/push.js src/routes/attendance.js src/routes/sessions.js src/routes/payments.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.0.0"
+  }
+}

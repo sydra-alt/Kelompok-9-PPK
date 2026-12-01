@@ -1,23 +1,45 @@
 import { useState } from 'react';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppColors, Radius } from '@/constants/app-theme';
 import { AppButton } from '@/components/AppButton';
 import { Spacing } from '@/constants/theme';
+import { submitAttendance } from '@/services/attendance-service';
+import { getErrorMessage } from '@/services/errors';
+import type { AttendanceSubmissionResult } from '@/types/attendance-api';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function StudentQrScannerScreen() {
+  const { sessionId: sourceSessionId } = useLocalSearchParams<{ sessionId?: string }>();
   const [permission, requestPermission] = useCameraPermissions();
   const [handled, setHandled] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [attendanceResult, setAttendanceResult] = useState<AttendanceSubmissionResult | null>(null);
+  const [scanError, setScanError] = useState<string | null>(null);
 
-  const handleScan = ({ data }: { data: string }) => {
+  const handleScan = async ({ data }: { data: string }) => {
     if (handled) return;
     const match = /^ppk-attendance:([A-Za-z0-9_-]+)$/.exec(data.trim());
     if (!match) return;
     setHandled(true);
-    router.replace({ pathname: '/student/attendance/[sessionId]' as any, params: { sessionId: match[1] } });
+
+    if (sourceSessionId && match[1] !== sourceSessionId) {
+      setScanError('QR ini bukan milik sesi presensi yang sedang dibuka. Kembali dan buka sesi yang sesuai.');
+      return;
+    }
+
+    setSubmitting(true);
+    setScanError(null);
+    try {
+      const result = await submitAttendance(match[1]);
+      setAttendanceResult(result);
+    } catch (error) {
+      setScanError(getErrorMessage(error, 'Presensi gagal. Periksa koneksi, lokasi, dan status sesi.'));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (!permission) return <SafeAreaView style={styles.center} edges={['top', 'bottom']}><Text style={styles.message}>Memeriksa izin kamera…</Text></SafeAreaView>;
@@ -33,6 +55,40 @@ export default function StudentQrScannerScreen() {
     );
   }
 
+  if (submitting || attendanceResult || scanError) {
+    const successMessage = attendanceResult
+      ? attendanceResult.attendanceStatus === 'late'
+        ? `Presensi berhasil tercatat terlambat ${attendanceResult.lateMinutes} menit.${attendanceResult.fineAmount ? ` Tagihan denda Rp ${attendanceResult.fineAmount.toLocaleString('id-ID')} akan muncul di halaman Tagihan.` : ''}`
+        : 'Presensi berhasil dicatat tepat waktu.'
+      : null;
+
+    return (
+      <SafeAreaView style={styles.center} edges={['top', 'bottom']}>
+        <Text style={styles.title}>
+          {submitting ? 'Mengirim presensi…' : attendanceResult ? 'Presensi Berhasil' : 'Presensi Gagal'}
+        </Text>
+        <Text style={styles.message}>
+          {submitting
+            ? 'Memeriksa lokasi perangkat dan memvalidasi sesi. Tunggu sebentar.'
+            : successMessage ?? scanError}
+        </Text>
+        {!submitting ? (
+          <AppButton
+            title={attendanceResult ? 'Kembali ke Presensi' : 'Coba Scan Lagi'}
+            onPress={() => {
+              if (attendanceResult) {
+                router.back();
+                return;
+              }
+              setHandled(false);
+              setScanError(null);
+            }}
+          />
+        ) : null}
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
       <CameraView style={StyleSheet.absoluteFill} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={handleScan} />
@@ -43,7 +99,7 @@ export default function StudentQrScannerScreen() {
         <Text style={styles.headerTitle}>Arahkan kamera ke QR sesi</Text>
       </View>
       <View pointerEvents="none" style={styles.frameWrap}><View style={styles.frame} /></View>
-      <View style={styles.bottom}><Text style={styles.hint}>Setelah QR terbaca, halaman presensi sesi akan terbuka dan memeriksa lokasi perangkat.</Text></View>
+      <View style={styles.bottom}><Text style={styles.hint}>Setelah QR sesi terbaca, aplikasi akan memeriksa lokasi dan langsung mengirim presensi.</Text></View>
     </SafeAreaView>
   );
 }

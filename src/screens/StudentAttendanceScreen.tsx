@@ -248,6 +248,16 @@ export default function StudentAttendanceScreen() {
 
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>Pemeriksaan lokasi</Text>
+        {existingAttendance ? (
+          <Notice
+            tone="success"
+            message={
+              existingAttendance.attendanceStatus === 'late'
+                ? `Presensi berhasil tercatat terlambat ${existingAttendance.lateMinutes ?? 0} menit.`
+                : 'Presensi berhasil tercatat tepat waktu.'
+            }
+          />
+        ) : null}
         {blockReason ? <Notice tone="warning" message={blockReason} /> : null}
         {permissionApproved ? (
           <Notice tone="warning" message="Pengajuan izin sesi ini sudah disetujui; presensi tidak tersedia." />
@@ -284,7 +294,7 @@ export default function StudentAttendanceScreen() {
       testID="scan-attendance-qr-fab"
       accessibilityRole="button"
       accessibilityLabel="Scan QR presensi"
-      onPress={() => router.push('/student/scan' as any)}
+      onPress={() => router.push({ pathname: '/student/scan' as any, params: { sessionId } })}
       style={({ pressed }) => [styles.qrFab, pressed && styles.qrFabPressed]}>
       <AppIcon name="qr" size={22} color={AppColors.textOnPrimary} />
       <Text style={styles.qrFabText}>Scan QR</Text>

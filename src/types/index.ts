@@ -60,6 +60,8 @@ export interface PracticeClass {
   labName?: string;
   /** Masa toleransi presensi khusus kelas, dalam menit. */
   gracePeriodMinutes?: number;
+  /** Nominal denda tetap khusus kelas (IDR). */
+  lateFineAmount?: number;
   /** uid asisten pengampu. */
   assistantIds: string[];
 }
@@ -80,9 +82,14 @@ export interface ClassMembership {
 export interface Lab {
   id: string;
   name: string;
+  courseName?: string;
   latitude: number;
   longitude: number;
   radiusMeters: number;
+  gracePeriodMinutes?: number;
+  lateFineAmount?: number;
+  assistantIds?: string[];
+  aslabIds?: string[];
   building?: string;
   description?: string;
 }
@@ -112,8 +119,12 @@ export interface PracticeSession {
   status: SessionStatus;
   /** Waktu server saat asisten membuka sesi, dalam ISO 8601. */
   openedAt?: string;
+  /** Waktu server saat sesi ditutup, dalam ISO 8601. */
+  closedAt?: string;
   /** Toleransi sesi; jika kosong gunakan kebijakan lab atau 15 menit. */
   gracePeriodMinutes?: number;
+  /** Nominal denda tetap sesi (IDR); jika kosong gunakan kebijakan kelas/lab. */
+  lateFineAmount?: number;
   /** Informasi tambahan opsional untuk detail sesi. */
   topic?: string;
   assistantName?: string;

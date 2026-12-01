@@ -334,6 +334,11 @@ export interface CreateSessionInput {
 
 export type UpdateSessionInput = Partial<Omit<CreateSessionInput, 'classId'>>;
 
+export interface SessionLabChoice {
+  id: string;
+  name: string;
+}
+
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -597,6 +602,7 @@ export async function updateSessionStatus(
   sessionId: string,
   status: 'open' | 'closed',
   gracePeriodMinutes?: number,
+  selectedLab?: SessionLabChoice,
 ): Promise<void> {
   if (
     gracePeriodMinutes !== undefined &&
@@ -605,6 +611,8 @@ export async function updateSessionStatus(
     throw new AppError('invalid-input', 'Batas toleransi harus berupa bilangan bulat 0–1440 menit.');
   }
   let openedGracePeriodMinutes: number | undefined;
+  let openedLateFineAmount: number | undefined;
+  let openedLab: SessionLabChoice | undefined;
   let session: PracticeSession | undefined;
   if (status === 'open') {
     const snapshot = await withTimeout(
@@ -619,11 +627,11 @@ export async function updateSessionStatus(
     if (session.status !== 'scheduled') {
       throw new AppError('invalid-session-status', 'Hanya sesi terjadwal yang dapat dibuka.');
     }
-    const labId = session.labId;
+    const labId = selectedLab?.id ?? session.labId;
     if (!labId) {
       throw new AppError(
         'lab-required',
-        'Sesi belum memiliki lokasi laboratorium. Edit sesi dan pilih laboratorium sebelum membukanya.',
+        'Pilih laboratorium sebelum membuka sesi.',
       );
     }
     const labSnapshot = await withTimeout(
@@ -635,27 +643,55 @@ export async function updateSessionStatus(
     if (!labSnapshot.exists() || typeof labData?.name !== 'string' || !labData.name.trim()) {
       throw new AppError('lab-not-found', 'Lokasi laboratorium pada sesi tidak ditemukan atau tidak valid.');
     }
-    await ensureLabTimeIsAvailable(session, sessionId);
+
+    const lab = { id: labId, name: labData.name };
+    openedLab = lab;
+    await ensureLabTimeIsAvailable(
+      { ...session, labId: lab.id, labName: lab.name },
+      sessionId,
+    );
+    const classSnapshot = session.classId
+      ? await withTimeout(
+          getDoc(doc(getDb(), COLLECTIONS.classes, session.classId)),
+          WRITE_TIMEOUT_MS,
+          'Gagal memuat kebijakan kelas. Periksa koneksi lalu coba lagi.',
+        )
+      : null;
+    const classData = classSnapshot?.exists() ? classSnapshot.data() : undefined;
+
     if (gracePeriodMinutes !== undefined) {
       openedGracePeriodMinutes = gracePeriodMinutes;
     } else if (session.gracePeriodMinutes !== undefined) {
       openedGracePeriodMinutes = session.gracePeriodMinutes;
-    } else if (session.classId) {
-      const classSnapshot = await withTimeout(
-        getDoc(doc(getDb(), COLLECTIONS.classes, session.classId)),
-        WRITE_TIMEOUT_MS,
-        'Gagal memuat kebijakan toleransi kelas. Periksa koneksi lalu coba lagi.',
-      );
-      const classGracePeriodMinutes = classSnapshot.data()?.gracePeriodMinutes;
+    } else {
+      const classGracePeriodMinutes = classData?.gracePeriodMinutes;
       openedGracePeriodMinutes =
         typeof classGracePeriodMinutes === 'number' &&
         Number.isInteger(classGracePeriodMinutes) &&
         classGracePeriodMinutes >= 0 &&
         classGracePeriodMinutes <= 1440
           ? classGracePeriodMinutes
-          : 15;
+          : typeof labData.gracePeriodMinutes === 'number' &&
+              Number.isInteger(labData.gracePeriodMinutes) &&
+              labData.gracePeriodMinutes >= 0 &&
+              labData.gracePeriodMinutes <= 1440
+            ? labData.gracePeriodMinutes
+            : 15;
+    }
+
+    if (session.lateFineAmount !== undefined) {
+      openedLateFineAmount = session.lateFineAmount;
+    } else if (
+      typeof classData?.lateFineAmount === 'number' &&
+      Number.isFinite(classData.lateFineAmount)
+    ) {
+      openedLateFineAmount = classData.lateFineAmount;
     } else {
-      openedGracePeriodMinutes = 15;
+      const labFineAmount = labData?.lateFineAmount;
+      openedLateFineAmount =
+        typeof labFineAmount === 'number' && Number.isFinite(labFineAmount)
+          ? labFineAmount
+          : 10000;
     }
   }
 
@@ -664,8 +700,11 @@ export async function updateSessionStatus(
       status,
       ...(status === 'open'
         ? {
+            labId: openedLab?.id ?? session?.labId,
+            labName: openedLab?.name ?? session?.labName,
             openedAt: serverTimestamp(),
             gracePeriodMinutes: openedGracePeriodMinutes ?? 15,
+            lateFineAmount: openedLateFineAmount ?? 10000,
           }
         : {}),
       updatedAt: serverTimestamp(),

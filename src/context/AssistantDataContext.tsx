@@ -32,9 +32,14 @@ import {
   type AddMemberInput,
   type CreateClassInput,
   type CreateSessionInput,
+  type SessionLabChoice,
   type UpdateSessionInput,
 } from '@/services/assistant-data-service';
 import { getErrorMessage } from '@/services/errors';
+import {
+  closeSessionViaBackend,
+  isBackendApiConfigured,
+} from '@/services/attendance-payment-api-service';
 import { subscribeAllLabs } from '@/services/lab-service';
 import {
   hasScheduleChanged,
@@ -287,7 +292,10 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
         ) continue;
 
         autoClosingSessionIds.current.add(session.id);
-        void serviceUpdateSessionStatus(session.id, 'closed')
+        const closePromise = isBackendApiConfigured()
+          ? closeSessionViaBackend(session.id)
+          : serviceUpdateSessionStatus(session.id, 'closed');
+        void closePromise
           .catch((cause: unknown) => {
             setErrorState({
               key: assistantScopeKey ?? assistantUid,
@@ -414,6 +422,7 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
       sessionId: string,
       nextStatus: SessionStatus,
       gracePeriodMinutes?: number,
+      selectedLab?: SessionLabChoice,
     ): Promise<NotificationDispatchResult | null> => {
       if (nextStatus === 'scheduled') {
         throw new Error('Status tidak dapat dikembalikan ke scheduled.');
@@ -425,7 +434,16 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
           throw new Error('Sesi hanya dapat dibuka pada tanggal dan jam praktikum yang dijadwalkan.');
         }
       }
-      await serviceUpdateSessionStatus(sessionId, nextStatus, gracePeriodMinutes);
+      if (nextStatus === 'closed' && isBackendApiConfigured()) {
+        await closeSessionViaBackend(sessionId);
+      } else {
+        await serviceUpdateSessionStatus(
+          sessionId,
+          nextStatus,
+          gracePeriodMinutes,
+          selectedLab,
+        );
+      }
 
       if (nextStatus !== 'open') {
         return null;

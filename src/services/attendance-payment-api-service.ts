@@ -1,7 +1,7 @@
 import { getFirebaseAuth } from '@/services/firebase';
 import { getCurrentDeviceLocation } from '@/services/location-service';
 import { AppError, withTimeout } from '@/services/errors';
-import type { AttendanceSubmissionResult } from '@/types/attendance-api';
+import type { AttendanceSubmissionResult, SessionCloseResult } from '@/types/attendance-api';
 import type { PaymentCheckout } from '@/types/payments';
 
 interface ApiErrorBody {
@@ -12,6 +12,8 @@ interface ApiErrorBody {
 
 const API_ERROR_MESSAGES: Record<string, string> = {
   SESSION_CLOSED: 'Sesi sudah ditutup. Presensi tidak dapat dilakukan lagi.',
+  SESSION_NOT_FOUND: 'Sesi tidak ditemukan atau sudah dihapus.',
+  FORBIDDEN_CLASS_ASSISTANT: 'Akun ini tidak berwenang menutup sesi pada kelas ini.',
   NOT_CLASS_MEMBER: 'Akun kamu belum terdaftar pada kelas sesi ini.',
   LOCATION_INVALID: 'Lokasi perangkat tidak valid. Periksa izin lokasi lalu coba lagi.',
   OUTSIDE_RADIUS: 'Kamu berada di luar radius presensi laboratorium.',
@@ -100,4 +102,9 @@ export async function submitAttendanceToBackend(
 /** Creates/reuses a checkout through the trusted server, never from Midtrans directly. */
 export function createFineCheckout(fineId: string): Promise<PaymentCheckout> {
   return postJson<PaymentCheckout>('/api/payments/create', { fineId });
+}
+
+/** Closes a session via trusted backend so `closedAt` and `excused_absence` are finalized idempotently. */
+export function closeSessionViaBackend(sessionId: string): Promise<SessionCloseResult> {
+  return postJson<SessionCloseResult>(`/api/sessions/${encodeURIComponent(sessionId)}/close`, {});
 }

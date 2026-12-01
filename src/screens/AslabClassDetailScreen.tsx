@@ -38,7 +38,11 @@ import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { getDb } from '@/services/firebase';
 import { COLLECTIONS, toClassMembership, toPracticeClass, toUserProfile } from '@/services/firestore-schema';
-import { subscribeAllLabs } from '@/services/lab-service';
+import {
+  DEFAULT_LATE_FINE_AMOUNT,
+  parseCoordinateInput,
+  subscribeAllLabs,
+} from '@/services/lab-service';
 import { deleteClassWithRelatedData } from '@/services/aslab-class-service';
 import type { ClassMembership, Lab, PracticeClass, UserProfile } from '@/types';
 
@@ -53,7 +57,8 @@ type DeleteTarget =
 type Feedback = { type: FeedbackType; message: string };
 
 const MAX_IMPORT_ROWS = 450;
-const ASSISTANT_TEMPLATE = 'NIM\n20001\n20002';
+const STUDENT_TEMPLATE = 'NIM\n2211102001\n2211102002';
+const ASSISTANT_TEMPLATE = 'NIM\nAST-01\nAST-02';
 
 function parseIdentifiers(text: string): string[] {
   const rows: string[][] = [];
@@ -100,10 +105,15 @@ function parseIdentifiers(text: string): string[] {
   return rows.slice(1).map(([identifier]) => identifier.trim());
 }
 
-async function downloadTemplate(): Promise<void> {
-  const filename = 'template-anggota-kelas.csv';
+async function downloadTemplate(memberType: MemberType): Promise<void> {
+  const filename =
+    memberType === 'praktikan' ? 'template-praktikan.csv' : 'template-asisten.csv';
+  const content = memberType === 'praktikan' ? STUDENT_TEMPLATE : ASSISTANT_TEMPLATE;
+  const dialogTitle =
+    memberType === 'praktikan' ? 'Template praktikan CSV' : 'Template asisten CSV';
+
   if (Platform.OS === 'web') {
-    const url = URL.createObjectURL(new Blob([ASSISTANT_TEMPLATE], { type: 'text/csv;charset=utf-8' }));
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
     link.download = filename;
@@ -120,9 +130,9 @@ async function downloadTemplate(): Promise<void> {
   const file = new File(Paths.cache, filename);
   if (file.exists) file.delete();
   file.create();
-  await file.write(ASSISTANT_TEMPLATE);
+  await file.write(content);
   if (await Sharing.isAvailableAsync()) {
-    await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', dialogTitle: 'Template anggota kelas' });
+    await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', dialogTitle });
   } else {
     throw new Error('Fitur berbagi file tidak tersedia di perangkat ini.');
   }
@@ -167,6 +177,7 @@ export default function AslabClassDetailScreen() {
   const [practicalName, setPracticalName] = useState('');
   const [labId, setLabId] = useState('');
   const [gracePeriod, setGracePeriod] = useState('15');
+  const [lateFineAmount, setLateFineAmount] = useState(String(DEFAULT_LATE_FINE_AMOUNT));
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
@@ -222,7 +233,8 @@ export default function AslabClassDetailScreen() {
     const search = moveSearch.trim().toLowerCase();
     return classes.filter((item) =>
       item.id !== classId &&
-      (!search || `${item.name} ${item.practicalName}`.toLowerCase().includes(search)),
+      (!search ||
+        `${item.name} ${item.practicalName} ${item.labName ?? ''}`.toLowerCase().includes(search)),
     );
   }, [classId, classes, moveSearch]);
 
@@ -232,6 +244,10 @@ export default function AslabClassDetailScreen() {
     setPracticalName(classItem.practicalName);
     setLabId(classItem.labId ?? '');
     setGracePeriod(String(classItem.gracePeriodMinutes ?? 15));
+    const currentLab = labs.find((lab) => lab.id === classItem.labId);
+    setLateFineAmount(
+      String(classItem.lateFineAmount ?? currentLab?.lateFineAmount ?? DEFAULT_LATE_FINE_AMOUNT),
+    );
     setEditClassVisible(true);
   };
 
@@ -241,12 +257,17 @@ export default function AslabClassDetailScreen() {
     const course = practicalName.trim();
     const selectedLab = labs.find((lab) => lab.id === labId);
     const grace = Number(gracePeriod);
+    const fineAmount = parseCoordinateInput(lateFineAmount);
     if (!name || !course || !selectedLab) {
       setFeedback({ type: 'error', message: 'Nama kelas, mata kuliah, dan laboratorium wajib dipilih.' });
       return;
     }
     if (!Number.isInteger(grace) || grace < 0 || grace > 1440) {
       setFeedback({ type: 'error', message: 'Batas toleransi harus berupa bilangan bulat 0–1440 menit.' });
+      return;
+    }
+    if (!Number.isInteger(fineAmount) || fineAmount < 0 || fineAmount > 10_000_000) {
+      setFeedback({ type: 'error', message: 'Nominal denda harus bilangan bulat 0–10.000.000.' });
       return;
     }
     if (classes.some((item) =>
@@ -266,6 +287,7 @@ export default function AslabClassDetailScreen() {
         labId: selectedLab.id,
         labName: selectedLab.name,
         gracePeriodMinutes: grace,
+        lateFineAmount: fineAmount,
         updatedAt: serverTimestamp(),
       });
       setEditClassVisible(false);
@@ -576,8 +598,29 @@ export default function AslabClassDetailScreen() {
             />
             <AppButton title="Tambah" disabled={busy || !identifier.trim()} onPress={() => void saveSingle()} />
           </View>
-          <AppButton title="Unduh template CSV" variant="secondary" onPress={() => void downloadTemplate().catch((error) => setFeedback({ type: 'error', message: error instanceof Error ? error.message : 'Gagal membuat template.' }))} />
-          <AppButton title="Impor CSV" onPress={() => void importCsv().catch((error) => setFeedback({ type: 'error', message: error instanceof Error ? error.message : 'Gagal membaca CSV.' }))} />
+          <AppButton
+            title={`Unduh template ${activeType} CSV`}
+            variant="secondary"
+            onPress={() =>
+              void downloadTemplate(activeType).catch((error) =>
+                setFeedback({
+                  type: 'error',
+                  message: error instanceof Error ? error.message : 'Gagal membuat template.',
+                }),
+              )
+            }
+          />
+          <AppButton
+            title={`Impor ${activeType} dari CSV`}
+            onPress={() =>
+              void importCsv().catch((error) =>
+                setFeedback({
+                  type: 'error',
+                  message: error instanceof Error ? error.message : 'Gagal membaca CSV.',
+                }),
+              )
+            }
+          />
         </View>
 
         <Text style={styles.sectionTitle}>
@@ -665,6 +708,15 @@ export default function AslabClassDetailScreen() {
                 onChangeText={setGracePeriod}
                 keyboardType="number-pad"
                 placeholder="15"
+                placeholderTextColor={AppColors.textMuted}
+                style={styles.input}
+              />
+              <Text style={styles.fieldLabel}>Nominal denda keterlambatan (Rp)</Text>
+              <TextInput
+                value={lateFineAmount}
+                onChangeText={setLateFineAmount}
+                keyboardType="number-pad"
+                placeholder="10000"
                 placeholderTextColor={AppColors.textMuted}
                 style={styles.input}
               />
@@ -761,15 +813,20 @@ export default function AslabClassDetailScreen() {
                 <Text style={styles.sectionTitle}>Pindahkan {moveTarget?.type === 'praktikan' ? 'praktikan' : 'asisten'}</Text>
                 <Pressable onPress={() => setMoveTarget(null)} accessibilityRole="button"><AppIcon name="close" color={AppColors.text} /></Pressable>
               </View>
+              <Text style={styles.helper}>
+                Perpindahan ini memindahkan penempatan anggota antar-laboratorium/kelas tanpa memindahkan jadwal sesi praktikum.
+              </Text>
               <View style={styles.searchRow}>
                 <AppIcon name="search" color={AppColors.textMuted} />
-                <TextInput value={moveSearch} onChangeText={setMoveSearch} placeholder="Cari nama kelas atau mata kuliah" placeholderTextColor={AppColors.textMuted} style={styles.searchInput} />
+                <TextInput value={moveSearch} onChangeText={setMoveSearch} placeholder="Cari nama kelas, mata kuliah, atau lab" placeholderTextColor={AppColors.textMuted} style={styles.searchInput} />
               </View>
               <ScrollView style={styles.destinationList} keyboardShouldPersistTaps="handled">
                 {destinations.map((destination) => (
                   <Pressable key={destination.id} onPress={() => setSelectedDestinationId(destination.id)} style={[styles.destinationCard, selectedDestinationId === destination.id && styles.destinationCardSelected]}>
                     <Text style={styles.destinationName}>{destination.name}</Text>
-                    <Text style={styles.helper}>{destination.practicalName}</Text>
+                    <Text style={styles.helper}>
+                      {destination.practicalName} · Lab: {destination.labName ?? 'Belum dipilih'}
+                    </Text>
                   </Pressable>
                 ))}
                 {destinations.length === 0 ? <Text style={styles.helper}>Tidak ada kelas yang cocok.</Text> : null}
