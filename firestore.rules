@@ -528,36 +528,10 @@ service cloud.firestore {
           && resource.data.studentId == request.auth.uid
         );
 
-      allow create: if isStudent()
-        && request.resource.data.keys().hasAll([
-          'sessionId', 'classId', 'studentId', 'studentName',
-          'studentIdentifier', 'latitude', 'longitude',
-          'distanceMeters', 'attendedAt', 'createdAt'
-        ])
-        && request.resource.data.keys().hasOnly([
-          'sessionId', 'classId', 'studentId', 'studentName',
-          'studentIdentifier', 'latitude', 'longitude',
-          'distanceMeters', 'attendedAt', 'createdAt'
-        ])
-        && request.resource.data.sessionId is string
-        && attendanceId == request.resource.data.sessionId + '_' + request.auth.uid
-        && request.resource.data.studentId == request.auth.uid
-        && exists(sessionPath(request.resource.data.sessionId))
-        && get(sessionPath(request.resource.data.sessionId)).data.status == 'open'
-        && get(sessionPath(request.resource.data.sessionId)).data.classId
-          == request.resource.data.classId
-        && isStudentInClass(request.resource.data.classId)
-        && request.resource.data.studentName == userProfile(request.auth.uid).name
-        && request.resource.data.studentIdentifier
-          == userProfile(request.auth.uid).identifier
-        && validCoordinates(
-          request.resource.data.latitude,
-          request.resource.data.longitude
-        )
-        && request.resource.data.distanceMeters is number
-        && request.resource.data.distanceMeters >= 0
-        && request.resource.data.attendedAt == request.time
-        && request.resource.data.createdAt == request.time;
+      // Attendance must be written by the trusted backend after validating
+      // session status, class membership, and device coordinates. Admin SDK
+      // writes bypass these client security rules.
+      allow create: if false;
 
       allow update: if false;
 

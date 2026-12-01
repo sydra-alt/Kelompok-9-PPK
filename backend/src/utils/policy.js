@@ -42,7 +42,25 @@ function parseJakartaSessionTimestampMs(dateStr, timeStr) {
   if (!dateParts || !timeParts) return null;
   const [, year, month, day] = dateParts;
   const [, hour, minute] = timeParts;
-  return Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour) - 7, Number(minute), 0, 0);
+  const numericYear = Number(year);
+  const numericMonth = Number(month);
+  const numericDay = Number(day);
+  const utcMs = Date.UTC(numericYear, numericMonth - 1, numericDay, Number(hour) - 7, Number(minute));
+  const parsedDate = new Date(utcMs + 7 * 60 * 60 * 1000);
+  if (
+    parsedDate.getUTCFullYear() !== numericYear ||
+    parsedDate.getUTCMonth() + 1 !== numericMonth ||
+    parsedDate.getUTCDate() !== numericDay
+  ) {
+    return null;
+  }
+  return utcMs;
+}
+
+/** Attendance is accepted only before the scheduled end, using server time. */
+function isBeforeScheduledEnd(dateStr, endTimeStr, receivedAtMs) {
+  const scheduledEndMs = parseJakartaSessionTimestampMs(dateStr, endTimeStr);
+  return scheduledEndMs !== null && receivedAtMs < scheduledEndMs;
 }
 
 /**
@@ -71,6 +89,7 @@ module.exports = {
   DEFAULT_GRACE_PERIOD_MINUTES,
   DEFAULT_LATE_FINE_AMOUNT,
   evaluateAttendanceTimeliness,
+  isBeforeScheduledEnd,
   parseJakartaSessionTimestampMs,
   resolveGracePeriodMinutes,
   resolveLateFineAmount,

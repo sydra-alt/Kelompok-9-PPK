@@ -9,6 +9,7 @@ const {
 } = require('../src/utils/midtrans');
 const {
   evaluateAttendanceTimeliness,
+  isBeforeScheduledEnd,
   parseJakartaSessionTimestampMs,
   resolveGracePeriodMinutes,
   resolveLateFineAmount,
@@ -85,6 +86,16 @@ test('policy: treats exact deadline (09:15:00) as on_time and 1s later (09:15:01
     parseJakartaSessionTimestampMs('2026-11-29', '09:00'),
     Date.parse('2026-11-29T02:00:00.000Z'),
   );
+});
+
+test('policy: rejects attendance at or after scheduled end and invalid session schedules', () => {
+  const scheduledEnd = Date.parse('2026-11-29T03:00:00.000Z'); // 10:00 WIB
+
+  assert.equal(isBeforeScheduledEnd('2026-11-29', '10:00', scheduledEnd - 1), true);
+  assert.equal(isBeforeScheduledEnd('2026-11-29', '10:00', scheduledEnd), false);
+  assert.equal(isBeforeScheduledEnd('2026-11-29', '10:00', scheduledEnd + 1), false);
+  assert.equal(isBeforeScheduledEnd('2026-11-29', '25:00', scheduledEnd - 1), false);
+  assert.equal(isBeforeScheduledEnd('2026-02-30', '10:00', scheduledEnd - 1), false);
 });
 
 test('midtrans: verifies SHA-512 signature and maps transaction statuses accurately', () => {
