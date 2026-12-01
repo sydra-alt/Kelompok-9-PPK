@@ -8,7 +8,7 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -213,14 +213,14 @@ function FeedbackToastHost({
 
   const meta = META[feedback.type];
   return (
-    <View pointerEvents="none" style={styles.overlay}>
+    <View pointerEvents="box-none" style={styles.overlay}>
       <Animated.View
-        pointerEvents="none"
+        pointerEvents="box-none"
         style={[styles.positioner, { top: (safeAreaTop ? insets.top : 0) + Spacing.two }, toastStyle]}>
         <View
           testID={feedback.testID}
           accessibilityRole="alert"
-          pointerEvents="none"
+          pointerEvents="box-none"
           style={[styles.banner, { backgroundColor: meta.background, borderColor: meta.color }]}>
           <View pointerEvents="none">
             <AppIcon name={meta.icon} size={20} color={meta.color} />
@@ -229,6 +229,14 @@ function FeedbackToastHost({
             <Text style={[styles.title, { color: meta.color }]}>{feedback.title}</Text>
             <Text style={styles.message}>{feedback.message}</Text>
           </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Tutup notifikasi"
+            hitSlop={8}
+            onPress={() => dismiss(feedback.id, true)}
+            style={({ pressed }) => [styles.closeButton, pressed && styles.closeButtonPressed]}>
+            <AppIcon name="close" size={18} color={meta.color} />
+          </Pressable>
           <View pointerEvents="none" style={styles.progressTrack}>
             <Animated.View style={[styles.progressFill, { backgroundColor: meta.color }, progressStyle]} />
           </View>
@@ -264,6 +272,18 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.18,
     shadowRadius: 12,
+  },
+  closeButton: {
+    width: 32,
+    height: 32,
+    marginTop: -Spacing.one,
+    marginRight: -Spacing.one,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.sm,
+  },
+  closeButtonPressed: {
+    backgroundColor: 'rgba(0, 0, 0, 0.08)',
   },
   content: { flex: 1, gap: 2 },
   title: { fontSize: 14, fontWeight: '700' },
