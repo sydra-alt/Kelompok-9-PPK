@@ -155,6 +155,7 @@ export default function StudentHomeScreen() {
         {upcomingSession && profile ? (
           <SessionCard
             session={upcomingSession}
+            highlighted
             attendanceStatus={attendance.find((record) => record.sessionId === upcomingSession.id)?.attendanceStatus}
             attended={attendance.some((record) =>
               record.sessionId === upcomingSession.id &&

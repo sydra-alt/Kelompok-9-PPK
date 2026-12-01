@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
     backgroundColor: AppColors.overlay,
   },
   sheet: {
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
     paddingHorizontal: Spacing.four,

@@ -3,9 +3,8 @@ import RegisterScreen from '@/screens/RegisterScreen';
 
 export default function RegisterRoute() {
   return (
-    <SafeAreaScreen>
+    <SafeAreaScreen edges={['top', 'bottom', 'left', 'right']}>
       <RegisterScreen />
     </SafeAreaScreen>
   );
 }
-

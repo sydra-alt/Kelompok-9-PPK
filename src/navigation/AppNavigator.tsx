@@ -1,6 +1,7 @@
 import { router, Stack, usePathname } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 
 import { AppColors, AppFonts } from '@/constants/app-theme';
 import { AppIcon } from '@/components/AppIcon';
@@ -64,6 +65,8 @@ export const navigateTo = {
     router.push({ pathname: '/aslab/session/[sessionId]', params: { sessionId } }),
 };
 
+const PAGE_TRANSITION = { animation: 'simple_push', animationDuration: 560 } as const;
+
 export default function AppNavigator() {
   const { status, profile } = useAuth();
   const pathname = usePathname();
@@ -89,7 +92,7 @@ export default function AppNavigator() {
 
   useEffect(() => {
     if (resetAnimationTimer.current) clearTimeout(resetAnimationTimer.current);
-    resetAnimationTimer.current = setTimeout(() => setTabAnimation('slide_from_right'), 450);
+    resetAnimationTimer.current = setTimeout(() => setTabAnimation('slide_from_right'), 620);
     return () => {
       if (resetAnimationTimer.current) clearTimeout(resetAnimationTimer.current);
     };
@@ -97,6 +100,20 @@ export default function AppNavigator() {
 
   return (
     <View style={{ flex: 1 }}>
+    <StatusBar style="dark" />
+    <View
+      pointerEvents="none"
+      style={[
+        {
+          position: 'absolute',
+          top: 0,
+          right: 0,
+          bottom: 0,
+          left: 0,
+        },
+        { experimental_backgroundImage: 'linear-gradient(180deg, #BFE4FF 0%, #E2F1FF 50%, #C7E5FF 100%)' },
+      ]}
+    />
     <Stack
       screenOptions={{
         animation: tabAnimation,
@@ -104,7 +121,7 @@ export default function AppNavigator() {
         headerTintColor: AppColors.primary,
         headerTitleStyle: { color: AppColors.text, fontFamily: AppFonts.bold, fontWeight: '700' },
         headerShadowVisible: false,
-        contentStyle: { backgroundColor: AppColors.background },
+        contentStyle: { backgroundColor: 'transparent' },
         headerBackTitle: 'Kembali',
         headerRight: () => pathname === '/notifications' ? null : (
           <Pressable
@@ -119,14 +136,14 @@ export default function AppNavigator() {
       {/* Rute autentikasi — hanya aktif sebelum profil terautentikasi penuh */}
       <Stack.Protected guard={!isAuthenticated} redirectTo={homeRoute}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="register" options={{ title: 'Registrasi Praktikan', headerRight: () => null }} />
-        <Stack.Screen name="register-assistant" options={{ title: 'Registrasi Asisten', headerRight: () => null }} />
+        <Stack.Screen name="register" options={{ headerShown: false }} />
+        <Stack.Screen name="register-assistant" options={{ headerShown: false }} />
       </Stack.Protected>
 
       {/* Peta laboratorium adalah informasi bersama dan dapat dibuka oleh semua role. */}
       <Stack.Protected guard={isAuthenticated} redirectTo="/">
-        <Stack.Screen name="maps" options={{ title: 'Peta Laboratorium', animation: 'ios_from_right' }} />
-        <Stack.Screen name="notifications" options={{ title: 'Notifikasi', animation: 'ios_from_right' }} />
+        <Stack.Screen name="maps" options={{ title: 'Peta Laboratorium', ...PAGE_TRANSITION }} />
+        <Stack.Screen name="notifications" options={{ title: 'Notifikasi', ...PAGE_TRANSITION }} />
       </Stack.Protected>
 
       {/* Alur praktikan */}
@@ -138,15 +155,15 @@ export default function AppNavigator() {
           options={{ headerShown: false }}
         />
         <Stack.Screen name="student/praktikum" options={{ headerShown: false }} />
-        <Stack.Screen name="student/class/[classId]" options={{ title: 'Detail Kelas', animation: 'ios_from_right' }} />
+        <Stack.Screen name="student/class/[classId]" options={{ title: 'Detail Kelas', ...PAGE_TRANSITION }} />
         <Stack.Screen name="student/profile" options={{ headerShown: false }} />
-        <Stack.Screen name="student/session/[sessionId]" options={{ title: 'Detail Sesi', animation: 'ios_from_right' }} />
-        <Stack.Screen name="student/attendance/[sessionId]" options={{ title: 'Presensi Lokasi', animation: 'ios_from_right' }} />
-        <Stack.Screen name="student/history" options={{ title: 'Riwayat Kehadiran', animation: 'ios_from_right' }} />
-        <Stack.Screen name="student/fines" options={{ title: 'Tagihan Denda', animation: 'ios_from_right' }} />
-        <Stack.Screen name="student/payments" options={{ title: 'Riwayat Pembayaran', animation: 'ios_from_right' }} />
+        <Stack.Screen name="student/session/[sessionId]" options={{ title: 'Detail Sesi', ...PAGE_TRANSITION }} />
+        <Stack.Screen name="student/attendance/[sessionId]" options={{ title: 'Presensi Lokasi', ...PAGE_TRANSITION }} />
+        <Stack.Screen name="student/history" options={{ title: 'Riwayat Kehadiran', ...PAGE_TRANSITION }} />
+        <Stack.Screen name="student/fines" options={{ title: 'Tagihan Denda', ...PAGE_TRANSITION }} />
+        <Stack.Screen name="student/payments" options={{ title: 'Riwayat Pembayaran', ...PAGE_TRANSITION }} />
         <Stack.Screen name="student/permissions" options={{ headerShown: false }} />
-        <Stack.Screen name="student/scan" options={{ title: 'Scan QR Presensi', headerShown: false, animation: 'ios_from_right' }} />
+        <Stack.Screen name="student/scan" options={{ title: 'Scan QR Presensi', headerShown: false, ...PAGE_TRANSITION }} />
       </Stack.Protected>
 
       {/* Alur asisten */}
@@ -158,13 +175,13 @@ export default function AppNavigator() {
           options={{ headerShown: false }}
         />
         <Stack.Screen name="assistant/sessions" options={{ headerShown: false }} />
-        <Stack.Screen name="assistant/class/[classId]" options={{ title: 'Detail Kelas', animation: 'ios_from_right' }} />
-        <Stack.Screen name="assistant/class/[classId]/recap" options={{ title: 'Rekap Kelas', animation: 'ios_from_right' }} />
+        <Stack.Screen name="assistant/class/[classId]" options={{ title: 'Detail Kelas', ...PAGE_TRANSITION }} />
+        <Stack.Screen name="assistant/class/[classId]/recap" options={{ title: 'Rekap Kelas', ...PAGE_TRANSITION }} />
         <Stack.Screen name="assistant/permissions" options={{ headerShown: false }} />
         <Stack.Screen name="assistant/profile" options={{ headerShown: false }} />
-        <Stack.Screen name="assistant/session/[sessionId]" options={{ title: 'Kelola Sesi', animation: 'ios_from_right' }} />
-        <Stack.Screen name="assistant/recap" options={{ title: 'Rekap Kehadiran', animation: 'ios_from_right' }} />
-        <Stack.Screen name="assistant/qr" options={{ title: 'QR Presensi Sesi', animation: 'ios_from_right' }} />
+        <Stack.Screen name="assistant/session/[sessionId]" options={{ title: 'Kelola Sesi', ...PAGE_TRANSITION }} />
+        <Stack.Screen name="assistant/recap" options={{ title: 'Rekap Kehadiran', ...PAGE_TRANSITION }} />
+        <Stack.Screen name="assistant/qr" options={{ title: 'QR Presensi Sesi', ...PAGE_TRANSITION }} />
       </Stack.Protected>
 
       {/* Aslab adalah role tersendiri dan berada di atas asisten. */}
@@ -175,8 +192,8 @@ export default function AppNavigator() {
           name="aslab/index"
           options={{ title: 'Dashboard Aslab', headerBackVisible: false }}
         />
-        <Stack.Screen name="aslab/class/[classId]" options={{ title: 'Detail Kelas', animation: 'ios_from_right' }} />
-        <Stack.Screen name="aslab/session/[sessionId]" options={{ title: 'Detail Sesi', animation: 'ios_from_right' }} />
+        <Stack.Screen name="aslab/class/[classId]" options={{ title: 'Detail Kelas', ...PAGE_TRANSITION }} />
+        <Stack.Screen name="aslab/session/[sessionId]" options={{ title: 'Detail Sesi', ...PAGE_TRANSITION }} />
       </Stack.Protected>
     </Stack>
     {isStudentTabRoute ? (

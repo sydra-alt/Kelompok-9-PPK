@@ -1,5 +1,4 @@
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { AppText as Text } from '@/components/app-text';
@@ -8,7 +7,7 @@ import { AppIcon, type AppIconName } from '@/components/AppIcon';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-type Variant = 'primary' | 'secondary' | 'ghost';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 interface AppButtonProps {
   title: string;
@@ -33,8 +32,8 @@ export function AppButton({
   const scale = useSharedValue(1);
   const pressStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
-    opacity: scale.value < 1 ? 0.86 : 1,
   }));
+  const resolvedIcon = icon ?? getActionIcon(title);
 
   return (
     <AnimatedPressable
@@ -56,17 +55,26 @@ export function AppButton({
         pressStyle,
         style,
       ]}>
-      {variant === 'primary' && !disabled ? (
-       <LinearGradient
-         colors={['#9B72FF', '#658EFF', '#51A7FF']}
-         start={{ x: 0, y: 0 }}
-         end={{ x: 1, y: 1 }}
-         pointerEvents="none"
-         style={styles.gradientBackground}
-       />
+      {(variant === 'primary' || variant === 'danger') && !disabled ? (
+        <View
+          pointerEvents="none"
+          style={[styles.gradientBackground, variant === 'danger' && styles.dangerGradientBackground]}
+        />
       ) : null}
       <View style={styles.content}>
-        {icon ? <AppIcon name={icon} size={18} color={disabled ? AppColors.textMuted : variant === 'primary' ? AppColors.textOnPrimary : variant === 'secondary' ? AppColors.primary : AppColors.text} /> : null}
+        {resolvedIcon ? (
+          <AppIcon
+            name={resolvedIcon}
+            size={18}
+            color={disabled
+              ? AppColors.textMuted
+              : variant === 'primary' || variant === 'danger'
+                ? AppColors.textOnPrimary
+                : variant === 'secondary'
+                  ? AppColors.primary
+                  : AppColors.text}
+          />
+        ) : null}
         <Text style={[styles.text, textStyles[variant], disabled && styles.disabledText]}>{title}</Text>
       </View>
     </AnimatedPressable>
@@ -89,6 +97,10 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     borderRadius: Radius.pill,
+    experimental_backgroundImage: 'linear-gradient(135deg, #9B72FF 0%, #658EFF 55%, #51A7FF 100%)',
+  },
+  dangerGradientBackground: {
+    experimental_backgroundImage: `linear-gradient(135deg, ${AppColors.dangerGradientStart} 0%, ${AppColors.dangerGradientEnd} 100%)`,
   },
   disabled: {
     backgroundColor: AppColors.neutralSoft,
@@ -108,10 +120,31 @@ const variantStyles = StyleSheet.create({
   primary: { backgroundColor: 'transparent' },
   secondary: { backgroundColor: AppColors.primarySoft },
   ghost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: AppColors.border },
+  danger: { backgroundColor: 'transparent' },
 });
 
 const textStyles = StyleSheet.create({
   primary: { color: AppColors.textOnPrimary },
   secondary: { color: AppColors.primary },
   ghost: { color: AppColors.text },
+  danger: { color: AppColors.textOnPrimary },
 });
+
+function getActionIcon(title: string): AppIconName | undefined {
+  const normalizedTitle = title.toLocaleLowerCase('id');
+  if (/keluar|logout/.test(normalizedTitle)) return 'logout';
+  if (/masuk|login/.test(normalizedTitle)) return 'login';
+  if (/presensi|hadir/.test(normalizedTitle)) return 'checklist';
+  if (/bayar|tagihan/.test(normalizedTitle)) return 'receipt';
+  if (/scan|pindai|qr/.test(normalizedTitle)) return 'qr';
+  if (/pengaturan/.test(normalizedTitle)) return 'settings';
+  if (/izin/.test(normalizedTitle)) return 'permission';
+  if (/hapus|delete/.test(normalizedTitle)) return 'delete';
+  if (/tambah|buat|add|daftar|registrasi/.test(normalizedTitle)) return 'add';
+  if (/edit|ubah|perubahan/.test(normalizedTitle)) return 'edit';
+  if (/coba lagi|muat ulang|refresh/.test(normalizedTitle)) return 'refresh';
+  if (/simpan|kirim|setuju|konfirmasi|lanjut|buka sesi/.test(normalizedTitle)) return 'check';
+  if (/kembali|batal|tutup/.test(normalizedTitle)) return 'arrowLeft';
+  if (/lihat|detail|praktikum/.test(normalizedTitle)) return 'arrowRight';
+  return undefined;
+}

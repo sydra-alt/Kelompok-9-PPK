@@ -63,8 +63,8 @@ const META: Record<FeedbackType, { icon: string; color: string; background: stri
 };
 
 const FEEDBACK_DURATION_MS = 5000;
-const ENTER_DURATION_MS = 260;
-const EXIT_DURATION_MS = 220;
+const ENTER_DURATION_MS = 320;
+const EXIT_DURATION_MS = 280;
 
 export function useFeedbackToast(): FeedbackToastContextValue {
   const value = useContext(FeedbackToastContext);
@@ -158,13 +158,11 @@ function FeedbackToastHost({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const translateX = useSharedValue(-width);
-  const opacity = useSharedValue(0);
   const progress = useSharedValue(1);
 
   useEffect(() => {
     if (!feedback) {
       cancelAnimation(translateX);
-      cancelAnimation(opacity);
       cancelAnimation(progress);
       return;
     }
@@ -178,22 +176,18 @@ function FeedbackToastHost({
           if (finished && manageLifecycle) runOnJS(finishDismiss)(feedback.id);
         },
       );
-      opacity.value = withTiming(0, { duration: EXIT_DURATION_MS });
       return;
     }
 
     cancelAnimation(translateX);
-    cancelAnimation(opacity);
     cancelAnimation(progress);
     translateX.value = -width;
-    opacity.value = 0;
     progress.value = 1;
 
     translateX.value = withTiming(0, {
       duration: ENTER_DURATION_MS,
       easing: Easing.out(Easing.cubic),
     });
-    opacity.value = withTiming(1, { duration: ENTER_DURATION_MS });
     if (manageLifecycle) {
       progress.value = withDelay(
         ENTER_DURATION_MS,
@@ -206,10 +200,9 @@ function FeedbackToastHost({
         ),
       );
     }
-  }, [dismiss, feedback, finishDismiss, manageLifecycle, opacity, progress, translateX, width]);
+  }, [dismiss, feedback, finishDismiss, manageLifecycle, progress, translateX, width]);
 
   const toastStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
     transform: [{ translateX: translateX.value }],
   }));
   const progressStyle = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));

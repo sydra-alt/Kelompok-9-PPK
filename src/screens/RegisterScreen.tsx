@@ -12,6 +12,7 @@ import {
 
 import { AppText as Text, AppTextInput as TextInput } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
+import { AuthBrandHeader } from '@/components/AuthBrandHeader';
 import { AppIcon } from '@/components/AppIcon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
@@ -96,6 +97,7 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.flex}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <AuthBrandHeader />
         <ConnectionBanner isOffline={isOffline} />
 
         {errorBanner ? (
@@ -115,15 +117,6 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
               {isAssistant ? 'Peran Akun: Asisten (Otomatis)' : 'Peran Akun: Praktikan (Terkunci)'}
             </Text>
           </View>
-
-          <Text style={styles.title}>
-            {isAssistant ? 'Buat Akun Asisten' : 'Buat Akun Praktikan'}
-          </Text>
-          <Text style={styles.subtitle}>
-            {isAssistant
-              ? 'Isi identitas sesuai data akademik. Setelah akun dibuat, Aslab dapat menugaskanmu ke kelas praktikum.'
-              : 'Isi identitas sesuai data akademik. Setelah akun dibuat, asisten atau Aslab dapat menambahkanmu ke kelas praktikum yang diikuti.'}
-          </Text>
 
           <View style={styles.field}>
             <Text style={styles.label}>Nama Lengkap</Text>
@@ -182,8 +175,12 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
           <View style={styles.field}>
             <View style={styles.labelRow}>
               <Text style={styles.label}>Kata Sandi</Text>
-              <Pressable onPress={() => setShowPassword((prev) => !prev)}>
-                <Text style={styles.toggleText}>{showPassword ? 'Sembunyikan' : 'Lihat'}</Text>
+              <Pressable
+                onPress={() => setShowPassword((prev) => !prev)}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                accessibilityState={{ selected: showPassword }}>
+                <AppIcon name={showPassword ? 'eyeOff' : 'eye'} size={20} color={AppColors.primary} />
               </Pressable>
             </View>
             <TextInput
@@ -278,17 +275,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: AppColors.primaryDark,
   },
-  title: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: AppColors.text,
-  },
-  subtitle: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: AppColors.textMuted,
-    marginTop: -Spacing.two,
-  },
   field: {
     gap: 6,
   },
@@ -301,11 +287,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: AppColors.text,
-  },
-  toggleText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: AppColors.primary,
   },
   input: {
     minHeight: 48,

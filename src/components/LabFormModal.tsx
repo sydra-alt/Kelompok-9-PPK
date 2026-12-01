@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
   },
   scroll: {
     gap: Spacing.three,

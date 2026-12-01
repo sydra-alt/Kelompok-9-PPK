@@ -162,7 +162,7 @@ function PermissionDecisionContent({
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: AppColors.overlay },
   keyboardView: { width: '100%', maxWidth: 640, maxHeight: '92%' },
-  card: { width: '100%', padding: Spacing.three, borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, backgroundColor: AppColors.surface },
+  card: { width: '100%', padding: Spacing.three, borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, backgroundColor: AppColors.modalSurface },
   content: { gap: Spacing.two + 2 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   title: { flex: 1, color: AppColors.text, fontSize: 18, fontWeight: '800' },

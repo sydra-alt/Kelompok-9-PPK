@@ -1,7 +1,6 @@
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import {
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,6 +15,7 @@ import {
   AppTextInput as TextInput,
 } from "@/components/app-text";
 import { AppButton } from "@/components/AppButton";
+import { AuthBrandHeader } from "@/components/AuthBrandHeader";
 import { AppIcon } from "@/components/AppIcon";
 import { ConnectionBanner } from "@/components/ConnectionBanner";
 import { FeedbackBanner, type FeedbackType } from "@/components/FeedbackBanner";
@@ -23,7 +23,6 @@ import { LoadingState } from "@/components/LoadingState";
 import {
   AppColors,
   CardShadow,
-  HeroGradient,
   Radius,
 } from "@/constants/app-theme";
 import { Spacing } from "@/constants/theme";
@@ -132,7 +131,7 @@ export default function LoginScreen() {
             <AppButton title="Coba Lagi" onPress={retryProfile} />
             <AppButton
               title="Keluar Akun"
-              variant="ghost"
+              variant="danger"
               onPress={() => void logout()}
             />
           </View>
@@ -249,7 +248,7 @@ export default function LoginScreen() {
             />
             <AppButton
               title="Keluar Akun"
-              variant="ghost"
+              variant="danger"
               disabled={submitting}
               onPress={() => void logout()}
             />
@@ -350,7 +349,7 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.flex}
@@ -360,22 +359,7 @@ export default function LoginScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.container}>
-            <View style={styles.hero}>
-              <View style={styles.logoBadge}>
-                <Image
-                  source={require("@/assets/images/logo-TAKTIS.png")}
-                  style={styles.logo}
-                  resizeMode="contain"
-                  accessibilityLabel="Logo TAKTIS"
-                />
-              </View>
-              <Text style={styles.heroEyebrow}>TAKTIS</Text>
-              <Text style={styles.heroTitle}>Presensi Praktikum</Text>
-              <Text style={styles.heroSubtitle}>
-                Masuk menggunakan akun praktikan atau asisten untuk mengakses
-                jadwal, presensi, dan pengajuan izin secara real-time.
-              </Text>
-            </View>
+            <AuthBrandHeader />
 
             <View style={styles.formSection}>
               <ConnectionBanner isOffline={isOffline} />
@@ -459,10 +443,14 @@ export default function LoginScreen() {
                       onPress={() => setShowPassword((prev) => !prev)}
                       hitSlop={8}
                       accessibilityRole="button"
+                      accessibilityLabel={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                      accessibilityState={{ selected: showPassword }}
                     >
-                      <Text style={styles.togglePassword}>
-                        {showPassword ? "Sembunyikan" : "Lihat"}
-                      </Text>
+                      <AppIcon
+                        name={showPassword ? "eyeOff" : "eye"}
+                        size={20}
+                        color={AppColors.primary}
+                      />
                     </Pressable>
                   </View>
                 </View>
@@ -497,19 +485,6 @@ export default function LoginScreen() {
                 />
               </View>
 
-              <View style={styles.roleInfoCard}>
-                <View style={styles.roleInfoHeading}>
-                  <AppIcon name="lock" size={16} color={AppColors.primary} />
-                  <Text style={styles.roleInfoTitle}>
-                    Informasi Peran & Otorisasi
-                  </Text>
-                </View>
-                <Text style={styles.roleInfoText}>
-                  Praktikan dan Asisten dapat mendaftar mandiri sesuai perannya.
-                  Akun Aslab ditetapkan oleh administrator Firebase untuk
-                  mengelola kelas, lab, dan penugasan.
-                </Text>
-              </View>
             </View>
           </View>
         </ScrollView>
@@ -524,7 +499,7 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    backgroundColor: AppColors.primary,
+    backgroundColor: 'transparent',
   },
   loadingRoot: {
     flex: 1,
@@ -548,43 +523,6 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     gap: Spacing.four,
     paddingBottom: Spacing.five,
-  },
-  hero: {
-    backgroundColor: AppColors.primary,
-    experimental_backgroundImage: HeroGradient,
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.five,
-    paddingBottom: Spacing.five + Spacing.two,
-    borderBottomLeftRadius: Radius.xl,
-    borderBottomRightRadius: Radius.xl,
-    gap: Spacing.two,
-  },
-  logoBadge: {
-    alignSelf: "flex-start",
-    width: 104,
-    height: 82,
-    justifyContent: "center",
-    alignItems: "center",
-    borderRadius: Radius.lg,
-    backgroundColor: AppColors.surface,
-    marginBottom: Spacing.two,
-  },
-  logo: { width: 100, height: 78 },
-  heroEyebrow: {
-    color: "rgba(255,255,255,0.75)",
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 1.5,
-  },
-  heroTitle: {
-    color: AppColors.textOnPrimary,
-    fontSize: 30,
-    fontWeight: "800",
-  },
-  heroSubtitle: {
-    color: "rgba(255,255,255,0.88)",
-    fontSize: 14,
-    lineHeight: 21,
   },
   formSection: {
     paddingHorizontal: Spacing.four,
@@ -697,30 +635,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: AppColors.textMuted,
     fontWeight: "600",
-  },
-  roleInfoCard: {
-    backgroundColor: AppColors.primarySoft,
-    borderRadius: Radius.md,
-    padding: Spacing.three,
-    gap: 4,
-  },
-  roleInfoTitle: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: AppColors.primaryDark,
-  },
-  roleInfoHeading: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.two,
-  },
-  roleInfoText: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: AppColors.neutral,
-  },
-  roleInfoBold: {
-    fontWeight: "700",
-    color: AppColors.primaryDark,
   },
 });

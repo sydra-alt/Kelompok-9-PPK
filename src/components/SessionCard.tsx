@@ -21,6 +21,7 @@ interface SessionCardProps {
   attended?: boolean;
   attendanceStatus?: AttendanceStatus;
   meetingLabel?: string;
+  highlighted?: boolean;
   /** Status pengajuan izin pada sesi ini bila ada (alur praktikan). */
   permissionStatus?: PermissionStatus;
   /** Slot tambahan di bagian bawah kartu (mis. aksi asisten). */
@@ -35,6 +36,7 @@ export function SessionCard({
   attended,
   attendanceStatus,
   meetingLabel,
+  highlighted = false,
   permissionStatus,
   footer,
   testID,
@@ -57,8 +59,12 @@ export function SessionCard({
       accessibilityRole="button"
       accessibilityLabel={`${session.className}, ${session.practicalName}`}
       entering={FadeInDown.springify().damping(18).mass(0.8)}
-      style={[styles.card, pressStyle]}>
-      <View style={[styles.accentBar, effectiveStatus === 'open' && styles.accentBarOpen]} />
+      style={[
+        styles.card,
+        (highlighted || effectiveStatus === 'open') && styles.cardHighlighted,
+        pressStyle,
+      ]}>
+      <View style={[styles.accentBar, (highlighted || effectiveStatus === 'open') && styles.accentBarOpen]} />
       <View style={styles.body}>
         <View style={styles.headerRow}>
           <View style={styles.titleBlock}>
@@ -131,12 +137,15 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...CardShadow,
   },
+  cardHighlighted: {
+    borderColor: AppColors.primary,
+  },
   accentBar: {
     width: 5,
     backgroundColor: AppColors.border,
   },
   accentBarOpen: {
-    backgroundColor: AppColors.success,
+    backgroundColor: AppColors.primary,
   },
   body: {
     flex: 1,

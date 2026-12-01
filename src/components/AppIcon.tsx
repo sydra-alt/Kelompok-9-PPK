@@ -38,7 +38,13 @@ const ICONS = {
   inbox: ['tray.fill', 'inbox'],
   add: ['plus', 'add'],
   edit: ['pencil', 'edit'],
+  logout: ['rectangle.portrait.and.arrow.right', 'logout'],
+  login: ['arrow.right', 'login'],
+  eye: ['eye.fill', 'visibility'],
+  eyeOff: ['eye.slash.fill', 'visibility_off'],
+  refresh: ['arrow.clockwise', 'refresh'],
   arrowRight: ['chevron.right', 'chevron_right'],
+  arrowLeft: ['chevron.left', 'chevron_left'],
   check: ['checkmark', 'check'],
 } as const satisfies Record<string, readonly [SFSymbol, string]>;
 

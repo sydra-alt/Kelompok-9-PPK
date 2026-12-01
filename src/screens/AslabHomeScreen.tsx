@@ -1031,6 +1031,8 @@ export default function AslabHomeScreen() {
                   </Text>
                 </View>
                 <Pressable onPress={() => void logout()} style={styles.logout}>
+                  <View pointerEvents="none" style={styles.logoutGradient} />
+                  <AppIcon name="logout" size={14} color={AppColors.textOnPrimary} />
                   <Text style={styles.logoutText}>Keluar</Text>
                 </Pressable>
               </View>
@@ -1800,7 +1802,8 @@ const styles = StyleSheet.create({
   greeting: { color: 'rgba(255,255,255,.8)', fontSize: 12 },
   name: { color: AppColors.textOnPrimary, fontSize: 19, fontWeight: '800' },
   meta: { color: 'rgba(255,255,255,.85)', fontSize: 12 },
-  logout: { padding: 9, borderRadius: Radius.pill, backgroundColor: 'rgba(255,255,255,.18)' },
+  logout: { position: 'relative', overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 9, borderRadius: Radius.pill },
+  logoutGradient: { ...StyleSheet.absoluteFill, experimental_backgroundImage: `linear-gradient(135deg, ${AppColors.dangerGradientStart} 0%, ${AppColors.dangerGradientEnd} 100%)` },
   logoutText: { color: AppColors.textOnPrimary, fontWeight: '700' },
   statsRow: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1, minHeight: 72, backgroundColor: 'rgba(255,255,255,.16)', borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', gap: 2 },
@@ -1847,10 +1850,10 @@ const styles = StyleSheet.create({
   addButton: { width: 44, height: 44, borderRadius: Radius.pill, backgroundColor: AppColors.primary, alignItems: 'center', justifyContent: 'center' },
   modalBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.three, backgroundColor: AppColors.overlay },
   modalKeyboard: { width: '100%', maxWidth: 560, justifyContent: 'center', alignItems: 'center' },
-  modalCard: { width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: AppColors.surface, borderRadius: Radius.xl, padding: Spacing.four, gap: Spacing.three },
+  modalCard: { width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: AppColors.modalSurface, borderRadius: Radius.xl, padding: Spacing.four, gap: Spacing.three },
   reviewBackdrop: { justifyContent: 'flex-end', padding: 0 },
   reviewKeyboard: { flex: 1, justifyContent: 'flex-end' },
-  reviewModal: { width: '100%', maxWidth: 760, maxHeight: '92%', alignSelf: 'center', backgroundColor: AppColors.surface, borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, padding: Spacing.four, paddingBottom: Spacing.four, gap: Spacing.three, marginTop: 'auto' },
+  reviewModal: { width: '100%', maxWidth: 760, maxHeight: '92%', alignSelf: 'center', backgroundColor: AppColors.modalSurface, borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, padding: Spacing.four, paddingBottom: Spacing.four, gap: Spacing.three, marginTop: 'auto' },
   reviewRows: { maxHeight: '55%' },
   reviewRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: AppColors.border },
 });

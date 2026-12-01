@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
     maxWidth: 420,
     padding: Spacing.four,
     borderRadius: Radius.xl,
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
   },
   keyboardView: { width: '100%', justifyContent: 'center', alignItems: 'center' },
   iconWrap: {

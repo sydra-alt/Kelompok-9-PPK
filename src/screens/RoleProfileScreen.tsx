@@ -64,7 +64,8 @@ export default function RoleProfileScreen() {
           disabled={loggingOut}
           onPress={() => setLogoutConfirmationVisible(true)}
           style={({ pressed }) => [styles.logoutButton, pressed && styles.pressed]}>
-          <AppIcon name="close" size={18} color={AppColors.danger} />
+          <View pointerEvents="none" style={styles.logoutGradient} />
+          <AppIcon name="logout" size={18} color={AppColors.textOnPrimary} />
           <Text style={styles.logoutText}>{loggingOut ? 'Keluar...' : 'Keluar dari akun'}</Text>
         </Pressable>
       </ScrollView>
@@ -74,7 +75,7 @@ export default function RoleProfileScreen() {
         message="Kamu perlu masuk kembali untuk mengakses data praktikum."
         confirmLabel="Keluar"
         loadingLabel="Keluar..."
-        icon="close"
+        icon="logout"
         loading={loggingOut}
         onCancel={() => setLogoutConfirmationVisible(false)}
         onConfirm={() => void handleLogout()}
@@ -107,7 +108,8 @@ const styles = StyleSheet.create({
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   infoLabel: { width: 76, color: AppColors.textMuted, fontSize: 13 },
   infoValue: { flex: 1, color: AppColors.text, fontSize: 13, fontWeight: '600' },
-  logoutButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two, minHeight: 48, borderRadius: Radius.md, borderWidth: 1, borderColor: AppColors.dangerSoft, backgroundColor: AppColors.surface },
-  logoutText: { color: AppColors.danger, fontSize: 14, fontWeight: '700' },
+  logoutButton: { position: 'relative', overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two, minHeight: 48, borderRadius: Radius.md },
+  logoutGradient: { ...StyleSheet.absoluteFill, experimental_backgroundImage: `linear-gradient(135deg, ${AppColors.dangerGradientStart} 0%, ${AppColors.dangerGradientEnd} 100%)` },
+  logoutText: { color: AppColors.textOnPrimary, fontSize: 14, fontWeight: '700' },
   pressed: { opacity: 0.75 },
 });

@@ -55,6 +55,7 @@ export function ConfirmDeleteModal({
             </Pressable>
             <AppButton
               title={loading ? loadingLabel : confirmLabel}
+              variant="danger"
               onPress={onConfirm}
               disabled={loading}
               style={styles.deleteButton}
@@ -80,7 +81,7 @@ const styles = StyleSheet.create({
     maxWidth: 420,
     padding: Spacing.four,
     borderRadius: Radius.xl,
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
   },
   iconWrap: {
     width: 48,

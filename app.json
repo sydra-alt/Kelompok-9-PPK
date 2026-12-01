@@ -30,6 +30,13 @@
     "plugins": [
       "expo-router",
       [
+        "expo-status-bar",
+        {
+          "hidden": false,
+          "style": "dark"
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Izinkan aplikasi menggunakan lokasi saat presensi dan menampilkan posisi Anda di peta."

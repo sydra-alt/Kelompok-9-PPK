@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
     maxWidth: 440,
     padding: Spacing.four,
     borderRadius: Radius.xl,
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
     gap: Spacing.three,
   },
   title: {

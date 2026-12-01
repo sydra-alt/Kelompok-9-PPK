@@ -74,7 +74,7 @@ export default function RoleSelectionScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.container}>
           <View style={styles.hero}>
@@ -191,7 +191,7 @@ function Section({ step, title, children }: { step: string; title: string; child
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: AppColors.primary,
+    backgroundColor: 'transparent',
   },
   scroll: {
     flexGrow: 1,
