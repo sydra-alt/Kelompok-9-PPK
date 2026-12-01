@@ -145,7 +145,9 @@ function SessionFormContent({
     String(initialData?.gracePeriodMinutes ?? selectedClass?.gracePeriodMinutes ?? 15),
   );
   const [error, setError] = useState<string | null>(null);
-  const [invalidFields, setInvalidFields] = useState<('class' | 'lab' | 'date' | 'start' | 'end')[]>([]);
+  const [invalidFields, setInvalidFields] = useState<
+    ('class' | 'lab' | 'date' | 'start' | 'end' | 'grace')[]
+  >([]);
   const [submitting, setSubmitting] = useState(false);
 
   const clearFieldErrors = () => {
@@ -224,6 +226,7 @@ function SessionFormContent({
     }
     const gracePeriodMinutes = Number(gracePeriodText.trim());
     if (!Number.isInteger(gracePeriodMinutes) || gracePeriodMinutes < 0 || gracePeriodMinutes > 1440) {
+      setInvalidFields(['grace']);
       setError('Batas toleransi harus berupa bilangan bulat 0–1440 menit.');
       return;
     }
@@ -401,7 +404,7 @@ function SessionFormContent({
                 keyboardType="number-pad"
                 placeholder="15"
                 placeholderTextColor={AppColors.textMuted}
-                style={styles.input}
+                style={[styles.input, invalidFields.includes('grace') && styles.invalidOutline]}
               />
             </View>
           ) : null}

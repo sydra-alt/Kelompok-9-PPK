@@ -11,6 +11,7 @@ import {
 
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
+import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
@@ -39,9 +40,17 @@ export function ConfirmActionModal({
 }: ConfirmActionModalProps) {
   const isOpening = action === 'open';
   const [gracePeriodText, setGracePeriodText] = useState(String(defaultGracePeriodMinutes));
+  const [showGracePeriodError, setShowGracePeriodError] = useState(false);
   const gracePeriodMinutes = Number(gracePeriodText.trim());
   const validGracePeriod =
     Number.isInteger(gracePeriodMinutes) && gracePeriodMinutes >= 0 && gracePeriodMinutes <= 1440;
+  const handleConfirm = () => {
+    if (isOpening && !validGracePeriod) {
+      setShowGracePeriodError(true);
+      return;
+    }
+    onConfirm(isOpening ? gracePeriodMinutes : undefined);
+  };
 
   return (
     <AnimatedModal
@@ -66,21 +75,28 @@ export function ConfirmActionModal({
           </Text>
               {isOpening ? (
                 <>
+                  {showGracePeriodError && !validGracePeriod ? (
+                    <FeedbackBanner
+                      type="error"
+                      title="Batas toleransi tidak valid"
+                      message="Masukkan bilangan bulat 0–1440 menit."
+                    />
+                  ) : null}
                   <View style={styles.gracePeriodField}>
                     <Text style={styles.gracePeriodLabel}>Batas toleransi keterlambatan (menit)</Text>
                     <Text style={styles.policyText}>Kebijakan kelas: {classGracePeriodMinutes} menit.</Text>
                     <TextInput
                       value={gracePeriodText}
-                      onChangeText={setGracePeriodText}
+                      onChangeText={(text) => {
+                        setGracePeriodText(text);
+                        setShowGracePeriodError(false);
+                      }}
                       keyboardType="number-pad"
                       placeholder="15"
                       placeholderTextColor={AppColors.textMuted}
-                      style={styles.gracePeriodInput}
+                      style={[styles.gracePeriodInput, showGracePeriodError && !validGracePeriod && styles.inputError]}
                       accessibilityLabel="Batas toleransi keterlambatan sesi"
                     />
-                    {!validGracePeriod ? (
-                      <Text style={styles.validationError}>Masukkan bilangan bulat 0–1440 menit.</Text>
-                    ) : null}
                   </View>
                 </>
               ) : null}
@@ -90,8 +106,7 @@ export function ConfirmActionModal({
                 </Pressable>
                 <AppButton
                   title={isOpening ? 'Ya, buka sesi' : 'Ya, tutup sesi'}
-                  onPress={() => onConfirm(isOpening ? gracePeriodMinutes : undefined)}
-                  disabled={isOpening && !validGracePeriod}
+                  onPress={handleConfirm}
                   style={styles.confirmButton}
                 />
               </View>
@@ -142,7 +157,7 @@ const styles = StyleSheet.create({
     color: AppColors.text,
     backgroundColor: AppColors.background,
   },
-  validationError: { color: AppColors.danger, fontSize: 12 },
+  inputError: { borderColor: AppColors.danger, backgroundColor: AppColors.dangerSoft },
   gracePeriodLabel: { color: AppColors.text, fontSize: 13, fontWeight: '800' },
   policyText: { color: AppColors.textMuted, fontSize: 12 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.four },

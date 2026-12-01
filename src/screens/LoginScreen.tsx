@@ -120,7 +120,14 @@ export default function LoginScreen() {
     const handleCompleteProfile = async () => {
       const errors = validateProfileCompletion(profileName, profileNim);
       setFieldErrors(errors);
-      if (hasErrors(errors)) return;
+      if (hasErrors(errors)) {
+        setFeedback({
+          type: 'error',
+          title: 'Profil belum lengkap',
+          message: Object.values(errors).find(Boolean) ?? 'Periksa kembali data profil.',
+        });
+        return;
+      }
 
       setSubmitting(true);
       setFeedback(null);
@@ -163,12 +170,14 @@ export default function LoginScreen() {
               <TextInput
                 value={profileName}
                 editable={!submitting}
-                onChangeText={setProfileName}
+                onChangeText={(text) => {
+                  setProfileName(text);
+                  if (fieldErrors.name) setFieldErrors((previous) => ({ ...previous, name: undefined }));
+                }}
                 placeholder="Contoh: Ahmad Fauzan"
                 placeholderTextColor={AppColors.textMuted}
                 style={[styles.input, fieldErrors.name && styles.inputError]}
               />
-              {fieldErrors.name ? <Text style={styles.fieldError}>{fieldErrors.name}</Text> : null}
             </View>
 
             <View style={styles.field}>
@@ -176,16 +185,16 @@ export default function LoginScreen() {
               <TextInput
                 value={profileNim}
                 editable={!submitting}
-                onChangeText={(text) => setProfileNim(text.replace(/\D/g, ''))}
+                onChangeText={(text) => {
+                  setProfileNim(text.replace(/\D/g, ''));
+                  if (fieldErrors.identifier) setFieldErrors((previous) => ({ ...previous, identifier: undefined }));
+                }}
                 placeholder="Contoh: 2211102001"
                 placeholderTextColor={AppColors.textMuted}
                 keyboardType="number-pad"
                 autoCapitalize="none"
                 style={[styles.input, fieldErrors.identifier && styles.inputError]}
               />
-              {fieldErrors.identifier ? (
-                <Text style={styles.fieldError}>{fieldErrors.identifier}</Text>
-              ) : null}
             </View>
 
             <AppButton
@@ -208,13 +217,29 @@ export default function LoginScreen() {
   const handleLogin = async () => {
     const errors = validateLogin(email, password);
     setFieldErrors(errors);
-    if (hasErrors(errors)) return;
+    if (hasErrors(errors)) {
+      setFeedback({
+        type: 'error',
+        title: 'Data login belum valid',
+        message: Object.values(errors).find(Boolean) ?? 'Periksa email dan kata sandi.',
+      });
+      return;
+    }
 
     setSubmitting(true);
     setFeedback(null);
     try {
       await signIn(email, password);
     } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err && typeof err.code === 'string'
+          ? err.code
+          : '';
+      if (['auth/wrong-password', 'auth/invalid-credential', 'auth/invalid-login-credentials'].includes(code)) {
+        setFieldErrors((previous) => ({ ...previous, password: 'Kata sandi tidak cocok.' }));
+      } else if (code === 'auth/user-not-found') {
+        setFieldErrors((previous) => ({ ...previous, email: 'Akun dengan email tersebut tidak ditemukan.' }));
+      }
       setFeedback({
         type: 'error',
         title: 'Gagal masuk',
@@ -232,6 +257,11 @@ export default function LoginScreen() {
         ...prev,
         email: 'Masukkan email terlebih dahulu untuk mengatur ulang kata sandi.',
       }));
+      setFeedback({
+        type: 'error',
+        title: 'Email diperlukan',
+        message: 'Masukkan email terlebih dahulu untuk mengatur ulang kata sandi.',
+      });
       return;
     }
     setSubmitting(true);
@@ -304,11 +334,6 @@ export default function LoginScreen() {
                     autoCorrect={false}
                     style={[styles.input, fieldErrors.email && styles.inputError]}
                   />
-                  {fieldErrors.email ? (
-                    <Text testID="login-email-error" style={styles.fieldError}>
-                      {fieldErrors.email}
-                    </Text>
-                  ) : null}
                 </View>
 
                 <View style={styles.field}>
@@ -345,11 +370,6 @@ export default function LoginScreen() {
                       <Text style={styles.togglePassword}>{showPassword ? 'Sembunyikan' : 'Lihat'}</Text>
                     </Pressable>
                   </View>
-                  {fieldErrors.password ? (
-                    <Text testID="login-password-error" style={styles.fieldError}>
-                      {fieldErrors.password}
-                    </Text>
-                  ) : null}
                 </View>
 
                 <AppButton
@@ -549,11 +569,6 @@ const styles = StyleSheet.create({
   inputError: {
     borderColor: AppColors.danger,
     backgroundColor: AppColors.dangerSoft,
-  },
-  fieldError: {
-    fontSize: 12,
-    color: AppColors.danger,
-    fontWeight: '600',
   },
   dividerRow: {
     flexDirection: 'row',

@@ -8,7 +8,7 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -188,35 +188,43 @@ function FeedbackToastHost({ feedback, dismiss, finishDismiss }: FeedbackToastHo
 
   const meta = META[feedback.type];
   return (
-    <View pointerEvents="box-none" style={styles.overlay}>
-      <Animated.View
-        pointerEvents="box-none"
-        style={[styles.positioner, { top: insets.top + Spacing.two }, toastStyle]}>
-        <View
-          testID={feedback.testID}
-          accessibilityRole="alert"
+    <Modal
+      visible
+      transparent
+      animationType="none"
+      presentationStyle="overFullScreen"
+      statusBarTranslucent
+      onRequestClose={() => dismiss(feedback.id, true)}>
+      <View pointerEvents="box-none" style={styles.overlay}>
+        <Animated.View
           pointerEvents="box-none"
-          style={[styles.banner, { backgroundColor: meta.background, borderColor: meta.color }]}>
-          <View pointerEvents="none">
-            <AppIcon name={meta.icon} size={20} color={meta.color} />
+          style={[styles.positioner, { top: insets.top + Spacing.two }, toastStyle]}>
+          <View
+            testID={feedback.testID}
+            accessibilityRole="alert"
+            pointerEvents="box-none"
+            style={[styles.banner, { backgroundColor: meta.background, borderColor: meta.color }]}>
+            <View pointerEvents="none">
+              <AppIcon name={meta.icon} size={20} color={meta.color} />
+            </View>
+            <View style={styles.content} pointerEvents="none">
+              <Text style={[styles.title, { color: meta.color }]}>{feedback.title}</Text>
+              <Text style={styles.message}>{feedback.message}</Text>
+            </View>
+            <Pressable
+              onPress={() => dismiss(feedback.id, true)}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Tutup pesan">
+              <AppIcon name="close" size={18} color={meta.color} />
+            </Pressable>
+            <View pointerEvents="none" style={styles.progressTrack}>
+              <Animated.View style={[styles.progressFill, { backgroundColor: meta.color }, progressStyle]} />
+            </View>
           </View>
-          <View style={styles.content} pointerEvents="none">
-            <Text style={[styles.title, { color: meta.color }]}>{feedback.title}</Text>
-            <Text style={styles.message}>{feedback.message}</Text>
-          </View>
-          <Pressable
-            onPress={() => dismiss(feedback.id, true)}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel="Tutup pesan">
-            <AppIcon name="close" size={18} color={meta.color} />
-          </Pressable>
-          <View pointerEvents="none" style={styles.progressTrack}>
-            <Animated.View style={[styles.progressFill, { backgroundColor: meta.color }, progressStyle]} />
-          </View>
-        </View>
-      </Animated.View>
-    </View>
+        </Animated.View>
+      </View>
+    </Modal>
   );
 }
 

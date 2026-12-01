@@ -34,6 +34,7 @@ export function MemberFormModal({
   const [matchedStudent, setMatchedStudent] = useState<UserProfile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lookupMessage, setLookupMessage] = useState<string | null>(null);
+  const [invalidIdentifier, setInvalidIdentifier] = useState(false);
   const [searching, setSearching] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -43,12 +44,14 @@ export function MemberFormModal({
       setError('Masukkan NIM praktikan terlebih dahulu.');
       setMatchedStudent(null);
       setLookupMessage(null);
+      setInvalidIdentifier(true);
       return;
     }
 
     setSearching(true);
     setError(null);
     setLookupMessage(null);
+    setInvalidIdentifier(false);
     setMatchedStudent(null);
     try {
       const result = await onLookup(nim);
@@ -56,6 +59,7 @@ export function MemberFormModal({
         setMatchedStudent(result);
         setLookupMessage('Akun praktikan ditemukan. Pastikan nama dan NIM sesuai sebelum menambahkan.');
       } else {
+        setInvalidIdentifier(true);
         setLookupMessage('Akun praktikan dengan NIM ini tidak ditemukan. Pastikan praktikan sudah membuat akun.');
       }
     } catch (err) {
@@ -68,6 +72,7 @@ export function MemberFormModal({
   const handleSubmit = async () => {
     if (!targetClass || !matchedStudent) {
       setError('Cari dan pilih akun praktikan terlebih dahulu.');
+      setInvalidIdentifier(true);
       return;
     }
 
@@ -84,6 +89,7 @@ export function MemberFormModal({
       setStudentIdentifier('');
       setMatchedStudent(null);
       setLookupMessage(null);
+      setInvalidIdentifier(false);
       onClose();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Gagal menambahkan peserta.');
@@ -108,8 +114,15 @@ export function MemberFormModal({
             Kelas: <Text style={styles.bold}>{targetClass?.name}</Text> • {targetClass?.practicalName}
           </Text>
 
-          {error ? <FeedbackBanner type="error" title="Aksi peserta gagal" message={error} /> : null}
-          {lookupMessage ? <FeedbackBanner type={matchedStudent ? 'success' : 'info'} title={matchedStudent ? 'Praktikan ditemukan' : 'Hasil pencarian'} message={lookupMessage} /> : null}
+          {error ? (
+            <FeedbackBanner type="error" title="Aksi peserta gagal" message={error} />
+          ) : lookupMessage ? (
+            <FeedbackBanner
+              type={matchedStudent ? 'success' : 'info'}
+              title={matchedStudent ? 'Praktikan ditemukan' : 'Hasil pencarian'}
+              message={lookupMessage}
+            />
+          ) : null}
 
           <View style={styles.field}>
             <Text style={styles.label}>NIM Praktikan</Text>
@@ -121,11 +134,12 @@ export function MemberFormModal({
                 setMatchedStudent(null);
                 setLookupMessage(null);
                 setError(null);
+                setInvalidIdentifier(false);
               }}
               placeholder="Masukkan NIM praktikan"
               placeholderTextColor={AppColors.textMuted}
               autoCapitalize="none"
-              style={styles.input}
+              style={[styles.input, invalidIdentifier && styles.invalidInput]}
             />
           </View>
 
@@ -137,9 +151,6 @@ export function MemberFormModal({
             style={styles.lookupButton}
           />
 
-          {lookupMessage ? (
-            <Text style={matchedStudent ? styles.successText : styles.hintText}>{lookupMessage}</Text>
-          ) : null}
           {matchedStudent ? (
             <View style={styles.matchCard}>
               <Text style={styles.matchName}>{matchedStudent.name}</Text>
@@ -201,18 +212,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: AppColors.primary,
   },
-  errorText: {
-    color: AppColors.danger,
-    fontSize: 13,
-    backgroundColor: AppColors.dangerSoft,
-    padding: Spacing.two,
-    borderRadius: Radius.md,
-  },
-  successText: {
-    color: AppColors.success,
-    fontSize: 13,
-    lineHeight: 19,
-  },
   hintText: {
     color: AppColors.textMuted,
     fontSize: 13,
@@ -247,6 +246,10 @@ const styles = StyleSheet.create({
     color: AppColors.text,
     backgroundColor: AppColors.background,
   },
+  invalidInput: {
+    borderColor: AppColors.danger,
+    borderWidth: 2,
+  },
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -274,4 +277,3 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 });
-

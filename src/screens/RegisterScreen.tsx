@@ -50,12 +50,16 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
     if (fieldErrors[key]) {
       setFieldErrors((prev) => ({ ...prev, [key]: undefined }));
     }
+    setErrorBanner(null);
   };
 
   const handleRegister = async () => {
     const errors = validateRegister({ name, identifier, email, password, confirmPassword });
     setFieldErrors(errors);
-    if (hasErrors(errors)) return;
+    if (hasErrors(errors)) {
+      setErrorBanner(Object.values(errors).find(Boolean) ?? 'Periksa kembali data pendaftaran.');
+      return;
+    }
 
     setSubmitting(true);
     setErrorBanner(null);
@@ -67,6 +71,13 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
       }
       // AuthContext routes the new account after its profile is created.
     } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err && typeof err.code === 'string'
+          ? err.code
+          : '';
+      if (code === 'auth/email-already-in-use') {
+        setFieldErrors((previous) => ({ ...previous, email: 'Email ini sudah terdaftar.' }));
+      }
       setErrorBanner(
         getErrorMessage(
           err,
@@ -129,7 +140,6 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
               autoCapitalize="words"
               style={[styles.input, fieldErrors.name && styles.inputError]}
             />
-            {fieldErrors.name ? <Text style={styles.fieldError}>{fieldErrors.name}</Text> : null}
           </View>
 
           <View style={styles.field}>
@@ -148,9 +158,6 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
               autoCapitalize="none"
               style={[styles.input, fieldErrors.identifier && styles.inputError]}
             />
-            {fieldErrors.identifier ? (
-              <Text style={styles.fieldError}>{fieldErrors.identifier}</Text>
-            ) : null}
           </View>
 
           <View style={styles.field}>
@@ -170,7 +177,6 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
               autoCorrect={false}
               style={[styles.input, fieldErrors.email && styles.inputError]}
             />
-            {fieldErrors.email ? <Text style={styles.fieldError}>{fieldErrors.email}</Text> : null}
           </View>
 
           <View style={styles.field}>
@@ -194,9 +200,6 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
               autoCapitalize="none"
               style={[styles.input, fieldErrors.password && styles.inputError]}
             />
-            {fieldErrors.password ? (
-              <Text style={styles.fieldError}>{fieldErrors.password}</Text>
-            ) : null}
           </View>
 
           <View style={styles.field}>
@@ -215,9 +218,6 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
               autoCapitalize="none"
               style={[styles.input, fieldErrors.confirmPassword && styles.inputError]}
             />
-            {fieldErrors.confirmPassword ? (
-              <Text style={styles.fieldError}>{fieldErrors.confirmPassword}</Text>
-            ) : null}
           </View>
 
           <AppButton
@@ -320,10 +320,5 @@ const styles = StyleSheet.create({
   inputError: {
     borderColor: AppColors.danger,
     backgroundColor: AppColors.dangerSoft,
-  },
-  fieldError: {
-    fontSize: 12,
-    color: AppColors.danger,
-    fontWeight: '600',
   },
 });

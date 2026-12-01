@@ -237,13 +237,6 @@ const styles = StyleSheet.create({
     color: AppColors.text,
     marginTop: 2,
   },
-  errorText: {
-    color: AppColors.danger,
-    fontSize: 13,
-    backgroundColor: AppColors.dangerSoft,
-    padding: Spacing.two,
-    borderRadius: Radius.md,
-  },
   infoSection: {
     backgroundColor: AppColors.background,
     borderRadius: Radius.md,

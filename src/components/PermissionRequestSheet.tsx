@@ -124,11 +124,6 @@ export function PermissionRequestSheet({
               textAlignVertical="top"
               style={[styles.input, validationError && styles.inputError]}
             />
-            {validationError ? (
-              <Text testID="permission-reason-error" style={styles.errorText}>
-                {validationError}
-              </Text>
-            ) : null}
           </View>
 
           <View style={styles.templateSection}>
@@ -272,11 +267,6 @@ const styles = StyleSheet.create({
   inputError: {
     borderColor: AppColors.danger,
     backgroundColor: AppColors.dangerSoft,
-  },
-  errorText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: AppColors.danger,
   },
   templateSection: {
     gap: 6,
