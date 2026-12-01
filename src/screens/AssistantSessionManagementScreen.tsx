@@ -7,6 +7,7 @@ import { Pressable,
   StyleSheet,
   View
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
@@ -45,6 +46,7 @@ export default function AssistantSessionManagementScreen() {
   }>();
 
   const { profile } = useAuth();
+  const insets = useSafeAreaInsets();
   const dummyAssistant = getUserById(assistantId);
   const assistantName = profile?.name ?? dummyAssistant?.name ?? 'Asisten';
 
@@ -176,7 +178,7 @@ export default function AssistantSessionManagementScreen() {
 
   return (
     <>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 126 + insets.bottom }]}>
         {feedback ? (
           <FeedbackBanner
             type={feedback.type}
@@ -299,22 +301,24 @@ export default function AssistantSessionManagementScreen() {
         </View>
       </ScrollView>
 
-      <View style={styles.bottomActions}>
-        <AppButton
-          testID="assistant-session-action"
-          title={
-            effectiveStatus === 'open'
-              ? 'Tutup Sesi'
-              : effectiveStatus === 'closed'
-                ? 'Sesi Ditutup'
-                : isInsideScheduledWindow
-                  ? 'Buka Sesi'
-                  : 'Buka saat jam sesi'
-          }
-          onPress={() => setPendingAction(action)}
-          disabled={!canChangeStatus}
-          style={styles.statusAction}
-        />
+      <View style={[styles.bottomActions, { bottom: insets.bottom + Spacing.four }]}>
+        <View style={styles.statusActionShadow}>
+          <AppButton
+            testID="assistant-session-action"
+            title={
+              effectiveStatus === 'open'
+                ? 'Tutup Sesi'
+                : effectiveStatus === 'closed'
+                  ? 'Sesi Ditutup'
+                  : isInsideScheduledWindow
+                    ? 'Buka Sesi'
+                    : 'Buka saat jam sesi'
+            }
+            onPress={() => setPendingAction(action)}
+            disabled={!canChangeStatus}
+            style={styles.statusAction}
+          />
+        </View>
         <Pressable
           testID="session-qr-fab"
           accessibilityRole="button"
@@ -384,18 +388,23 @@ const styles = StyleSheet.create({
   bottomActions: {
     position: 'absolute',
     right: 0,
-    bottom: Spacing.three,
     left: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
   },
+  statusActionShadow: { flex: 1, borderRadius: Radius.pill, elevation: 8, ...CardShadow },
   statusAction: { flex: 1 },
   qrAction: {
     minHeight: 48, borderRadius: Radius.pill, paddingHorizontal: Spacing.three,
     flexDirection: 'row', alignItems: 'center', gap: 8,
     backgroundColor: AppColors.primary,
+    elevation: 8,
+    shadowColor: '#3971BB',
+    shadowOpacity: 0.22,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
   },
   qrActionDisabled: { opacity: 0.45 },
   qrFabPressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },

@@ -271,7 +271,7 @@ function SummaryItem({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: AppColors.background },
+  root: { flex: 1, backgroundColor: 'transparent' },
   content: {
     width: '100%',
     maxWidth: 720,

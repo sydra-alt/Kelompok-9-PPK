@@ -140,7 +140,7 @@ export default function AssistantPermissionsScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: AppColors.background },
+  root: { flex: 1, backgroundColor: 'transparent' },
   content: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: Spacing.three, paddingBottom: 28 },
   header: { gap: Spacing.three, marginBottom: Spacing.two },
   summaryCard: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.lg, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.surface, ...CardShadow },

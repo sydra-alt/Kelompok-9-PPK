@@ -95,7 +95,7 @@ function InfoRow({ icon, label, value }: { icon: 'person' | 'receipt' | 'info' |
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: AppColors.background },
+  root: { flex: 1, backgroundColor: 'transparent' },
   content: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three, paddingBottom: 36 },
   profileCard: { alignItems: 'center', padding: Spacing.four, borderRadius: Radius.lg, backgroundColor: AppColors.surface, borderWidth: 1, borderColor: AppColors.border, ...CardShadow },
   avatar: { width: 76, height: 76, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: AppColors.primarySoft },

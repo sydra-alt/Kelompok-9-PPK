@@ -74,6 +74,8 @@ const PAGE_TRANSITION = {
   },
 } as const;
 
+const MAIN_NAVIGATION_CONTENT = { backgroundColor: 'transparent' } as const;
+
 export default function AppNavigator() {
   const { status, profile } = useAuth();
   const pathname = usePathname();
@@ -106,7 +108,12 @@ export default function AppNavigator() {
   }, [pathname]);
 
   return (
-    <View style={{ flex: 1 }}>
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: '#E2F1FF',
+        experimental_backgroundImage: 'linear-gradient(180deg, #BFE4FF 0%, #E2F1FF 50%, #C7E5FF 100%)',
+      }}>
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
@@ -148,17 +155,17 @@ export default function AppNavigator() {
         redirectTo={isAssistant ? '/assistant' : isLabAssistant ? '/aslab' : '/'}>
         <Stack.Screen
           name="student/index"
-          options={{ headerShown: false, animation: 'simple_push', animationDuration: 560 }}
+          options={{ headerShown: false, animation: 'simple_push', animationDuration: 560, contentStyle: MAIN_NAVIGATION_CONTENT }}
         />
-        <Stack.Screen name="student/praktikum" options={{ headerShown: false, animation: 'simple_push', animationDuration: 560 }} />
+        <Stack.Screen name="student/praktikum" options={{ headerShown: false, animation: 'simple_push', animationDuration: 560, contentStyle: MAIN_NAVIGATION_CONTENT }} />
         <Stack.Screen name="student/class/[classId]" options={{ title: 'Detail Kelas', ...PAGE_TRANSITION }} />
-        <Stack.Screen name="student/profile" options={{ headerShown: false, animation: 'simple_push', animationDuration: 560 }} />
+        <Stack.Screen name="student/profile" options={{ headerShown: false, animation: 'simple_push', animationDuration: 560, contentStyle: MAIN_NAVIGATION_CONTENT }} />
         <Stack.Screen name="student/session/[sessionId]" options={{ title: 'Detail Sesi', ...PAGE_TRANSITION }} />
         <Stack.Screen name="student/attendance/[sessionId]" options={{ title: 'Presensi Lokasi', ...PAGE_TRANSITION }} />
         <Stack.Screen name="student/history" options={{ title: 'Riwayat Kehadiran', ...PAGE_TRANSITION }} />
         <Stack.Screen name="student/fines" options={{ title: 'Tagihan Denda', ...PAGE_TRANSITION }} />
         <Stack.Screen name="student/payments" options={{ title: 'Riwayat Pembayaran', ...PAGE_TRANSITION }} />
-        <Stack.Screen name="student/permissions" options={{ headerShown: false, animation: 'simple_push', animationDuration: 560 }} />
+        <Stack.Screen name="student/permissions" options={{ headerShown: false, animation: 'simple_push', animationDuration: 560, contentStyle: MAIN_NAVIGATION_CONTENT }} />
         <Stack.Screen name="student/scan" options={{ title: 'Scan QR Presensi', headerShown: false, ...PAGE_TRANSITION }} />
       </Stack.Protected>
 
@@ -168,13 +175,13 @@ export default function AppNavigator() {
         redirectTo={isStudent ? '/student' : isLabAssistant ? '/aslab' : '/'}>
         <Stack.Screen
           name="assistant/index"
-          options={{ headerShown: false, animation: 'simple_push', animationDuration: 560 }}
+          options={{ headerShown: false, animation: 'simple_push', animationDuration: 560, contentStyle: MAIN_NAVIGATION_CONTENT }}
         />
-        <Stack.Screen name="assistant/sessions" options={{ headerShown: false, animation: 'simple_push', animationDuration: 560 }} />
+        <Stack.Screen name="assistant/sessions" options={{ headerShown: false, animation: 'simple_push', animationDuration: 560, contentStyle: MAIN_NAVIGATION_CONTENT }} />
         <Stack.Screen name="assistant/class/[classId]" options={{ title: 'Detail Kelas', ...PAGE_TRANSITION }} />
         <Stack.Screen name="assistant/class/[classId]/recap" options={{ title: 'Rekap Kelas', ...PAGE_TRANSITION }} />
-        <Stack.Screen name="assistant/permissions" options={{ headerShown: false, animation: 'simple_push', animationDuration: 560 }} />
-        <Stack.Screen name="assistant/profile" options={{ headerShown: false, animation: 'simple_push', animationDuration: 560 }} />
+        <Stack.Screen name="assistant/permissions" options={{ headerShown: false, animation: 'simple_push', animationDuration: 560, contentStyle: MAIN_NAVIGATION_CONTENT }} />
+        <Stack.Screen name="assistant/profile" options={{ headerShown: false, animation: 'simple_push', animationDuration: 560, contentStyle: MAIN_NAVIGATION_CONTENT }} />
         <Stack.Screen name="assistant/session/[sessionId]" options={{ title: 'Kelola Sesi', ...PAGE_TRANSITION }} />
         <Stack.Screen name="assistant/recap" options={{ title: 'Rekap Kehadiran', ...PAGE_TRANSITION }} />
         <Stack.Screen name="assistant/qr" options={{ title: 'QR Presensi Sesi', ...PAGE_TRANSITION }} />

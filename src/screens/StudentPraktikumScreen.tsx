@@ -146,7 +146,7 @@ function InfoRow({ icon, label, value }: { icon: 'location' | 'assistant'; label
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: AppColors.background },
+  root: { flex: 1, backgroundColor: 'transparent' },
   content: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: Spacing.three, paddingBottom: 32 },
   header: { gap: Spacing.three, marginBottom: Spacing.three },
   summaryCard: { flexDirection: 'row', padding: Spacing.three, borderRadius: Radius.lg, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.surface, ...CardShadow },

@@ -187,7 +187,7 @@ function ActivityRow({ icon, title, subtitle, color }: { icon: 'check' | 'permis
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: AppColors.background },
+  root: { flex: 1, backgroundColor: 'transparent' },
   content: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three, paddingBottom: 32 },
   greetingCard: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.lg, backgroundColor: AppColors.primary, ...CardShadow },
   greetingCopy: { flex: 1 },
