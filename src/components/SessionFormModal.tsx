@@ -67,6 +67,7 @@ interface SessionFormModalProps {
   classes: PracticeClass[];
   labs: Lab[];
   initialData?: PracticeSession | null;
+  initialClassId?: string;
   defaultAssistantName?: string;
   onClose: () => void;
   onSubmit: (data: SessionFormValues) => Promise<void>;
@@ -77,6 +78,7 @@ export function SessionFormModal({
   classes,
   labs,
   initialData,
+  initialClassId,
   defaultAssistantName,
   onClose,
   onSubmit,
@@ -89,10 +91,11 @@ export function SessionFormModal({
       >
       <View style={styles.backdrop}>
         <SessionFormContent
-          key={initialData?.id ?? 'new-session'}
+          key={initialData?.id ?? initialClassId ?? 'new-session'}
           classes={classes}
           labs={labs}
           initialData={initialData}
+          initialClassId={initialClassId}
           defaultAssistantName={defaultAssistantName}
           onClose={onClose}
           onSubmit={onSubmit}
@@ -106,6 +109,7 @@ function SessionFormContent({
   classes,
   labs,
   initialData,
+  initialClassId,
   defaultAssistantName,
   onClose,
   onSubmit,
@@ -113,6 +117,7 @@ function SessionFormContent({
   classes: PracticeClass[];
   labs: Lab[];
   initialData?: PracticeSession | null;
+  initialClassId?: string;
   defaultAssistantName?: string;
   onClose: () => void;
   onSubmit: (data: SessionFormValues) => Promise<void>;
@@ -122,7 +127,7 @@ function SessionFormContent({
   const isCreating = !initialData;
 
   const [selectedClassId, setSelectedClassId] = useState(
-    initialData?.classId ?? classes[0]?.id ?? '',
+    initialData?.classId ?? initialClassId ?? classes[0]?.id ?? '',
   );
   const selectedClass = classes.find((item) => item.id === selectedClassId);
   const [preferredLabId, setPreferredLabId] = useState(initialData?.labId ?? selectedClass?.labId ?? labs[0]?.id ?? '');

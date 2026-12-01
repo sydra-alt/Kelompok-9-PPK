@@ -19,6 +19,43 @@ export function getJakartaNowParts(date = new Date()) {
   };
 }
 
+export function getTimeBasedGreeting(date = new Date()): string {
+  const hour = Number(getJakartaNowParts(date).time.slice(0, 2));
+  if (hour < 11) return 'Selamat Pagi';
+  if (hour < 15) return 'Selamat Siang';
+  if (hour < 18) return 'Selamat Sore';
+  return 'Selamat Malam';
+}
+
+export function getSessionMeetingNumbers(sessions: PracticeSession[]): Map<string, number> {
+  const byClass = new Map<string, PracticeSession[]>();
+  for (const session of sessions) {
+    const key = session.classId ?? session.className;
+    const classSessions = byClass.get(key) ?? [];
+    classSessions.push(session);
+    byClass.set(key, classSessions);
+  }
+
+  const meetingNumbers = new Map<string, number>();
+  for (const classSessions of byClass.values()) {
+    classSessions
+      .slice()
+      .sort((a, b) =>
+        `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`) ||
+        a.id.localeCompare(b.id),
+      )
+      .forEach((session, index) => meetingNumbers.set(session.id, index + 1));
+  }
+  return meetingNumbers;
+}
+
+export function sortSessionsByLatestMeeting(sessions: PracticeSession[]): PracticeSession[] {
+  return sessions.slice().sort((a, b) =>
+    `${b.date}T${b.startTime}`.localeCompare(`${a.date}T${a.startTime}`) ||
+    a.id.localeCompare(b.id),
+  );
+}
+
 function jakartaDateTime(date: string, time: string): Date | null {
   const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   const timeMatch = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);

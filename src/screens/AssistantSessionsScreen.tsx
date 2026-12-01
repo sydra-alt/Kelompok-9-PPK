@@ -1,217 +1,133 @@
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { AppButton } from '@/components/AppButton';
+import { AppIcon } from '@/components/AppIcon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
-import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
 import { LoadingState } from '@/components/LoadingState';
 import { RolePageHeader } from '@/components/RolePageHeader';
-import { SessionCard } from '@/components/SessionCard';
-import { SessionFormModal, type SessionFormValues } from '@/components/SessionFormModal';
-import { AppColors, Radius } from '@/constants/app-theme';
+import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAssistantData } from '@/context/AssistantDataContext';
-import { useAuth } from '@/context/AuthContext';
 import { navigateTo } from '@/navigation/AppNavigator';
-import { getErrorMessage } from '@/services/errors';
-import { buildNotificationFeedback } from '@/services/notification-dispatch-service';
-import type { PracticeSession } from '@/types';
-import { formatDate } from '@/utils/format';
-
-type Filter = 'all' | 'upcoming' | 'open' | 'closed';
-
-const FILTERS: { value: Filter; label: string }[] = [
-  { value: 'upcoming', label: 'Akan Datang' },
-  { value: 'open', label: 'Berlangsung' },
-  { value: 'closed', label: 'Selesai' },
-  { value: 'all', label: 'Semua' },
-];
+import { sortSessionsByLatestMeeting } from '@/utils/session-time';
 
 export default function AssistantSessionsScreen() {
-  const { profile } = useAuth();
-  const {
-    classes,
-    labs,
-    sessions,
-    attendance,
-    loading,
-    error,
-    fromCache,
-    isOffline,
-    retry,
-    createSession,
-    updateSession,
-  } = useAssistantData();
-  const [filter, setFilter] = useState<Filter>('upcoming');
+  const { classes, labs, sessions, loading, error, fromCache, isOffline, retry } = useAssistantData();
   const [search, setSearch] = useState('');
-  const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const [modalVisible, setModalVisible] = useState(false);
-  const [editingSession, setEditingSession] = useState<PracticeSession | null>(null);
-  const [feedback, setFeedback] = useState<{ type: FeedbackType; title: string; message: string } | null>(null);
-
-  const filteredSessions = useMemo(() => {
-    const normalizedSearch = search.trim().toLocaleLowerCase();
-    return sessions
-      .filter((session) => {
-        if (filter === 'upcoming') return session.status === 'scheduled';
-        return filter === 'all' || session.status === filter;
+  const classRows = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    return classes
+      .filter((classInfo) => `${classInfo.name} ${classInfo.practicalName}`.toLocaleLowerCase().includes(query))
+      .map((classInfo) => {
+        const classSessions = sortSessionsByLatestMeeting(
+          sessions.filter((session) => session.classId === classInfo.id),
+        );
+        return {
+          classInfo,
+          classSessions,
+          place: classInfo.labName ?? labs.find((lab) => lab.id === classInfo.labId)?.name ?? 'Lokasi belum ditentukan',
+        };
       })
-      .filter((session) => selectedDate === null || session.date === selectedDate)
-      .filter((session) =>
-        !normalizedSearch ||
-        `${session.practicalName} ${session.className} ${session.labName ?? ''}`
-          .toLocaleLowerCase()
-          .includes(normalizedSearch),
-      )
-      .sort((a, b) => `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`));
-  }, [sessions, filter, selectedDate, search]);
-  const availableDates = useMemo(
-    () => [...new Set(sessions.map((session) => session.date))].sort(),
-    [sessions],
-  );
-
-  const submitSession = async (data: SessionFormValues) => {
-    try {
-      if (editingSession) {
-        const notification = await updateSession(editingSession.id, {
-          practicalName: data.practicalName,
-          className: data.className,
-          labId: data.labId,
-          labName: data.labName,
-          gracePeriodMinutes: data.gracePeriodMinutes,
-          date: data.date,
-          startTime: data.startTime,
-          endTime: data.endTime,
-          topic: data.topic,
-          assistantName: data.assistantName,
-        });
-        setFeedback(buildNotificationFeedback('Jadwal sesi diperbarui', 'Perubahan jadwal berhasil disimpan.', notification));
-      } else {
-        await createSession(data);
-        setFeedback({ type: 'success', title: 'Sesi berhasil ditambahkan', message: `${data.practicalName} untuk ${data.className} sudah dijadwalkan.` });
-      }
-    } catch (submitError) {
-      setFeedback({ type: 'error', title: 'Sesi gagal disimpan', message: getErrorMessage(submitError, 'Periksa jadwal, koneksi, dan izin Firebase.') });
-      throw submitError;
-    }
-  };
+      .sort((a, b) => a.classInfo.name.localeCompare(b.classInfo.name));
+  }, [classes, labs, sessions, search]);
 
   return (
     <View style={styles.root}>
-      <RolePageHeader title="Sesi" />
+      <RolePageHeader title="Praktikum" />
       <FlatList
-        data={filteredSessions}
-        keyExtractor={(item) => item.id}
+        data={classRows}
+        keyExtractor={(item) => item.classInfo.id}
         contentContainerStyle={styles.content}
-        ItemSeparatorComponent={() => <View style={{ height: Spacing.two }} />}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListHeaderComponent={
           <View style={styles.header}>
             <ConnectionBanner isOffline={isOffline} fromCache={fromCache} error={error} onRetry={retry} />
-            {feedback ? <FeedbackBanner {...feedback} onClose={() => setFeedback(null)} /> : null}
-            <View style={styles.heading}>
-              <View style={styles.headingCopy}>
-                <Text style={styles.title}>Kelola sesi praktikum</Text>
-                <Text style={styles.subtitle}>Cari jadwal, buka detail, atau tambahkan sesi baru.</Text>
-              </View>
-              <Text style={styles.total}>{sessions.length}</Text>
+            <View style={styles.summaryCard}>
+              <SummaryItem label="Kelas diampu" value={classes.length} />
+              <SummaryItem label="Total pertemuan" value={sessions.length} />
             </View>
             <TextInput
-              accessibilityLabel="Cari sesi praktikum"
-              placeholder="Cari praktikum, kelas, atau lab"
+              accessibilityLabel="Cari kelas praktikum"
+              placeholder="Cari nama kelas atau praktikum"
               placeholderTextColor={AppColors.textMuted}
               value={search}
               onChangeText={setSearch}
               style={styles.search}
             />
-            <View style={styles.filterRow}>
-              {FILTERS.map((item) => {
-                const selected = filter === item.value;
-                return (
-                  <Pressable
-                    key={item.value}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected }}
-                    onPress={() => setFilter(item.value)}
-                    style={[styles.filter, selected && styles.filterSelected]}>
-                    <Text style={[styles.filterLabel, selected && styles.filterLabelSelected]}>{item.label}</Text>
-                  </Pressable>
-                );
-              })}
+            <View style={styles.sectionHeading}>
+              <Text style={styles.sectionTitle}>Kelas yang Diampu</Text>
+              <Text style={styles.muted}>{classRows.length} kelas</Text>
             </View>
-            <View style={styles.dateFilter}>
-              <Text style={styles.dateLabel}>Tanggal</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dateChips}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: selectedDate === null }}
-                  onPress={() => setSelectedDate(null)}
-                  style={[styles.dateChip, selectedDate === null && styles.dateChipSelected]}>
-                  <Text style={[styles.dateChipText, selectedDate === null && styles.dateChipTextSelected]}>Semua</Text>
-                </Pressable>
-                {availableDates.map((date) => (
-                  <Pressable
-                    key={date}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: selectedDate === date }}
-                    onPress={() => setSelectedDate(date)}
-                    style={[styles.dateChip, selectedDate === date && styles.dateChipSelected]}>
-                    <Text style={[styles.dateChipText, selectedDate === date && styles.dateChipTextSelected]}>
-                      {formatDate(date)}
-                    </Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
-            </View>
-            <AppButton
-              title="Tambah Sesi"
-              onPress={() => {
-                setEditingSession(null);
-                setModalVisible(true);
-              }}
-            />
           </View>
         }
         renderItem={({ item }) => (
-          <SessionCard
-            session={item}
-            onPress={() => profile && navigateTo.assistantSession(profile.uid, item.id)}
-            footer={
-              <Text style={styles.attendanceText}>
-                {attendance.filter((record) => record.sessionId === item.id).length} praktikan hadir
-              </Text>
-            }
-          />
+          <Pressable
+            testID={`assistant-class-${item.classInfo.id}`}
+            accessibilityRole="button"
+            onPress={() => navigateTo.assistantClass(item.classInfo.id)}
+            style={({ pressed }) => [styles.classCard, pressed && styles.pressed]}>
+            <View style={styles.classHeader}>
+              <View style={styles.classIcon}>
+                <AppIcon name="school" size={20} color={AppColors.primary} />
+              </View>
+              <View style={styles.classTitleBlock}>
+                <Text style={styles.className}>{item.classInfo.name}</Text>
+                <Text style={styles.classMeta}>{item.classInfo.practicalName}</Text>
+              </View>
+              <View style={styles.sessionCount}>
+                <Text style={styles.sessionCountValue}>{item.classSessions.length}</Text>
+                <Text style={styles.sessionCountLabel}>pertemuan</Text>
+              </View>
+            </View>
+            <InfoRow icon="location" label="Tempat" value={item.place} />
+            <View style={styles.cardFooter}>
+              <Text style={styles.detailText}>Kelola kelas dan pertemuan</Text>
+              <AppIcon name="arrowRight" size={17} color={AppColors.primary} />
+            </View>
+          </Pressable>
         )}
         ListEmptyComponent={
           loading ? (
-            <LoadingState title="Memuat daftar sesi..." />
+            <LoadingState title="Memuat kelas yang diampu..." />
+          ) : classes.length > 0 ? (
+            <EmptyState
+              icon="search"
+              title="Kelas tidak ditemukan"
+              message="Coba kata pencarian yang berbeda."
+              actionLabel="Bersihkan pencarian"
+              onAction={() => setSearch('')}
+            />
           ) : (
             <EmptyState
-              icon="schedule"
-              title="Belum ada sesi pada filter ini"
-              message="Buat sesi praktikum baru atau pilih filter status yang berbeda."
-              actionLabel="Tambah Sesi"
-              onAction={() => {
-                setEditingSession(null);
-                setModalVisible(true);
-              }}
+              icon="school"
+              title={error ? 'Kelas belum tersedia' : 'Belum ada kelas yang diampu'}
+              message={error ?? 'Kelas praktikum yang ditugaskan kepadamu akan tampil di sini.'}
+              actionLabel={error ? 'Coba Lagi' : undefined}
+              onAction={error ? retry : undefined}
             />
           )
         }
       />
-      <SessionFormModal
-        visible={modalVisible}
-        classes={classes}
-        labs={labs}
-        initialData={editingSession}
-        defaultAssistantName={profile?.name}
-        onClose={() => {
-          setModalVisible(false);
-          setEditingSession(null);
-        }}
-        onSubmit={submitSession}
-      />
+    </View>
+  );
+}
+
+function SummaryItem({ label, value }: { label: string; value: number }) {
+  return (
+    <View style={styles.summaryItem}>
+      <Text style={styles.summaryValue}>{value}</Text>
+      <Text style={styles.summaryLabel}>{label}</Text>
+    </View>
+  );
+}
+
+function InfoRow({ icon, label, value }: { icon: 'location'; label: string; value: string }) {
+  return (
+    <View style={styles.infoRow}>
+      <AppIcon name={icon} size={16} color={AppColors.textMuted} />
+      <Text style={styles.infoLabel}>{label}</Text>
+      <Text style={styles.infoValue} numberOfLines={1}>{value}</Text>
     </View>
   );
 }
@@ -219,24 +135,29 @@ export default function AssistantSessionsScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: AppColors.background },
   content: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: Spacing.three, paddingBottom: 28 },
-  header: { gap: Spacing.three, marginBottom: Spacing.two },
-  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  headingCopy: { flex: 1, gap: 4 },
-  title: { color: AppColors.text, fontSize: 18, fontWeight: '800' },
-  subtitle: { color: AppColors.textMuted, fontSize: 12 },
-  total: { color: AppColors.primary, fontSize: 20, fontWeight: '800' },
+  header: { gap: Spacing.three, marginBottom: Spacing.three },
+  summaryCard: { flexDirection: 'row', padding: Spacing.three, borderRadius: Radius.lg, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.surface, ...CardShadow },
+  summaryItem: { flex: 1, alignItems: 'center', gap: 3 },
+  summaryValue: { color: AppColors.primary, fontSize: 20, fontWeight: '800' },
+  summaryLabel: { color: AppColors.textMuted, fontSize: 11 },
   search: { minHeight: 48, paddingHorizontal: Spacing.three, borderRadius: Radius.md, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.surface, color: AppColors.text },
-  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  filter: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.pill, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.surface },
-  filterSelected: { borderColor: AppColors.primary, backgroundColor: AppColors.primary },
-  filterLabel: { color: AppColors.neutral, fontSize: 12, fontWeight: '600' },
-  filterLabelSelected: { color: AppColors.textOnPrimary },
-  dateFilter: { gap: Spacing.one },
-  dateLabel: { color: AppColors.textMuted, fontSize: 11, fontWeight: '700' },
-  dateChips: { flexDirection: 'row', gap: Spacing.two },
-  dateChip: { paddingHorizontal: 11, paddingVertical: 8, borderRadius: Radius.pill, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.surface },
-  dateChipSelected: { borderColor: AppColors.primary, backgroundColor: AppColors.primarySoft },
-  dateChipText: { color: AppColors.neutral, fontSize: 11, fontWeight: '600' },
-  dateChipTextSelected: { color: AppColors.primaryDark },
-  attendanceText: { color: AppColors.textMuted, fontSize: 12, fontWeight: '600' },
+  sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sectionTitle: { color: AppColors.text, fontSize: 17, fontWeight: '800' },
+  muted: { color: AppColors.textMuted, fontSize: 12 },
+  separator: { height: Spacing.three },
+  classCard: { gap: Spacing.two + 2, padding: Spacing.three + 2, borderRadius: Radius.lg, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.surface, ...CardShadow },
+  classHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  classIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, backgroundColor: AppColors.primarySoft },
+  classTitleBlock: { flex: 1, gap: 3 },
+  className: { color: AppColors.text, fontSize: 16, fontWeight: '800' },
+  classMeta: { color: AppColors.textMuted, fontSize: 12 },
+  sessionCount: { alignItems: 'center', paddingHorizontal: Spacing.two, paddingVertical: Spacing.one, borderRadius: Radius.md, backgroundColor: AppColors.background },
+  sessionCountValue: { color: AppColors.primary, fontSize: 17, fontWeight: '800' },
+  sessionCountLabel: { color: AppColors.textMuted, fontSize: 9, fontWeight: '700' },
+  infoRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  infoLabel: { width: 56, color: AppColors.textMuted, fontSize: 12 },
+  infoValue: { flex: 1, color: AppColors.text, fontSize: 12, fontWeight: '600' },
+  cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: Spacing.two, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: AppColors.border },
+  detailText: { color: AppColors.primary, fontSize: 12, fontWeight: '800' },
+  pressed: { opacity: 0.8 },
 });

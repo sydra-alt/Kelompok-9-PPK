@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
@@ -13,7 +13,7 @@ import { Spacing } from '@/constants/theme';
 import { useAssistantData } from '@/context/AssistantDataContext';
 import type { PermissionRequest, PermissionStatus } from '@/types';
 import { buildNotificationFeedback } from '@/services/notification-dispatch-service';
-import { formatDate } from '@/utils/format';
+import { formatActivityDateTime, formatDate } from '@/utils/format';
 
 type Filter = 'all' | PermissionStatus;
 
@@ -66,7 +66,8 @@ export default function AssistantPermissionsScreen() {
               </View>
               <Text style={styles.pendingCount}>{pendingCount}</Text>
             </View>
-            <View style={styles.filterRow}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View style={styles.filterRow}>
               {FILTERS.map((item) => {
                 const active = filter === item.value;
                 return (
@@ -80,7 +81,8 @@ export default function AssistantPermissionsScreen() {
                   </Pressable>
                 );
               })}
-            </View>
+              </View>
+            </ScrollView>
           </View>
         }
         renderItem={({ item }) => (
@@ -102,7 +104,7 @@ export default function AssistantPermissionsScreen() {
             </View>
             <AiSentimentChip classification={item.aiClassification} />
             <View style={styles.cardFooter}>
-              <Text style={styles.meta}>Diajukan {item.createdAt ?? '-'}</Text>
+              <Text style={styles.meta}>Diajukan {formatActivityDateTime(item.createdAt)}</Text>
               <Text style={styles.actionText}>{item.status === 'pending' ? 'Tinjau' : 'Lihat detail'} ›</Text>
             </View>
           </Pressable>
@@ -140,7 +142,7 @@ const styles = StyleSheet.create({
   summaryTitle: { color: AppColors.text, fontSize: 14, fontWeight: '800' },
   summarySubtitle: { color: AppColors.textMuted, fontSize: 11, lineHeight: 16 },
   pendingCount: { color: AppColors.warning, fontSize: 21, fontWeight: '800' },
-  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  filterRow: { flexDirection: 'row', gap: Spacing.two },
   filter: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.pill, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.surface },
   filterActive: { borderColor: AppColors.primary, backgroundColor: AppColors.primary },
   filterText: { color: AppColors.neutral, fontSize: 12, fontWeight: '600' },

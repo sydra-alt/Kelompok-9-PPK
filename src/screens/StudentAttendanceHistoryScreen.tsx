@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -13,6 +13,7 @@ import { useStudentData } from '@/context/StudentDataContext';
 import { navigateTo } from '@/navigation/AppNavigator';
 import type { AttendanceRecord, PermissionRequest, PracticeSession } from '@/types';
 import { formatClock, formatDate } from '@/utils/format';
+import { getJakartaNowParts } from '@/utils/session-time';
 
 type HistoryStatus = 'present' | 'late' | 'excused' | 'absent' | 'pending';
 
@@ -80,8 +81,17 @@ const STATUS_FILTERS: { value: HistoryStatus | 'all'; label: string }[] = [
   { value: 'pending', label: 'Belum Presensi' },
 ];
 
+const TIME_FILTERS = [
+  { value: 'all', label: 'Semua' },
+  { value: 'today', label: 'Hari ini' },
+  { value: 'week', label: 'Minggu ini' },
+  { value: 'month', label: 'Bulan ini' },
+] as const;
+type TimeFilter = (typeof TIME_FILTERS)[number]['value'];
+
 /** FR-07 (Sprint 2) — Riwayat kehadiran praktikan secara real-time dari Firestore. */
 export default function StudentAttendanceHistoryScreen() {
+  const { classId: routeClassId } = useLocalSearchParams<{ classId?: string }>();
   const { profile } = useAuth();
   const {
     memberships,
@@ -95,8 +105,17 @@ export default function StudentAttendanceHistoryScreen() {
     isOffline,
     retry,
   } = useStudentData();
-  const [selectedClassId, setSelectedClassId] = useState('all');
-  const [selectedDate, setSelectedDate] = useState('all');
+  const [classFilterState, setClassFilterState] = useState(() => ({
+    routeClassId,
+    value: routeClassId ?? 'all',
+  }));
+  const selectedClassId = classFilterState.routeClassId === routeClassId
+    ? classFilterState.value
+    : routeClassId ?? 'all';
+  const setSelectedClassId = (value: string) => {
+    setClassFilterState({ routeClassId, value });
+  };
+  const [selectedTime, setSelectedTime] = useState<TimeFilter>('all');
   const [selectedStatus, setSelectedStatus] = useState<HistoryStatus | 'all'>('all');
 
   const entries = useMemo<HistoryEntry[]>(() => {
@@ -124,10 +143,6 @@ export default function StudentAttendanceHistoryScreen() {
       });
   }, [profile, sessions, attendance, permissionRequests]);
 
-  const dates = useMemo(
-    () => [...new Set(entries.map((entry) => entry.session.date))].sort().reverse(),
-    [entries],
-  );
   const classOptions = useMemo(
     () => memberships.filter(
       (membership, index, list) =>
@@ -135,13 +150,28 @@ export default function StudentAttendanceHistoryScreen() {
     ),
     [memberships],
   );
+  const summaryClassName = selectedClassId === 'all'
+    ? classNamesLabel
+    : classOptions.find((item) => item.classId === selectedClassId)?.className ?? classNamesLabel;
+  const today = getJakartaNowParts().date;
+  const [year, month, day] = today.split('-').map(Number);
+  const todayDate = new Date(Date.UTC(year, month - 1, day));
+  const weekday = todayDate.getUTCDay();
+  const monday = new Date(todayDate);
+  monday.setUTCDate(todayDate.getUTCDate() - (weekday === 0 ? 6 : weekday - 1));
+  const mondayKey = `${monday.getUTCFullYear()}-${String(monday.getUTCMonth() + 1).padStart(2, '0')}-${String(monday.getUTCDate()).padStart(2, '0')}`;
   const visibleEntries = useMemo(
     () => entries.filter((entry) =>
       (selectedClassId === 'all' || entry.session.classId === selectedClassId) &&
-      (selectedDate === 'all' || entry.session.date === selectedDate) &&
+      (selectedTime === 'all' ||
+        (selectedTime === 'today' && entry.session.date === today) ||
+        (selectedTime === 'week' && entry.session.date >= mondayKey && entry.session.date <= today) ||
+        (selectedTime === 'month' &&
+          entry.session.date.startsWith(today.slice(0, 7)) &&
+          entry.session.date <= today)) &&
       (selectedStatus === 'all' || entry.status === selectedStatus),
     ),
-    [entries, selectedClassId, selectedDate, selectedStatus],
+    [entries, selectedClassId, selectedTime, selectedStatus, today, mondayKey],
   );
 
   if (!profile || profile.role !== 'praktikan') {
@@ -177,10 +207,12 @@ export default function StudentAttendanceHistoryScreen() {
     );
   }
 
-  const presentCount = visibleEntries.filter((e) => e.status === 'present' || e.status === 'late').length;
+  const presentCount = visibleEntries.filter((e) => e.status === 'present').length;
   const excusedCount = visibleEntries.filter((e) => e.status === 'excused').length;
   const absentCount = visibleEntries.filter((e) => e.status === 'absent').length;
-  const counted = presentCount + excusedCount + absentCount;
+  const counted = visibleEntries.filter((e) =>
+    e.status === 'present' || e.status === 'late' || e.status === 'excused' || e.status === 'absent',
+  ).length;
   const rate = counted > 0 ? Math.round(((presentCount + excusedCount) / counted) * 100) : 0;
 
   return (
@@ -202,7 +234,7 @@ export default function StudentAttendanceHistoryScreen() {
             <View style={styles.summaryCard}>
               <Text style={styles.summaryTitle}>Ringkasan Kehadiran</Text>
               <Text style={styles.summarySubtitle}>
-                {profile.name} ({profile.identifier}) • {classNamesLabel}
+                {profile.name} ({profile.identifier}) • {summaryClassName}
               </Text>
               <View style={styles.summaryRow}>
                 <SummaryItem value={String(presentCount)} label="Hadir" color={AppColors.success} />
@@ -241,25 +273,21 @@ export default function StudentAttendanceHistoryScreen() {
               ))}
             </ScrollView>
 
-            <Text style={styles.filterTitle}>Tanggal sesi</Text>
+            <Text style={styles.filterTitle}>Waktu</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-              <FilterChip
-                label="Semua tanggal"
-                selected={selectedDate === 'all'}
-                onPress={() => setSelectedDate('all')}
-              />
-              {dates.map((date) => (
+              {TIME_FILTERS.map((item) => (
                 <FilterChip
-                  key={date}
-                  label={formatDate(date)}
-                  selected={selectedDate === date}
-                  onPress={() => setSelectedDate(date)}
+                  key={item.value}
+                  label={item.label}
+                  selected={selectedTime === item.value}
+                  onPress={() => setSelectedTime(item.value)}
                 />
               ))}
             </ScrollView>
 
             <Text style={styles.filterTitle}>Status</Text>
-            <View style={styles.statusFilterRow}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View style={styles.statusFilterRow}>
               {STATUS_FILTERS.map((item) => (
                 <FilterChip
                   key={item.value}
@@ -268,7 +296,8 @@ export default function StudentAttendanceHistoryScreen() {
                   onPress={() => setSelectedStatus(item.value)}
                 />
               ))}
-            </View>
+              </View>
+            </ScrollView>
           </View>
         </View>
       }
@@ -283,11 +312,11 @@ export default function StudentAttendanceHistoryScreen() {
           <EmptyState
             icon="search"
             title="Tidak ada catatan yang cocok"
-            message="Ubah filter kelas, tanggal, atau status untuk melihat catatan lainnya."
+            message="Ubah filter kelas, waktu, atau status untuk melihat catatan lainnya."
             actionLabel="Hapus Filter"
             onAction={() => {
               setSelectedClassId('all');
-              setSelectedDate('all');
+              setSelectedTime('all');
               setSelectedStatus('all');
             }}
           />
@@ -353,7 +382,7 @@ function HistoryItem({ entry, onPress }: { entry: HistoryEntry; onPress: () => v
       <View style={styles.itemBody}>
         <Text style={styles.itemTitle}>{entry.session.className}</Text>
         <Text style={styles.itemMeta}>
-          {entry.session.practicalName} • {formatDate(entry.session.date)}
+          {formatDate(entry.session.date)}
         </Text>
         <Text style={styles.itemTime}>{detailText}</Text>
       </View>
@@ -390,7 +419,6 @@ const styles = StyleSheet.create({
   },
   statusFilterRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: Spacing.two,
   },
   filterChip: {

@@ -581,11 +581,22 @@ export async function deleteSession(sessionId: string): Promise<void> {
           where('classId', '==', classId),
         ),
       );
+      const attendance = await getDocs(
+        query(
+          collection(db, COLLECTIONS.attendance),
+          where('sessionId', '==', sessionId),
+          where('classId', '==', classId),
+        ),
+      );
 
-      for (let offset = 0; offset < permissionRequests.docs.length; offset += MAX_BATCH_WRITES) {
+      const relatedReferences = [
+        ...permissionRequests.docs.map((snapshot) => snapshot.ref),
+        ...attendance.docs.map((snapshot) => snapshot.ref),
+      ];
+      for (let offset = 0; offset < relatedReferences.length; offset += MAX_BATCH_WRITES) {
         const batch = writeBatch(db);
-        for (const requestSnapshot of permissionRequests.docs.slice(offset, offset + MAX_BATCH_WRITES)) {
-          batch.delete(requestSnapshot.ref);
+        for (const reference of relatedReferences.slice(offset, offset + MAX_BATCH_WRITES)) {
+          batch.delete(reference);
         }
         await batch.commit();
       }

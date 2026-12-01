@@ -1,5 +1,6 @@
 import { router, Stack, usePathname } from 'expo-router';
-import { View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, View } from 'react-native';
 
 import { AppColors } from '@/constants/app-theme';
 import { AppIcon } from '@/components/AppIcon';
@@ -31,8 +32,11 @@ export const navigateTo = {
   labsMap: () => router.push('/maps' as any),
   studentQrScanner: () => router.push('/student/scan' as any),
   assistantQr: (sessionId: string) => router.push({ pathname: '/assistant/qr', params: { sessionId } } as any),
-  studentHistory: (studentId?: string) =>
-    router.push({ pathname: '/student/history', params: studentId ? { studentId } : undefined }),
+  studentHistory: (studentId?: string, classId?: string) =>
+    router.push({
+      pathname: '/student/history',
+      params: { ...(studentId ? { studentId } : {}), ...(classId ? { classId } : {}) },
+    }),
   studentFines: () => router.push('/student/fines' as any),
   studentPayments: () => router.push('/student/payments' as any),
   studentPermissions: () => router.push('/student/permissions' as any),
@@ -46,6 +50,13 @@ export const navigateTo = {
     router.push({ pathname: '/assistant/session/[sessionId]', params: { assistantId, sessionId } }),
   assistantRecap: (assistantId: string, sessionId: string) =>
     router.push({ pathname: '/assistant/recap', params: { assistantId, sessionId } }),
+  assistantClass: (classId: string) =>
+    router.push({ pathname: '/assistant/class/[classId]', params: { classId } }),
+  assistantClassRecap: (classId: string) =>
+    router.push({ pathname: '/assistant/class/[classId]/recap', params: { classId } }),
+  studentClass: (classId: string) =>
+    router.push({ pathname: '/student/class/[classId]', params: { classId } }),
+  notificationSettings: () => router.push('/notifications'),
   aslabHome: () => router.push('/aslab'),
   aslabClass: (classId: string) =>
     router.push({ pathname: '/aslab/class/[classId]', params: { classId } }),
@@ -56,6 +67,8 @@ export const navigateTo = {
 export default function AppNavigator() {
   const { status, profile } = useAuth();
   const pathname = usePathname();
+  const [tabAnimation, setTabAnimation] = useState<'slide_from_left' | 'slide_from_right'>('slide_from_right');
+  const resetAnimationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const role = profile?.role;
   const isAuthenticated = status === 'authenticated' && Boolean(role);
   const isStudent = isAuthenticated && role === 'praktikan';
@@ -74,21 +87,33 @@ export default function AppNavigator() {
   const isStudentTabRoute = isStudent && ['/student', '/student/praktikum', '/student/permissions', '/student/profile'].includes(pathname);
   const isAssistantTabRoute = isAssistant && ['/assistant', '/assistant/sessions', '/assistant/permissions', '/assistant/profile'].includes(pathname);
 
+  useEffect(() => {
+    if (resetAnimationTimer.current) clearTimeout(resetAnimationTimer.current);
+    resetAnimationTimer.current = setTimeout(() => setTabAnimation('slide_from_right'), 450);
+    return () => {
+      if (resetAnimationTimer.current) clearTimeout(resetAnimationTimer.current);
+    };
+  }, [pathname]);
+
   return (
     <View style={{ flex: 1 }}>
     <Stack
       screenOptions={{
-        animation: 'slide_from_right',
+        animation: tabAnimation,
         headerStyle: { backgroundColor: AppColors.surface },
         headerTintColor: AppColors.primary,
         headerTitleStyle: { color: AppColors.text, fontWeight: '700' },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: AppColors.background },
         headerBackTitle: 'Kembali',
-        headerRight: () => (
-          <View style={{ paddingRight: 8 }} accessibilityLabel="Notifikasi">
+        headerRight: () => pathname === '/notifications' ? null : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Pengaturan notifikasi"
+            onPress={navigateTo.notificationSettings}
+            style={{ paddingRight: 8, paddingVertical: 6 }}>
             <AppIcon name="notifications" size={20} color={AppColors.text} />
-          </View>
+          </Pressable>
         ),
       }}>
       {/* Rute autentikasi — hanya aktif sebelum profil terautentikasi penuh */}
@@ -101,6 +126,7 @@ export default function AppNavigator() {
       {/* Peta laboratorium adalah informasi bersama dan dapat dibuka oleh semua role. */}
       <Stack.Protected guard={isAuthenticated} redirectTo="/">
         <Stack.Screen name="maps" options={{ title: 'Peta Laboratorium' }} />
+        <Stack.Screen name="notifications" options={{ title: 'Notifikasi', animation: 'slide_from_left' }} />
       </Stack.Protected>
 
       {/* Alur praktikan */}
@@ -112,8 +138,9 @@ export default function AppNavigator() {
           options={{ headerShown: false }}
         />
         <Stack.Screen name="student/praktikum" options={{ headerShown: false }} />
+        <Stack.Screen name="student/class/[classId]" options={{ title: 'Detail Kelas', animation: 'slide_from_left' }} />
         <Stack.Screen name="student/profile" options={{ headerShown: false }} />
-        <Stack.Screen name="student/session/[sessionId]" options={{ title: 'Detail Sesi' }} />
+        <Stack.Screen name="student/session/[sessionId]" options={{ title: 'Detail Sesi', animation: 'slide_from_left' }} />
         <Stack.Screen name="student/attendance/[sessionId]" options={{ title: 'Presensi Lokasi' }} />
         <Stack.Screen name="student/history" options={{ title: 'Riwayat Kehadiran' }} />
         <Stack.Screen name="student/fines" options={{ title: 'Tagihan Denda' }} />
@@ -131,11 +158,13 @@ export default function AppNavigator() {
           options={{ headerShown: false }}
         />
         <Stack.Screen name="assistant/sessions" options={{ headerShown: false }} />
+        <Stack.Screen name="assistant/class/[classId]" options={{ title: 'Detail Kelas', animation: 'slide_from_left' }} />
+        <Stack.Screen name="assistant/class/[classId]/recap" options={{ title: 'Rekap Kelas', animation: 'slide_from_left' }} />
         <Stack.Screen name="assistant/permissions" options={{ headerShown: false }} />
         <Stack.Screen name="assistant/profile" options={{ headerShown: false }} />
-        <Stack.Screen name="assistant/session/[sessionId]" options={{ title: 'Kelola Sesi' }} />
-        <Stack.Screen name="assistant/recap" options={{ title: 'Rekap Kehadiran' }} />
-        <Stack.Screen name="assistant/qr" options={{ title: 'QR Presensi Sesi' }} />
+        <Stack.Screen name="assistant/session/[sessionId]" options={{ title: 'Kelola Sesi', animation: 'slide_from_left' }} />
+        <Stack.Screen name="assistant/recap" options={{ title: 'Rekap Kehadiran', animation: 'slide_from_left' }} />
+        <Stack.Screen name="assistant/qr" options={{ title: 'QR Presensi Sesi', animation: 'slide_from_left' }} />
       </Stack.Protected>
 
       {/* Aslab adalah role tersendiri dan berada di atas asisten. */}
@@ -150,8 +179,20 @@ export default function AppNavigator() {
         <Stack.Screen name="aslab/session/[sessionId]" options={{ title: 'Detail Sesi' }} />
       </Stack.Protected>
     </Stack>
-    {isStudentTabRoute ? <RoleBottomNavigation role="praktikan" pathname={pathname} /> : null}
-    {isAssistantTabRoute ? <RoleBottomNavigation role="asisten" pathname={pathname} /> : null}
+    {isStudentTabRoute ? (
+      <RoleBottomNavigation
+        role="praktikan"
+        pathname={pathname}
+        onNavigate={setTabAnimation}
+      />
+    ) : null}
+    {isAssistantTabRoute ? (
+      <RoleBottomNavigation
+        role="asisten"
+        pathname={pathname}
+        onNavigate={setTabAnimation}
+      />
+    ) : null}
     </View>
   );
 }

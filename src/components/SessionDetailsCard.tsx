@@ -12,6 +12,7 @@ interface SessionDetailsCardProps {
   session: PracticeSession;
   place: string;
   assistantName: string;
+  meetingLabel?: string;
   onEdit?: () => void;
 }
 
@@ -24,7 +25,7 @@ const DETAILS: { key: 'practicalName' | 'date' | 'time' | 'place' | 'topic' | 'a
   { key: 'assistantName', label: 'Asisten', icon: 'assistant' },
 ];
 
-export function SessionDetailsCard({ session, place, assistantName, onEdit }: SessionDetailsCardProps) {
+export function SessionDetailsCard({ session, place, assistantName, meetingLabel, onEdit }: SessionDetailsCardProps) {
   const effectiveStatus = getEffectiveSessionStatus(session);
   const deadline = getAttendanceDeadline(session);
   const deadlineLabel = deadline ? formatJakartaDateTime(deadline) : null;
@@ -41,7 +42,10 @@ export function SessionDetailsCard({ session, place, assistantName, onEdit }: Se
   return (
     <View style={styles.card}>
       <View style={styles.heading}>
-        <Text style={styles.title}>{session.className}</Text>
+        <View style={styles.titleBlock}>
+          <Text style={styles.title}>{session.className}</Text>
+          {meetingLabel ? <Text style={styles.meetingLabel}>{meetingLabel}</Text> : null}
+        </View>
         <View style={styles.actions}>
           <StatusBadge status={effectiveStatus} />
           {onEdit ? (
@@ -109,6 +113,8 @@ const styles = StyleSheet.create({
   },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   title: { flex: 1, fontSize: 22, fontWeight: '800', color: AppColors.text },
+  titleBlock: { flex: 1, gap: 4 },
+  meetingLabel: { color: AppColors.primaryDark, fontSize: 12, fontWeight: '800' },
   actions: { alignItems: 'flex-end', gap: Spacing.two },
   editButton: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.pill, backgroundColor: AppColors.primarySoft },
   editButtonText: { color: AppColors.primary, fontSize: 12, fontWeight: '700' },

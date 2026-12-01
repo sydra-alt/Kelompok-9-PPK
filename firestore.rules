@@ -535,8 +535,12 @@ service cloud.firestore {
 
       allow update: if false;
 
-      // Aslab may remove attendance while deleting its parent class.
-      allow delete: if isLabAssistant();
+      // Aslab may delete any attendance; assistants may delete attendance for their classes.
+      allow delete: if isLabAssistant()
+        || (
+          resource.data.classId is string
+          && isAssistantForClass(resource.data.classId)
+        );
     }
 
     // -----------------------------------------------------------------------

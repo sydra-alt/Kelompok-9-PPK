@@ -22,6 +22,7 @@ import { classifyPermissionRequest, submitPermissionRequest } from '@/services/p
 import { subscribeSession } from '@/services/student-data-service';
 import type { PracticeSession } from '@/types';
 import { formatDateTime } from '@/utils/format';
+import { getSessionMeetingNumbers } from '@/utils/session-time';
 
 interface Feedback {
   type: FeedbackType;
@@ -237,6 +238,7 @@ export default function StudentSessionDetailScreen() {
 
         <SessionDetailsCard
           session={session}
+          meetingLabel={`Pertemuan ${getSessionMeetingNumbers(sessions).get(session.id) ?? '-'}`}
           place={session.labName ?? 'Belum ditautkan'}
           assistantName={session.assistantName ?? 'Belum ditentukan'}
         />

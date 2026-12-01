@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppIcon } from '@/components/AppIcon';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
+import { navigateTo } from '@/navigation/AppNavigator';
 
 export function RolePageHeader({
   title,
@@ -20,9 +21,13 @@ export function RolePageHeader({
           <Text style={styles.title}>{title}</Text>
         </View>
       </View>
-      <View accessibilityLabel="Notifikasi" style={styles.notificationButton}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Pengaturan notifikasi"
+        onPress={navigateTo.notificationSettings}
+        style={styles.notificationButton}>
         <AppIcon name="notifications" size={20} color={AppColors.text} />
-      </View>
+      </Pressable>
     </View>
   );
 }

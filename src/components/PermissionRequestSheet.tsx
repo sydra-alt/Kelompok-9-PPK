@@ -3,6 +3,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -87,15 +88,12 @@ export function PermissionRequestSheet({
         <View>
           <View style={styles.handle} />
           <Text style={styles.title}>Ajukan Izin Praktikum</Text>
-          <Text style={styles.subtitle}>
-            Jelaskan alasan ketidakhadiranmu secara jelas. Pengajuan akan berstatus{' '}
-            <Text style={styles.subtitleBold}>Menunggu Keputusan</Text> hingga diperiksa asisten.
-          </Text>
+          <Text style={styles.subtitle}>Jelaskan alasan ketidakhadiranmu untuk sesi ini.</Text>
           {validationError ? <FeedbackBanner type="error" title="Alasan izin belum valid" message={validationError} /> : null}
 
           <View style={styles.sessionBox}>
             <Text style={styles.sessionTitle}>
-              Kelas {session.className} • {session.practicalName}
+              Kelas {session.className}
             </Text>
             <Text style={styles.sessionMeta}>
               {formatDate(session.date)} • {formatTimeRange(session.startTime, session.endTime)}
@@ -117,7 +115,7 @@ export function PermissionRequestSheet({
                 setReason(text);
                 if (validationError) setValidationError(null);
               }}
-              placeholder="Contoh: Saya tidak dapat hadir karena sedang demam tinggi dan harus beristirahat sesuai anjuran dokter..."
+              placeholder="Tuliskan alasan ketidakhadiran"
               placeholderTextColor={AppColors.textMuted}
               multiline
               maxLength={REASON_MAX_LENGTH}
@@ -127,8 +125,7 @@ export function PermissionRequestSheet({
           </View>
 
           <View style={styles.templateSection}>
-            <Text style={styles.templateLabel}>Contoh alasan cepat:</Text>
-            <View style={styles.templateList}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.templateList}>
               {QUICK_TEMPLATES.map((tpl) => (
                 <Pressable
                   key={tpl}
@@ -138,21 +135,15 @@ export function PermissionRequestSheet({
                     setValidationError(null);
                   }}
                   style={({ pressed }) => [styles.templateChip, pressed && styles.pressed]}>
-                  <Text style={styles.templateText} numberOfLines={1}>
-                    + {tpl}
-                  </Text>
+                  <Text style={styles.templateText} numberOfLines={1}>{tpl}</Text>
                 </Pressable>
               ))}
-            </View>
+            </ScrollView>
           </View>
 
           <View style={styles.aiHintBox}>
             <AppIcon name="robot" size={18} color={AppColors.primary} />
-            <Text style={styles.aiHintText}>
-              Model EDOM menganalisis sentimen alasan di perangkat (positif, netral, atau negatif). Hasil
-              ini bersifat eksperimental, bukan kategori atau keputusan izin; asisten tetap meninjau
-              pengajuan. Teks alasan tidak dikirim ke API AI.
-            </Text>
+            <Text style={styles.aiHintText}>EDOM hanya informasi pendukung; keputusan izin tetap oleh asisten.</Text>
           </View>
 
           <View style={styles.actions}>
@@ -271,15 +262,12 @@ const styles = StyleSheet.create({
   templateSection: {
     gap: 6,
   },
-  templateLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: AppColors.textMuted,
-  },
   templateList: {
+    flexDirection: 'row',
     gap: 6,
   },
   templateChip: {
+    maxWidth: 250,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: Radius.sm,

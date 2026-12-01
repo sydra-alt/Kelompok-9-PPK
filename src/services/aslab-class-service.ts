@@ -17,11 +17,13 @@ import { COLLECTIONS } from '@/services/firestore-schema';
 
 const WRITE_TIMEOUT_MS = 60000;
 const MAX_BATCH_WRITES = 450;
+const MAX_IN_VALUES = 30;
 
 async function deleteReferences(references: DocumentReference[]): Promise<void> {
-  for (let offset = 0; offset < references.length; offset += MAX_BATCH_WRITES) {
+  const uniqueReferences = [...new Map(references.map((reference) => [reference.path, reference])).values()];
+  for (let offset = 0; offset < uniqueReferences.length; offset += MAX_BATCH_WRITES) {
     const batch = writeBatch(getDb());
-    for (const reference of references.slice(offset, offset + MAX_BATCH_WRITES)) {
+    for (const reference of uniqueReferences.slice(offset, offset + MAX_BATCH_WRITES)) {
       batch.delete(reference);
     }
     await withTimeout(
@@ -68,15 +70,30 @@ export async function deleteClassWithRelatedData(classId: string): Promise<void>
     }
   }
 
-  const [members, permissions, attendance] = await Promise.all([
+  const [members, permissions, attendanceByClass] = await Promise.all([
     getDocs(query(collection(db, COLLECTIONS.classMembers), where('classId', '==', classId))),
     getDocs(query(collection(db, COLLECTIONS.permissionRequests), where('classId', '==', classId))),
     getDocs(query(collection(db, COLLECTIONS.attendance), where('classId', '==', classId))),
   ]);
 
+  const attendanceBySession: DocumentReference[] = [];
+  const sessionIds = sessionSnapshots.docs.map((snapshot) => snapshot.id);
+  for (let offset = 0; offset < sessionIds.length; offset += MAX_IN_VALUES) {
+    const sessionIdBatch = sessionIds.slice(offset, offset + MAX_IN_VALUES);
+    const attendance = await withTimeout(
+      getDocs(
+        query(collection(db, COLLECTIONS.attendance), where('sessionId', 'in', sessionIdBatch)),
+      ),
+      WRITE_TIMEOUT_MS,
+      'Gagal memuat presensi sesi terkait kelas. Periksa koneksi lalu coba lagi.',
+    );
+    attendanceBySession.push(...attendance.docs.map((snapshot) => snapshot.ref));
+  }
+
   await deleteReferences([
     ...permissions.docs.map((snapshot) => snapshot.ref),
-    ...attendance.docs.map((snapshot) => snapshot.ref),
+    ...attendanceByClass.docs.map((snapshot) => snapshot.ref),
+    ...attendanceBySession,
     ...members.docs.map((snapshot) => snapshot.ref),
     ...sessionSnapshots.docs.map((snapshot) => snapshot.ref),
   ]);

@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
-import { AppIcon } from '@/components/AppIcon';
+import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
@@ -13,6 +13,9 @@ interface ConfirmDeleteModalProps {
   onCancel: () => void;
   onConfirm: () => void;
   loading?: boolean;
+  confirmLabel?: string;
+  loadingLabel?: string;
+  icon?: AppIconName;
 }
 
 /** Modal konfirmasi penghapusan data dengan pencegahan data loss. */
@@ -23,6 +26,9 @@ export function ConfirmDeleteModal({
   onCancel,
   onConfirm,
   loading = false,
+  confirmLabel = 'Ya, Hapus',
+  loadingLabel = 'Menghapus...',
+  icon = 'delete',
 }: ConfirmDeleteModalProps) {
   return (
     <AnimatedModal
@@ -34,7 +40,7 @@ export function ConfirmDeleteModal({
         <ModalMotion variant="popup" style={styles.card}>
         <View accessibilityViewIsModal>
           <View style={styles.iconWrap}>
-            <AppIcon name="delete" size={24} color={AppColors.danger} />
+            <AppIcon name={icon} size={24} color={AppColors.danger} />
           </View>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.message}>{message}</Text>
@@ -47,7 +53,7 @@ export function ConfirmDeleteModal({
               <Text style={styles.cancelText}>Batal</Text>
             </Pressable>
             <AppButton
-              title={loading ? 'Menghapus...' : 'Ya, Hapus'}
+              title={loading ? loadingLabel : confirmLabel}
               onPress={onConfirm}
               disabled={loading}
               style={styles.deleteButton}
@@ -123,4 +129,3 @@ const styles = StyleSheet.create({
     backgroundColor: AppColors.danger,
   },
 });
-

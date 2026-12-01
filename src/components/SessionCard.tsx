@@ -7,7 +7,7 @@ import { AppIcon } from '@/components/AppIcon';
 import { StatusBadge } from '@/components/StatusBadge';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
-import type { PermissionStatus, PracticeSession } from '@/types';
+import type { AttendanceStatus, PermissionStatus, PracticeSession } from '@/types';
 import { formatDate, formatTimeRange } from '@/utils/format';
 import { getEffectiveSessionStatus } from '@/utils/session-time';
 
@@ -18,6 +18,8 @@ interface SessionCardProps {
   onPress?: () => void;
   /** Tampilkan penanda "Sudah presensi" (alur praktikan). */
   attended?: boolean;
+  attendanceStatus?: AttendanceStatus;
+  meetingLabel?: string;
   /** Status pengajuan izin pada sesi ini bila ada (alur praktikan). */
   permissionStatus?: PermissionStatus;
   /** Slot tambahan di bagian bawah kartu (mis. aksi asisten). */
@@ -30,6 +32,8 @@ export function SessionCard({
   session,
   onPress,
   attended,
+  attendanceStatus,
+  meetingLabel,
   permissionStatus,
   footer,
   testID,
@@ -57,6 +61,7 @@ export function SessionCard({
       <View style={styles.body}>
         <View style={styles.headerRow}>
           <View style={styles.titleBlock}>
+            {meetingLabel ? <Text style={styles.meetingLabel}>{meetingLabel}</Text> : null}
             <Text style={styles.title} numberOfLines={1}>
               {session.className}
             </Text>
@@ -80,7 +85,15 @@ export function SessionCard({
           ) : null}
         </View>
 
-        {attended ? (
+        {attendanceStatus === 'late' ? (
+          <View style={[styles.attendedPill, styles.latePill]}>
+            <Text style={[styles.attendedText, styles.lateText]}>Terlambat</Text>
+          </View>
+        ) : attendanceStatus === 'excused_absence' ? (
+          <View style={[styles.attendedPill, styles.excusedPill]}>
+            <Text style={[styles.attendedText, styles.excusedText]}>Izin Disetujui</Text>
+          </View>
+        ) : attended ? (
           <View style={styles.attendedPill}>
             <Text style={styles.attendedText}>✓ Sudah presensi</Text>
           </View>
@@ -143,6 +156,16 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: AppColors.text,
   },
+  meetingLabel: {
+    alignSelf: 'flex-start',
+    color: AppColors.primaryDark,
+    backgroundColor: AppColors.primarySoft,
+    borderRadius: Radius.pill,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    fontSize: 10,
+    fontWeight: '800',
+  },
   topic: {
     fontSize: 13,
     color: AppColors.textMuted,
@@ -181,4 +204,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: AppColors.primary,
   },
+  latePill: { backgroundColor: AppColors.warningSoft },
+  lateText: { color: AppColors.warning },
+  excusedPill: { backgroundColor: AppColors.primarySoft },
+  excusedText: { color: AppColors.primaryDark },
 });

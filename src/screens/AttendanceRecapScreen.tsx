@@ -22,7 +22,7 @@ export default function AttendanceRecapScreen() {
     assistantId: string;
     sessionId: string;
   }>();
-  const [filter, setFilter] = useState<'hadir' | 'izin' | 'lainnya'>('hadir');
+  const [filter, setFilter] = useState<'hadir' | 'terlambat' | 'izin' | 'lainnya'>('hadir');
   const [search, setSearch] = useState('');
 
   const {
@@ -46,7 +46,9 @@ export default function AttendanceRecapScreen() {
   const sessionPermissions = permissionRequests.filter((request) => request.sessionId === sessionId);
   const records = sessionRecords.filter((record) =>
     filter === 'hadir'
-      ? record.attendanceStatus !== 'excused_absence'
+      ? record.attendanceStatus !== 'late' && record.attendanceStatus !== 'excused_absence'
+      : filter === 'terlambat'
+        ? record.attendanceStatus === 'late'
       : filter === 'izin'
         ? record.attendanceStatus === 'excused_absence'
         : false,
@@ -113,16 +115,18 @@ export default function AttendanceRecapScreen() {
         onRetry={retry}
       />
 
-      <View style={styles.filterRow}>
-        {(['hadir', 'izin', 'lainnya'] as const).map((value) => (
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <View style={styles.filterRow}>
+        {(['hadir', 'terlambat', 'izin', 'lainnya'] as const).map((value) => (
           <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: filter === value }}
             onPress={() => setFilter(value)} style={[styles.filterChip, filter === value && styles.filterChipSelected]}>
             <Text style={[styles.filterText, filter === value && styles.filterTextSelected]}>
-              {value === 'hadir' ? 'Hadir' : value === 'izin' ? 'Izin' : 'Lainnya'}
+              {value === 'hadir' ? 'Hadir' : value === 'terlambat' ? 'Terlambat' : value === 'izin' ? 'Izin' : 'Lainnya'}
             </Text>
           </Pressable>
         ))}
-      </View>
+        </View>
+      </ScrollView>
       <TextInput
         accessibilityLabel="Cari nama atau NIM praktikan"
         placeholder="Cari nama atau NIM"
@@ -157,7 +161,9 @@ export default function AttendanceRecapScreen() {
               <View>
                 <Text style={styles.totalLabel}>Total praktikan hadir</Text>
                 <Text style={styles.totalValue}>
-                  {sessionRecords.filter((record) => record.attendanceStatus !== 'excused_absence').length} <Text style={styles.totalUnit}>orang</Text>
+                  {sessionRecords.filter((record) =>
+                    record.attendanceStatus !== 'late' && record.attendanceStatus !== 'excused_absence',
+                  ).length} <Text style={styles.totalUnit}>orang</Text>
                 </Text>
               </View>
               <View style={styles.totalIcon}>
@@ -323,7 +329,6 @@ const styles = StyleSheet.create({
     color: AppColors.text,
   },
   filterChip: {
-    flex: 1,
     alignItems: 'center',
     paddingVertical: Spacing.two + 2,
     borderRadius: Radius.pill,

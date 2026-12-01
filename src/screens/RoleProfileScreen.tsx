@@ -1,94 +1,30 @@
-import { useEffect, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AppIcon } from '@/components/AppIcon';
-import { AppButton } from '@/components/AppButton';
-import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
+import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { RolePageHeader } from '@/components/RolePageHeader';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
-import { getErrorMessage } from '@/services/errors';
-import { hasPushPermission, registerPushToken } from '@/services/notification-service';
 import { getInitials } from '@/utils/format';
 
 export default function RoleProfileScreen() {
   const { profile, logout } = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
-  const [registeringNotifications, setRegisteringNotifications] = useState(false);
-  const [notificationPermissionGranted, setNotificationPermissionGranted] = useState<boolean | null>(null);
-  const [notificationSettingsAvailable, setNotificationSettingsAvailable] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: FeedbackType; title: string; message: string } | null>(null);
+  const [logoutConfirmationVisible, setLogoutConfirmationVisible] = useState(false);
 
-  useEffect(() => {
-    void hasPushPermission()
-      .then(setNotificationPermissionGranted)
-      .catch(() => setNotificationPermissionGranted(false));
-  }, []);
-
-  const handleLogout = () => {
+  const handleLogout = async () => {
     if (loggingOut) return;
-    Alert.alert('Keluar dari akun?', 'Kamu perlu masuk kembali untuk mengakses data praktikum.', [
-      { text: 'Batal', style: 'cancel' },
-      {
-        text: 'Keluar',
-        style: 'destructive',
-        onPress: () => {
-          setLoggingOut(true);
-          void logout()
-            .catch((error: unknown) => {
-              const message = error instanceof Error ? error.message : 'Silakan coba lagi.';
-              Alert.alert('Tidak dapat keluar', message);
-            })
-            .finally(() => setLoggingOut(false));
-        },
-      },
-    ]);
-  };
-
-  const handleNotificationSetup = async () => {
-    if (!profile || registeringNotifications) return;
-    if (notificationSettingsAvailable) {
-      try {
-        await Linking.openSettings();
-      } catch (error) {
-        setFeedback({
-          type: 'error',
-          title: 'Pengaturan tidak dapat dibuka',
-          message: getErrorMessage(error, 'Buka pengaturan notifikasi perangkat secara manual.'),
-        });
-      }
-      return;
-    }
-    if (notificationPermissionGranted) {
-      try {
-        await Linking.openSettings();
-      } catch (error) {
-        setFeedback({
-          type: 'error',
-          title: 'Pengaturan tidak dapat dibuka',
-          message: getErrorMessage(error, 'Buka pengaturan notifikasi perangkat secara manual.'),
-        });
-      }
-      return;
-    }
-
-    setRegisteringNotifications(true);
-    setFeedback(null);
+    setLoggingOut(true);
     try {
-      const token = await registerPushToken(profile.uid);
-      if (token) {
-        setNotificationPermissionGranted(true);
-        setFeedback({ type: 'success', title: 'Notifikasi aktif', message: 'Notifikasi praktikum aktif di perangkat ini.' });
-      } else {
-        setFeedback({ type: 'info', title: 'Notifikasi belum aktif', message: 'Izin notifikasi perangkat belum diberikan.' });
-      }
-    } catch (error) {
-      const message = getErrorMessage(error, 'Notifikasi gagal diaktifkan. Coba lagi.');
-      setFeedback({ type: 'error', title: 'Notifikasi gagal diaktifkan', message });
-      setNotificationSettingsAvailable(message.includes('Pengaturan'));
+      await logout();
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Silakan coba lagi.';
+      Alert.alert('Tidak dapat keluar', message);
     } finally {
-      setRegisteringNotifications(false);
+      setLoggingOut(false);
+      setLogoutConfirmationVisible(false);
     }
   };
 
@@ -99,14 +35,6 @@ export default function RoleProfileScreen() {
     <View style={styles.root}>
       <RolePageHeader title="Profil" />
       <ScrollView contentContainerStyle={styles.content}>
-        {feedback ? (
-          <FeedbackBanner
-            type={feedback.type}
-            title={feedback.title}
-            message={feedback.message}
-            onClose={() => setFeedback(null)}
-          />
-        ) : null}
         <View style={styles.profileCard}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{getInitials(profile.name)}</Text>
@@ -124,44 +52,26 @@ export default function RoleProfileScreen() {
           <InfoRow icon="assistant" label="Peran" value={roleLabel} />
         </View>
 
-        <View style={styles.actionCard}>
-          <View style={styles.actionIcon}><AppIcon name="notifications" size={20} color={AppColors.primary} /></View>
-          <View style={styles.actionCopy}>
-            <Text style={styles.actionTitle}>Pengaturan notifikasi</Text>
-            <Text style={styles.actionHint}>
-              {notificationPermissionGranted
-                ? 'Notifikasi praktikum aktif di perangkat ini.'
-                : 'Aktifkan notifikasi praktikum untuk menerima informasi sesi dan pengajuan izin.'}
-            </Text>
-          </View>
-          <AppIcon
-            name={notificationPermissionGranted ? 'success' : 'pending'}
-            size={18}
-            color={notificationPermissionGranted ? AppColors.success : AppColors.warning}
-          />
-        </View>
-        <AppButton
-          title={notificationSettingsAvailable
-            ? 'Buka Pengaturan Perangkat'
-            : registeringNotifications
-              ? 'Mengaktifkan Notifikasi'
-              : notificationPermissionGranted
-                ? 'Kelola Notifikasi'
-                : 'Aktifkan Notifikasi'}
-          variant="secondary"
-          disabled={registeringNotifications || notificationPermissionGranted === null}
-          onPress={() => void handleNotificationSetup()}
-        />
-
         <Pressable
           accessibilityRole="button"
           disabled={loggingOut}
-          onPress={handleLogout}
+          onPress={() => setLogoutConfirmationVisible(true)}
           style={({ pressed }) => [styles.logoutButton, pressed && styles.pressed]}>
           <AppIcon name="close" size={18} color={AppColors.danger} />
           <Text style={styles.logoutText}>{loggingOut ? 'Keluar...' : 'Keluar dari akun'}</Text>
         </Pressable>
       </ScrollView>
+      <ConfirmDeleteModal
+        visible={logoutConfirmationVisible}
+        title="Keluar dari akun?"
+        message="Kamu perlu masuk kembali untuk mengakses data praktikum."
+        confirmLabel="Keluar"
+        loadingLabel="Keluar..."
+        icon="close"
+        loading={loggingOut}
+        onCancel={() => setLogoutConfirmationVisible(false)}
+        onConfirm={() => void handleLogout()}
+      />
     </View>
   );
 }
@@ -190,11 +100,6 @@ const styles = StyleSheet.create({
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   infoLabel: { width: 76, color: AppColors.textMuted, fontSize: 13 },
   infoValue: { flex: 1, color: AppColors.text, fontSize: 13, fontWeight: '600' },
-  actionCard: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.lg, backgroundColor: AppColors.surface, borderWidth: 1, borderColor: AppColors.border },
-  actionIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, backgroundColor: AppColors.primarySoft },
-  actionCopy: { flex: 1, gap: 3 },
-  actionTitle: { color: AppColors.text, fontSize: 14, fontWeight: '700' },
-  actionHint: { color: AppColors.textMuted, fontSize: 12, lineHeight: 17 },
   logoutButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two, minHeight: 48, borderRadius: Radius.md, borderWidth: 1, borderColor: AppColors.dangerSoft, backgroundColor: AppColors.surface },
   logoutText: { color: AppColors.danger, fontSize: 14, fontWeight: '700' },
   pressed: { opacity: 0.75 },
