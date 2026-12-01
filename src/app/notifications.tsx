@@ -1,3 +1,3 @@
-import NotificationSettingsScreen from '@/screens/NotificationSettingsScreen';
+import NotificationInboxScreen from '@/screens/NotificationInboxScreen';
 
-export default NotificationSettingsScreen;
+export default NotificationInboxScreen;

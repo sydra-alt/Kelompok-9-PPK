@@ -175,6 +175,21 @@ export async function hasPushPermission(): Promise<boolean> {
   return permission.status === 'granted';
 }
 
+/** Checks whether this device's current Expo token is registered on the user profile. */
+export async function hasRegisteredPushToken(userId: string): Promise<boolean> {
+  if (Platform.OS === 'web' || !userId || !(await hasPushPermission())) return false;
+
+  const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
+  if (!projectId) {
+    throw new AppError('notifications-project-id-missing', 'Project ID Expo belum tersedia untuk pemeriksaan token.');
+  }
+
+  const token = (await getExpoPushTokenAsync({ projectId })).data;
+  const userSnapshot = await getDoc(doc(getDb(), COLLECTIONS.users, userId));
+  const registeredTokens = userSnapshot.data()?.pushTokens;
+  return Array.isArray(registeredTokens) && registeredTokens.includes(token);
+}
+
 /**
  * Demo Spark: kirim push dari client asisten lewat Expo Push API setelah event
  * Firestore berhasil. Token tetap diambil dari users/{uid}.pushTokens.

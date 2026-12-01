@@ -23,8 +23,8 @@ export function RolePageHeader({
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Pengaturan notifikasi"
-        onPress={navigateTo.notificationSettings}
+        accessibilityLabel="Kotak masuk notifikasi"
+        onPress={navigateTo.notificationInbox}
         style={styles.notificationButton}>
         <AppIcon name="notifications" size={20} color={AppColors.text} />
       </Pressable>

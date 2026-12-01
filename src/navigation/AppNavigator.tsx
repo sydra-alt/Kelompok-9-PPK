@@ -56,7 +56,7 @@ export const navigateTo = {
     router.push({ pathname: '/assistant/class/[classId]/recap', params: { classId } }),
   studentClass: (classId: string) =>
     router.push({ pathname: '/student/class/[classId]', params: { classId } }),
-  notificationSettings: () => router.push('/notifications'),
+  notificationInbox: () => router.push('/notifications'),
   aslabHome: () => router.push('/aslab'),
   aslabClass: (classId: string) =>
     router.push({ pathname: '/aslab/class/[classId]', params: { classId } }),
@@ -109,8 +109,8 @@ export default function AppNavigator() {
         headerRight: () => pathname === '/notifications' ? null : (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Pengaturan notifikasi"
-            onPress={navigateTo.notificationSettings}
+            accessibilityLabel="Kotak masuk notifikasi"
+            onPress={navigateTo.notificationInbox}
             style={{ paddingRight: 8, paddingVertical: 6 }}>
             <AppIcon name="notifications" size={20} color={AppColors.text} />
           </Pressable>
