@@ -316,6 +316,7 @@ export default function AssistantSessionManagementScreen() {
             }
             onPress={() => setPendingAction(action)}
             disabled={!canChangeStatus}
+            variant={effectiveStatus === 'open' ? 'danger' : 'primary'}
             style={styles.statusAction}
           />
         </View>

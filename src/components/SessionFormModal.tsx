@@ -145,9 +145,6 @@ function SessionFormContent({
   const [endTime, setEndTime] = useState(initialData?.endTime ?? addOneMinute(initialStart));
   const [activePicker, setActivePicker] = useState<'date' | 'start' | 'end' | null>(null);
   const [topic, setTopic] = useState(initialData?.topic ?? '');
-  const [assistantName, setAssistantName] = useState(
-    initialData?.assistantName ?? defaultAssistantName ?? '',
-  );
   const [gracePeriodText, setGracePeriodText] = useState(
     String(initialData?.gracePeriodMinutes ?? selectedClass?.gracePeriodMinutes ?? 15),
   );
@@ -254,7 +251,7 @@ function SessionFormContent({
         startTime: trimmedStart,
         endTime: trimmedEnd,
         topic: topic.trim() || undefined,
-        assistantName: assistantName.trim() || defaultAssistantName,
+        assistantName: initialData?.assistantName ?? defaultAssistantName,
       });
       onClose();
     } catch (err: unknown) {
@@ -423,18 +420,6 @@ function SessionFormContent({
               editable={!submitting}
               onChangeText={setTopic}
               placeholder="Contoh: Layouting Flexbox & Grid"
-              placeholderTextColor={AppColors.textMuted}
-              style={styles.input}
-            />
-          </View>
-
-          <View style={styles.field}>
-            <Text style={styles.label}>Nama Asisten Pengampu</Text>
-            <TextInput
-              value={assistantName}
-              editable={!submitting}
-              onChangeText={setAssistantName}
-              placeholder="Nama asisten yang bertugas"
               placeholderTextColor={AppColors.textMuted}
               style={styles.input}
             />
