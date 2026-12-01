@@ -125,8 +125,8 @@ export default function AppNavigator() {
 
       {/* Peta laboratorium adalah informasi bersama dan dapat dibuka oleh semua role. */}
       <Stack.Protected guard={isAuthenticated} redirectTo="/">
-        <Stack.Screen name="maps" options={{ title: 'Peta Laboratorium' }} />
-        <Stack.Screen name="notifications" options={{ title: 'Notifikasi', animation: 'slide_from_left' }} />
+        <Stack.Screen name="maps" options={{ title: 'Peta Laboratorium', animation: 'ios_from_right' }} />
+        <Stack.Screen name="notifications" options={{ title: 'Notifikasi', animation: 'ios_from_right' }} />
       </Stack.Protected>
 
       {/* Alur praktikan */}
@@ -138,15 +138,15 @@ export default function AppNavigator() {
           options={{ headerShown: false }}
         />
         <Stack.Screen name="student/praktikum" options={{ headerShown: false }} />
-        <Stack.Screen name="student/class/[classId]" options={{ title: 'Detail Kelas', animation: 'slide_from_left' }} />
+        <Stack.Screen name="student/class/[classId]" options={{ title: 'Detail Kelas', animation: 'ios_from_right' }} />
         <Stack.Screen name="student/profile" options={{ headerShown: false }} />
-        <Stack.Screen name="student/session/[sessionId]" options={{ title: 'Detail Sesi', animation: 'slide_from_left' }} />
-        <Stack.Screen name="student/attendance/[sessionId]" options={{ title: 'Presensi Lokasi' }} />
-        <Stack.Screen name="student/history" options={{ title: 'Riwayat Kehadiran' }} />
-        <Stack.Screen name="student/fines" options={{ title: 'Tagihan Denda' }} />
-        <Stack.Screen name="student/payments" options={{ title: 'Riwayat Pembayaran' }} />
+        <Stack.Screen name="student/session/[sessionId]" options={{ title: 'Detail Sesi', animation: 'ios_from_right' }} />
+        <Stack.Screen name="student/attendance/[sessionId]" options={{ title: 'Presensi Lokasi', animation: 'ios_from_right' }} />
+        <Stack.Screen name="student/history" options={{ title: 'Riwayat Kehadiran', animation: 'ios_from_right' }} />
+        <Stack.Screen name="student/fines" options={{ title: 'Tagihan Denda', animation: 'ios_from_right' }} />
+        <Stack.Screen name="student/payments" options={{ title: 'Riwayat Pembayaran', animation: 'ios_from_right' }} />
         <Stack.Screen name="student/permissions" options={{ headerShown: false }} />
-        <Stack.Screen name="student/scan" options={{ title: 'Scan QR Presensi', headerShown: false }} />
+        <Stack.Screen name="student/scan" options={{ title: 'Scan QR Presensi', headerShown: false, animation: 'ios_from_right' }} />
       </Stack.Protected>
 
       {/* Alur asisten */}
@@ -158,13 +158,13 @@ export default function AppNavigator() {
           options={{ headerShown: false }}
         />
         <Stack.Screen name="assistant/sessions" options={{ headerShown: false }} />
-        <Stack.Screen name="assistant/class/[classId]" options={{ title: 'Detail Kelas', animation: 'slide_from_left' }} />
-        <Stack.Screen name="assistant/class/[classId]/recap" options={{ title: 'Rekap Kelas', animation: 'slide_from_left' }} />
+        <Stack.Screen name="assistant/class/[classId]" options={{ title: 'Detail Kelas', animation: 'ios_from_right' }} />
+        <Stack.Screen name="assistant/class/[classId]/recap" options={{ title: 'Rekap Kelas', animation: 'ios_from_right' }} />
         <Stack.Screen name="assistant/permissions" options={{ headerShown: false }} />
         <Stack.Screen name="assistant/profile" options={{ headerShown: false }} />
-        <Stack.Screen name="assistant/session/[sessionId]" options={{ title: 'Kelola Sesi', animation: 'slide_from_left' }} />
-        <Stack.Screen name="assistant/recap" options={{ title: 'Rekap Kehadiran', animation: 'slide_from_left' }} />
-        <Stack.Screen name="assistant/qr" options={{ title: 'QR Presensi Sesi', animation: 'slide_from_left' }} />
+        <Stack.Screen name="assistant/session/[sessionId]" options={{ title: 'Kelola Sesi', animation: 'ios_from_right' }} />
+        <Stack.Screen name="assistant/recap" options={{ title: 'Rekap Kehadiran', animation: 'ios_from_right' }} />
+        <Stack.Screen name="assistant/qr" options={{ title: 'QR Presensi Sesi', animation: 'ios_from_right' }} />
       </Stack.Protected>
 
       {/* Aslab adalah role tersendiri dan berada di atas asisten. */}
@@ -175,8 +175,8 @@ export default function AppNavigator() {
           name="aslab/index"
           options={{ title: 'Dashboard Aslab', headerBackVisible: false }}
         />
-        <Stack.Screen name="aslab/class/[classId]" options={{ title: 'Detail Kelas' }} />
-        <Stack.Screen name="aslab/session/[sessionId]" options={{ title: 'Detail Sesi' }} />
+        <Stack.Screen name="aslab/class/[classId]" options={{ title: 'Detail Kelas', animation: 'ios_from_right' }} />
+        <Stack.Screen name="aslab/session/[sessionId]" options={{ title: 'Detail Sesi', animation: 'ios_from_right' }} />
       </Stack.Protected>
     </Stack>
     {isStudentTabRoute ? (

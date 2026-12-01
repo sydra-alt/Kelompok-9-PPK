@@ -11,6 +11,8 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 
+import { FeedbackToastLayer } from '@/components/FeedbackToastProvider';
+
 type MotionVariant = 'popup' | 'sheet';
 
 const ModalProgressContext = createContext<SharedValue<number> | null>(null);
@@ -82,7 +84,10 @@ export function AnimatedModal({
       <Animated.View style={[styles.root, backdropStyle]}>
         {mounted ? (
           <ModalProgressContext.Provider value={contextValue}>
-            {visible ? children : retainedChildren}
+            <>
+              {visible ? children : retainedChildren}
+              <FeedbackToastLayer />
+            </>
           </ModalProgressContext.Provider>
         ) : null}
       </Animated.View>

@@ -32,6 +32,7 @@ import { AppIcon } from '@/components/AppIcon';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
+import { FeedbackToastLayer } from '@/components/FeedbackToastProvider';
 import { LoadingState } from '@/components/LoadingState';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
@@ -737,6 +738,7 @@ export default function AslabClassDetailScreen() {
               </View>
             </ScrollView>
           </KeyboardAvoidingView>
+          {editClassVisible ? <FeedbackToastLayer safeAreaTop={false} /> : null}
         </SafeAreaView>
       </Modal>
 
@@ -802,6 +804,7 @@ export default function AslabClassDetailScreen() {
               <AppButton title={busy ? 'Menyimpan...' : `Terima ${rows.filter((row) => row.accepted).length} baris`} disabled={busy} onPress={() => void saveImport()} />
             </View>
           </KeyboardAvoidingView>
+          {reviewVisible ? <FeedbackToastLayer safeAreaTop={false} /> : null}
         </SafeAreaView>
       </Modal>
 
@@ -834,6 +837,7 @@ export default function AslabClassDetailScreen() {
               <AppButton title="Pindahkan" disabled={busy || !selectedDestinationId} onPress={() => void moveMember()} />
             </View>
           </KeyboardAvoidingView>
+          {moveTarget ? <FeedbackToastLayer safeAreaTop={false} /> : null}
         </SafeAreaView>
       </Modal>
 

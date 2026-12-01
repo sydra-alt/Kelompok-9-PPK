@@ -21,6 +21,7 @@ import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
+import { FeedbackToastLayer } from '@/components/FeedbackToastProvider';
 import { LabFormModal } from '@/components/LabFormModal';
 import { LoadingState } from '@/components/LoadingState';
 import { SessionCard } from '@/components/SessionCard';
@@ -1492,6 +1493,7 @@ export default function AslabHomeScreen() {
               </View>
             </View>
           </KeyboardAvoidingView>
+          {classModal ? <FeedbackToastLayer safeAreaTop={false} /> : null}
         </SafeAreaView>
       </Modal>
 
@@ -1587,6 +1589,7 @@ export default function AslabHomeScreen() {
               />
             </View>
           </KeyboardAvoidingView>
+          {reviewVisible ? <FeedbackToastLayer safeAreaTop={false} /> : null}
         </SafeAreaView>
       </Modal>
 
@@ -1676,6 +1679,7 @@ export default function AslabHomeScreen() {
               />
             </View>
           </KeyboardAvoidingView>
+          {labReviewVisible ? <FeedbackToastLayer safeAreaTop={false} /> : null}
         </SafeAreaView>
       </Modal>
     </View>

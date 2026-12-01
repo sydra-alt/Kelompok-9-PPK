@@ -8,7 +8,7 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
-import { Modal, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -41,9 +41,11 @@ interface ActiveFeedback extends FeedbackContent {
 }
 
 interface FeedbackToastContextValue {
+  feedback: ActiveFeedback | null;
   present: (id: string, content: FeedbackContent) => void;
   update: (id: string, content: FeedbackContent) => void;
   dismiss: (id: string, notifyOnClose?: boolean) => void;
+  finishDismiss: (id: string) => void;
 }
 
 const FeedbackToastContext = createContext<FeedbackToastContextValue | null>(null);
@@ -106,8 +108,8 @@ export function FeedbackToastProvider({ children }: PropsWithChildren) {
   }, []);
 
   const value = useMemo(
-    () => ({ present, update, dismiss }),
-    [dismiss, present, update],
+    () => ({ feedback: activeFeedback, present, update, dismiss, finishDismiss }),
+    [activeFeedback, dismiss, finishDismiss, present, update],
   );
 
   return (
@@ -120,13 +122,34 @@ export function FeedbackToastProvider({ children }: PropsWithChildren) {
   );
 }
 
+export function FeedbackToastLayer({ safeAreaTop = true }: { safeAreaTop?: boolean } = {}) {
+  const { feedback, dismiss, finishDismiss } = useFeedbackToast();
+  return (
+    <FeedbackToastHost
+      feedback={feedback}
+      dismiss={dismiss}
+      finishDismiss={finishDismiss}
+      manageLifecycle={false}
+      safeAreaTop={safeAreaTop}
+    />
+  );
+}
+
 interface FeedbackToastHostProps {
   feedback: ActiveFeedback | null;
   dismiss: (id: string, notifyOnClose?: boolean) => void;
   finishDismiss: (id: string) => void;
+  manageLifecycle?: boolean;
+  safeAreaTop?: boolean;
 }
 
-function FeedbackToastHost({ feedback, dismiss, finishDismiss }: FeedbackToastHostProps) {
+function FeedbackToastHost({
+  feedback,
+  dismiss,
+  finishDismiss,
+  manageLifecycle = true,
+  safeAreaTop = true,
+}: FeedbackToastHostProps) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const translateX = useSharedValue(-width);
@@ -147,7 +170,7 @@ function FeedbackToastHost({ feedback, dismiss, finishDismiss }: FeedbackToastHo
         -width,
         { duration: EXIT_DURATION_MS, easing: Easing.in(Easing.cubic) },
         (finished) => {
-          if (finished) runOnJS(finishDismiss)(feedback.id);
+          if (finished && manageLifecycle) runOnJS(finishDismiss)(feedback.id);
         },
       );
       opacity.value = withTiming(0, { duration: EXIT_DURATION_MS });
@@ -166,17 +189,19 @@ function FeedbackToastHost({ feedback, dismiss, finishDismiss }: FeedbackToastHo
       easing: Easing.out(Easing.cubic),
     });
     opacity.value = withTiming(1, { duration: ENTER_DURATION_MS });
-    progress.value = withDelay(
-      ENTER_DURATION_MS,
-      withTiming(
-        0,
-        { duration: FEEDBACK_DURATION_MS, easing: Easing.linear },
-        (finished) => {
-          if (finished) runOnJS(dismiss)(feedback.id, true);
-        },
-      ),
-    );
-  }, [dismiss, feedback, finishDismiss, opacity, progress, translateX, width]);
+    if (manageLifecycle) {
+      progress.value = withDelay(
+        ENTER_DURATION_MS,
+        withTiming(
+          0,
+          { duration: FEEDBACK_DURATION_MS, easing: Easing.linear },
+          (finished) => {
+            if (finished) runOnJS(dismiss)(feedback.id, true);
+          },
+        ),
+      );
+    }
+  }, [dismiss, feedback, finishDismiss, manageLifecycle, opacity, progress, translateX, width]);
 
   const toastStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
@@ -188,36 +213,28 @@ function FeedbackToastHost({ feedback, dismiss, finishDismiss }: FeedbackToastHo
 
   const meta = META[feedback.type];
   return (
-    <Modal
-      visible
-      transparent
-      animationType="none"
-      presentationStyle="overFullScreen"
-      statusBarTranslucent
-      onRequestClose={() => dismiss(feedback.id, true)}>
-      <View pointerEvents="none" style={styles.overlay}>
-        <Animated.View
+    <View pointerEvents="none" style={styles.overlay}>
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.positioner, { top: (safeAreaTop ? insets.top : 0) + Spacing.two }, toastStyle]}>
+        <View
+          testID={feedback.testID}
+          accessibilityRole="alert"
           pointerEvents="none"
-          style={[styles.positioner, { top: insets.top + Spacing.two }, toastStyle]}>
-          <View
-            testID={feedback.testID}
-            accessibilityRole="alert"
-            pointerEvents="none"
-            style={[styles.banner, { backgroundColor: meta.background, borderColor: meta.color }]}>
-            <View pointerEvents="none">
-              <AppIcon name={meta.icon} size={20} color={meta.color} />
-            </View>
-            <View style={styles.content} pointerEvents="none">
-              <Text style={[styles.title, { color: meta.color }]}>{feedback.title}</Text>
-              <Text style={styles.message}>{feedback.message}</Text>
-            </View>
-            <View pointerEvents="none" style={styles.progressTrack}>
-              <Animated.View style={[styles.progressFill, { backgroundColor: meta.color }, progressStyle]} />
-            </View>
+          style={[styles.banner, { backgroundColor: meta.background, borderColor: meta.color }]}>
+          <View pointerEvents="none">
+            <AppIcon name={meta.icon} size={20} color={meta.color} />
           </View>
-        </Animated.View>
-      </View>
-    </Modal>
+          <View style={styles.content} pointerEvents="none">
+            <Text style={[styles.title, { color: meta.color }]}>{feedback.title}</Text>
+            <Text style={styles.message}>{feedback.message}</Text>
+          </View>
+          <View pointerEvents="none" style={styles.progressTrack}>
+            <Animated.View style={[styles.progressFill, { backgroundColor: meta.color }, progressStyle]} />
+          </View>
+        </View>
+      </Animated.View>
+    </View>
   );
 }
 
