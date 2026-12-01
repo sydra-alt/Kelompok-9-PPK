@@ -7,7 +7,6 @@ import { Pressable,
   StyleSheet,
   View
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
@@ -29,7 +28,6 @@ import { sortSessionsByLatestMeeting, getSessionMeetingNumbers } from '@/utils/s
 export default function AssistantClassDetailScreen() {
   const { classId } = useLocalSearchParams<{ classId: string }>();
   const { profile } = useAuth();
-  const insets = useSafeAreaInsets();
   const { classes, labs, sessions, attendance, loading, error, fromCache, isOffline, retry, createSession } = useAssistantData();
   const classInfo = classes.find((item) => item.id === classId);
   const classSessions = useMemo(
@@ -104,7 +102,7 @@ export default function AssistantClassDetailScreen() {
         )}
       </ScrollView>
 
-      <View style={[styles.bottomActions, { paddingBottom: Math.max(insets.bottom, Spacing.two) }]}>
+      <View style={styles.bottomActions}>
         <Pressable
           accessibilityRole="button"
           onPress={() => navigateTo.assistantClassRecap(classId)}
@@ -149,7 +147,7 @@ const styles = StyleSheet.create({
   sectionTitle: { color: AppColors.text, fontSize: 17, fontWeight: '800' },
   count: { color: AppColors.primary, fontSize: 14, fontWeight: '800' },
   attendanceCount: { color: AppColors.textMuted, fontSize: 12, fontWeight: '600' },
-  bottomActions: { position: 'absolute', right: 0, bottom: 0, left: 0, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingTop: Spacing.two, backgroundColor: AppColors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: AppColors.border, elevation: 8 },
+  bottomActions: { position: 'absolute', right: 0, bottom: Spacing.three, left: 0, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
   recapButton: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.one, borderRadius: Radius.md, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.surface },
   recapText: { color: AppColors.primary, fontSize: 12, fontWeight: '800' },
   addButton: { flex: 1 },

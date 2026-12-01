@@ -7,7 +7,6 @@ import { Pressable,
   StyleSheet,
   View
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
@@ -46,7 +45,6 @@ export default function AssistantSessionManagementScreen() {
   }>();
 
   const { profile } = useAuth();
-  const insets = useSafeAreaInsets();
   const dummyAssistant = getUserById(assistantId);
   const assistantName = profile?.name ?? dummyAssistant?.name ?? 'Asisten';
 
@@ -301,7 +299,7 @@ export default function AssistantSessionManagementScreen() {
         </View>
       </ScrollView>
 
-      <View style={[styles.bottomActions, { paddingBottom: Math.max(insets.bottom, Spacing.two) }]}>
+      <View style={styles.bottomActions}>
         <AppButton
           testID="assistant-session-action"
           title={
@@ -386,17 +384,12 @@ const styles = StyleSheet.create({
   bottomActions: {
     position: 'absolute',
     right: 0,
-    bottom: 0,
+    bottom: Spacing.three,
     left: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.two,
-    backgroundColor: AppColors.surface,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: AppColors.border,
-    elevation: 8,
   },
   statusAction: { flex: 1 },
   qrAction: {

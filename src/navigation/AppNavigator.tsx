@@ -65,12 +65,19 @@ export const navigateTo = {
     router.push({ pathname: '/aslab/session/[sessionId]', params: { sessionId } }),
 };
 
-const PAGE_TRANSITION = { animation: 'simple_push', animationDuration: 560 } as const;
+const PAGE_TRANSITION = {
+  animation: 'ios_from_right',
+  animationTypeForReplace: 'push',
+  contentStyle: {
+    backgroundColor: '#E2F1FF',
+    experimental_backgroundImage: 'linear-gradient(180deg, #BFE4FF 0%, #E2F1FF 50%, #C7E5FF 100%)',
+  },
+} as const;
 
 export default function AppNavigator() {
   const { status, profile } = useAuth();
   const pathname = usePathname();
-  const [tabAnimation, setTabAnimation] = useState<'slide_from_left' | 'slide_from_right'>('slide_from_right');
+  const [tabReplacementAnimation, setTabReplacementAnimation] = useState<'push' | 'pop'>('push');
   const resetAnimationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const role = profile?.role;
   const isAuthenticated = status === 'authenticated' && Boolean(role);
@@ -92,7 +99,7 @@ export default function AppNavigator() {
 
   useEffect(() => {
     if (resetAnimationTimer.current) clearTimeout(resetAnimationTimer.current);
-    resetAnimationTimer.current = setTimeout(() => setTabAnimation('slide_from_right'), 620);
+    resetAnimationTimer.current = setTimeout(() => setTabReplacementAnimation('push'), 620);
     return () => {
       if (resetAnimationTimer.current) clearTimeout(resetAnimationTimer.current);
     };
@@ -100,39 +107,28 @@ export default function AppNavigator() {
 
   return (
     <View style={{ flex: 1 }}>
-    <StatusBar style="dark" />
-    <View
-      pointerEvents="none"
-      style={[
-        {
-          position: 'absolute',
-          top: 0,
-          right: 0,
-          bottom: 0,
-          left: 0,
-        },
-        { experimental_backgroundImage: 'linear-gradient(180deg, #BFE4FF 0%, #E2F1FF 50%, #C7E5FF 100%)' },
-      ]}
-    />
-    <Stack
-      screenOptions={{
-        animation: tabAnimation,
-        headerStyle: { backgroundColor: AppColors.surface },
-        headerTintColor: AppColors.primary,
-        headerTitleStyle: { color: AppColors.text, fontFamily: AppFonts.bold, fontWeight: '700' },
-        headerShadowVisible: false,
-        contentStyle: { backgroundColor: 'transparent' },
-        headerBackTitle: 'Kembali',
-        headerRight: () => pathname === '/notifications' ? null : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Kotak masuk notifikasi"
-            onPress={navigateTo.notificationInbox}
-            style={{ paddingRight: 8, paddingVertical: 6 }}>
-            <AppIcon name="notifications" size={20} color={AppColors.text} />
-          </Pressable>
-        ),
-      }}>
+      <StatusBar style="dark" />
+      <Stack
+        screenOptions={{
+          animation: 'simple_push',
+          animationDuration: 560,
+          animationTypeForReplace: tabReplacementAnimation,
+          headerStyle: { backgroundColor: '#E2F1FF' },
+          headerTintColor: AppColors.primary,
+          headerTitleStyle: { color: AppColors.text, fontFamily: AppFonts.bold, fontWeight: '700' },
+          headerShadowVisible: false,
+          contentStyle: PAGE_TRANSITION.contentStyle,
+          headerBackTitle: 'Kembali',
+          headerRight: () => pathname === '/notifications' ? null : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Kotak masuk notifikasi"
+              onPress={navigateTo.notificationInbox}
+              style={{ paddingRight: 8, paddingVertical: 6 }}>
+              <AppIcon name="notifications" size={20} color={AppColors.text} />
+            </Pressable>
+          ),
+        }}>
       {/* Rute autentikasi — hanya aktif sebelum profil terautentikasi penuh */}
       <Stack.Protected guard={!isAuthenticated} redirectTo={homeRoute}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -152,17 +148,17 @@ export default function AppNavigator() {
         redirectTo={isAssistant ? '/assistant' : isLabAssistant ? '/aslab' : '/'}>
         <Stack.Screen
           name="student/index"
-          options={{ headerShown: false }}
+          options={{ headerShown: false, animation: 'simple_push', animationDuration: 560 }}
         />
-        <Stack.Screen name="student/praktikum" options={{ headerShown: false }} />
+        <Stack.Screen name="student/praktikum" options={{ headerShown: false, animation: 'simple_push', animationDuration: 560 }} />
         <Stack.Screen name="student/class/[classId]" options={{ title: 'Detail Kelas', ...PAGE_TRANSITION }} />
-        <Stack.Screen name="student/profile" options={{ headerShown: false }} />
+        <Stack.Screen name="student/profile" options={{ headerShown: false, animation: 'simple_push', animationDuration: 560 }} />
         <Stack.Screen name="student/session/[sessionId]" options={{ title: 'Detail Sesi', ...PAGE_TRANSITION }} />
         <Stack.Screen name="student/attendance/[sessionId]" options={{ title: 'Presensi Lokasi', ...PAGE_TRANSITION }} />
         <Stack.Screen name="student/history" options={{ title: 'Riwayat Kehadiran', ...PAGE_TRANSITION }} />
         <Stack.Screen name="student/fines" options={{ title: 'Tagihan Denda', ...PAGE_TRANSITION }} />
         <Stack.Screen name="student/payments" options={{ title: 'Riwayat Pembayaran', ...PAGE_TRANSITION }} />
-        <Stack.Screen name="student/permissions" options={{ headerShown: false }} />
+        <Stack.Screen name="student/permissions" options={{ headerShown: false, animation: 'simple_push', animationDuration: 560 }} />
         <Stack.Screen name="student/scan" options={{ title: 'Scan QR Presensi', headerShown: false, ...PAGE_TRANSITION }} />
       </Stack.Protected>
 
@@ -172,13 +168,13 @@ export default function AppNavigator() {
         redirectTo={isStudent ? '/student' : isLabAssistant ? '/aslab' : '/'}>
         <Stack.Screen
           name="assistant/index"
-          options={{ headerShown: false }}
+          options={{ headerShown: false, animation: 'simple_push', animationDuration: 560 }}
         />
-        <Stack.Screen name="assistant/sessions" options={{ headerShown: false }} />
+        <Stack.Screen name="assistant/sessions" options={{ headerShown: false, animation: 'simple_push', animationDuration: 560 }} />
         <Stack.Screen name="assistant/class/[classId]" options={{ title: 'Detail Kelas', ...PAGE_TRANSITION }} />
         <Stack.Screen name="assistant/class/[classId]/recap" options={{ title: 'Rekap Kelas', ...PAGE_TRANSITION }} />
-        <Stack.Screen name="assistant/permissions" options={{ headerShown: false }} />
-        <Stack.Screen name="assistant/profile" options={{ headerShown: false }} />
+        <Stack.Screen name="assistant/permissions" options={{ headerShown: false, animation: 'simple_push', animationDuration: 560 }} />
+        <Stack.Screen name="assistant/profile" options={{ headerShown: false, animation: 'simple_push', animationDuration: 560 }} />
         <Stack.Screen name="assistant/session/[sessionId]" options={{ title: 'Kelola Sesi', ...PAGE_TRANSITION }} />
         <Stack.Screen name="assistant/recap" options={{ title: 'Rekap Kehadiran', ...PAGE_TRANSITION }} />
         <Stack.Screen name="assistant/qr" options={{ title: 'QR Presensi Sesi', ...PAGE_TRANSITION }} />
@@ -195,21 +191,21 @@ export default function AppNavigator() {
         <Stack.Screen name="aslab/class/[classId]" options={{ title: 'Detail Kelas', ...PAGE_TRANSITION }} />
         <Stack.Screen name="aslab/session/[sessionId]" options={{ title: 'Detail Sesi', ...PAGE_TRANSITION }} />
       </Stack.Protected>
-    </Stack>
-    {isStudentTabRoute ? (
-      <RoleBottomNavigation
-        role="praktikan"
-        pathname={pathname}
-        onNavigate={setTabAnimation}
-      />
-    ) : null}
-    {isAssistantTabRoute ? (
-      <RoleBottomNavigation
-        role="asisten"
-        pathname={pathname}
-        onNavigate={setTabAnimation}
-      />
-    ) : null}
+      </Stack>
+      {isStudentTabRoute ? (
+        <RoleBottomNavigation
+          role="praktikan"
+          pathname={pathname}
+          onNavigate={setTabReplacementAnimation}
+        />
+      ) : null}
+      {isAssistantTabRoute ? (
+        <RoleBottomNavigation
+          role="asisten"
+          pathname={pathname}
+          onNavigate={setTabReplacementAnimation}
+        />
+      ) : null}
     </View>
   );
 }

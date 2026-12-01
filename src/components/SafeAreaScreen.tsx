@@ -23,6 +23,8 @@ export function SafeAreaScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    position: 'relative',
     backgroundColor: AppColors.background,
+    experimental_backgroundImage: 'linear-gradient(180deg, #BFE4FF 0%, #E2F1FF 50%, #C7E5FF 100%)',
   },
 });

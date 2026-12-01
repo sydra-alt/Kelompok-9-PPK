@@ -5,12 +5,14 @@ import { CameraView,
 import { router,
   useLocalSearchParams } from 'expo-router';
 import { Linking,
+  Modal,
   Pressable,
   StyleSheet,
   View
 } from 'react-native';
 
 import { AppText as Text } from '@/components/app-text';
+import { AppIcon } from '@/components/AppIcon';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { AppButton } from '@/components/AppButton';
 import { Spacing } from '@/constants/theme';
@@ -64,31 +66,21 @@ export default function StudentQrScannerScreen() {
     );
   }
 
-  if (submitting || attendanceResult || scanError) {
-    const successMessage = attendanceResult
-      ? attendanceResult.attendanceStatus === 'late'
-        ? `Presensi berhasil tercatat terlambat ${attendanceResult.lateMinutes} menit.${attendanceResult.fineAmount ? ` Tagihan denda Rp ${attendanceResult.fineAmount.toLocaleString('id-ID')} akan muncul di halaman Tagihan.` : ''}`
-        : 'Presensi berhasil dicatat tepat waktu.'
-      : null;
-
+  if (submitting || scanError) {
     return (
       <SafeAreaView style={styles.center} edges={['top', 'bottom']}>
         <Text style={styles.title}>
-          {submitting ? 'Mengirim presensi…' : attendanceResult ? 'Presensi Berhasil' : 'Presensi Gagal'}
+          {submitting ? 'Mengirim presensi…' : 'Presensi Gagal'}
         </Text>
         <Text style={styles.message}>
           {submitting
             ? 'Memeriksa lokasi perangkat dan memvalidasi sesi. Tunggu sebentar.'
-            : successMessage ?? scanError}
+            : scanError}
         </Text>
         {!submitting ? (
           <AppButton
-            title={attendanceResult ? 'Kembali ke Presensi' : 'Coba Scan Lagi'}
+            title="Coba Scan Lagi"
             onPress={() => {
-              if (attendanceResult) {
-                router.back();
-                return;
-              }
               setHandled(false);
               setScanError(null);
             }}
@@ -97,6 +89,12 @@ export default function StudentQrScannerScreen() {
       </SafeAreaView>
     );
   }
+
+  const successMessage = attendanceResult
+    ? attendanceResult.attendanceStatus === 'late'
+      ? `Tercatat terlambat ${attendanceResult.lateMinutes} menit.${attendanceResult.fineAmount ? ` Tagihan denda Rp ${attendanceResult.fineAmount.toLocaleString('id-ID')} akan muncul di halaman Tagihan.` : ''}`
+      : 'Kehadiranmu sudah berhasil dicatat.'
+    : '';
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
@@ -126,6 +124,29 @@ export default function StudentQrScannerScreen() {
         </Pressable>
         <Text style={styles.hint}>Setelah QR sesi terbaca, aplikasi akan memeriksa lokasi dan langsung mengirim presensi.</Text>
       </View>
+      <Modal
+        visible={Boolean(attendanceResult)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => router.back()}>
+        <View style={styles.successBackdrop}>
+          <View
+            accessibilityViewIsModal
+            accessibilityRole="alert"
+            style={styles.successPopup}>
+            <View style={styles.successIcon}>
+              <AppIcon name="success" size={38} color={AppColors.success} />
+            </View>
+            <Text style={styles.successTitle}>Presensi Berhasil</Text>
+            <Text style={styles.successMessage}>{successMessage}</Text>
+            <AppButton
+              title="Kembali"
+              onPress={() => router.back()}
+              style={styles.successButton}
+            />
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -147,4 +168,46 @@ const styles = StyleSheet.create({
   torchIcon: { color: '#fff', fontSize: 16 },
   torchText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   hint: { color: '#fff', fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  successBackdrop: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: Spacing.four,
+    backgroundColor: AppColors.overlay,
+  },
+  successPopup: {
+    width: '100%',
+    maxWidth: 360,
+    alignItems: 'center',
+    gap: Spacing.two,
+    padding: Spacing.four,
+    borderRadius: Radius.xl,
+    backgroundColor: AppColors.modalSurface,
+    elevation: 18,
+  },
+  successIcon: {
+    width: 76,
+    height: 76,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.one,
+    borderRadius: Radius.pill,
+    backgroundColor: AppColors.successSoft,
+  },
+  successTitle: {
+    color: AppColors.text,
+    fontSize: 20,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  successMessage: {
+    color: AppColors.textMuted,
+    fontSize: 14,
+    lineHeight: 21,
+    textAlign: 'center',
+  },
+  successButton: {
+    width: '100%',
+    marginTop: Spacing.two,
+  },
 });

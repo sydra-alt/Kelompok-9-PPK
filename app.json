@@ -8,7 +8,7 @@
     "scheme": "ppkrnexpo58",
     "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/images/logo-TAKTIS.png",
+      "icon": "./assets/images/icon-TAKTIS.png",
       "bundleIdentifier": "com.sirielfahri.ppkrnexpo58",
       "supportsTablet": false,
       "infoPlist": {
@@ -17,8 +17,9 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E2F1FF",
-        "foregroundImage": "./assets/images/logo-TAKTIS.png"
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.sirielfahri.ppkrnexpo58"

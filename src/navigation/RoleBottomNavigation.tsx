@@ -49,7 +49,7 @@ export function RoleBottomNavigation({
 }: {
   role: Role;
   pathname: string;
-  onNavigate?: (direction: 'slide_from_left' | 'slide_from_right') => void;
+  onNavigate?: (animation: 'push' | 'pop') => void;
 }) {
   const insets = useSafeAreaInsets();
   const tabs = role === 'praktikan' ? STUDENT_TABS : ASSISTANT_TABS;
@@ -66,7 +66,7 @@ export function RoleBottomNavigation({
             onPress={() => {
               if (!selected) {
                 const currentIndex = tabs.findIndex((item) => item.route === pathname);
-                onNavigate?.(index < currentIndex ? 'slide_from_left' : 'slide_from_right');
+                onNavigate?.(index < currentIndex ? 'pop' : 'push');
                 router.replace(tab.route);
               }
             }}
