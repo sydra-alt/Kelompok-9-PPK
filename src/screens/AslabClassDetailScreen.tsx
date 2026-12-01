@@ -11,9 +11,12 @@ import {
   where,
   query,
   writeBatch,
-} from 'firebase/firestore';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+  } from 'firebase/firestore';
+import { router,
+  useLocalSearchParams } from 'expo-router';
+import { useEffect,
+  useMemo,
+  useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -21,12 +24,11 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
-  View,
+  View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppText as Text, AppTextInput as TextInput } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';

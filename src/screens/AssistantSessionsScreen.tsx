@@ -1,6 +1,13 @@
-import { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  useMemo,
+  useState } from 'react';
+import { FlatList,
+  Pressable,
+  StyleSheet,
+  View
+} from 'react-native';
 
+import { AppText as Text, AppTextInput as TextInput } from '@/components/app-text';
 import { AppIcon } from '@/components/AppIcon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';

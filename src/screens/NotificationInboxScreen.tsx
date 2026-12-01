@@ -1,8 +1,15 @@
 import * as Notifications from 'expo-notifications';
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { FlatList, Platform, StyleSheet, Text, View } from 'react-native';
+import {
+  useFocusEffect } from 'expo-router';
+import { useCallback,
+  useState } from 'react';
+import { FlatList,
+  Platform,
+  StyleSheet,
+  View
+} from 'react-native';
 
+import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
 import { EmptyState } from '@/components/EmptyState';

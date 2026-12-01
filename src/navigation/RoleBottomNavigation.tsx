@@ -1,7 +1,12 @@
-import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  router } from 'expo-router';
+import { Pressable,
+  StyleSheet,
+  View
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppText as Text } from '@/components/app-text';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';

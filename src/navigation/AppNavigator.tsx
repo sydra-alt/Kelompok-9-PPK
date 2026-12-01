@@ -2,7 +2,7 @@ import { router, Stack, usePathname } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppColors } from '@/constants/app-theme';
+import { AppColors, AppFonts } from '@/constants/app-theme';
 import { AppIcon } from '@/components/AppIcon';
 import { useAuth } from '@/context/AuthContext';
 import { RoleBottomNavigation } from '@/navigation/RoleBottomNavigation';
@@ -102,7 +102,7 @@ export default function AppNavigator() {
         animation: tabAnimation,
         headerStyle: { backgroundColor: AppColors.surface },
         headerTintColor: AppColors.primary,
-        headerTitleStyle: { color: AppColors.text, fontWeight: '700' },
+        headerTitleStyle: { color: AppColors.text, fontFamily: AppFonts.bold, fontWeight: '700' },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: AppColors.background },
         headerBackTitle: 'Kembali',

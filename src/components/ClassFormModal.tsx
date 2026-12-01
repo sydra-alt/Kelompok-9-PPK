@@ -1,7 +1,14 @@
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  useState } from 'react';
+import { KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppText as Text, AppTextInput as TextInput } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';

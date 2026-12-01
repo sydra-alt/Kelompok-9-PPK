@@ -7,8 +7,12 @@ import {
   useRef,
   useState,
   type PropsWithChildren,
-} from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+  } from 'react';
+import { Pressable,
+  StyleSheet,
+  View,
+  useWindowDimensions
+} from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -20,6 +24,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppText as Text } from '@/components/app-text';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { AppIcon } from '@/components/AppIcon';
 import { Spacing } from '@/constants/theme';

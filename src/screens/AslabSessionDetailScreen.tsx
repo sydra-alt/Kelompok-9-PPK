@@ -1,7 +1,13 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  useLocalSearchParams } from 'expo-router';
+import { useEffect,
+  useState } from 'react';
+import { ScrollView,
+  StyleSheet,
+  View
+} from 'react-native';
 
+import { AppText as Text } from '@/components/app-text';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { LoadingState } from '@/components/LoadingState';

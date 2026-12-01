@@ -1,7 +1,14 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  useLocalSearchParams } from 'expo-router';
+import { useMemo,
+  useState } from 'react';
+import { Pressable,
+  ScrollView,
+  StyleSheet,
+  View
+} from 'react-native';
 
+import { AppText as Text, AppTextInput as TextInput } from '@/components/app-text';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';

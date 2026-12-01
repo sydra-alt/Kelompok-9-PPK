@@ -1,7 +1,13 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  useState } from 'react';
+import { Pressable,
+  StyleSheet,
+  Switch,
+  View
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';

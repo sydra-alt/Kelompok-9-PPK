@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
+import { AppText as Text } from '@/components/app-text';
 import { PERMISSION_STATUS_META } from '@/components/PermissionStatusBadge';
 import { AppIcon } from '@/components/AppIcon';
 import { StatusBadge } from '@/components/StatusBadge';

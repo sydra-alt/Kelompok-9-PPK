@@ -1,27 +1,35 @@
-import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { StatusBar } from "expo-status-bar";
+import { useState } from "react";
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { AppButton } from '@/components/AppButton';
-import { AppIcon } from '@/components/AppIcon';
-import { ConnectionBanner } from '@/components/ConnectionBanner';
-import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
-import { LoadingState } from '@/components/LoadingState';
-import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
-import { Spacing } from '@/constants/theme';
-import { useAuth } from '@/context/AuthContext';
-import { useNetworkStatus } from '@/hooks/use-network-status';
-import { navigateTo } from '@/navigation/AppNavigator';
+import {
+  AppText as Text,
+  AppTextInput as TextInput,
+} from "@/components/app-text";
+import { AppButton } from "@/components/AppButton";
+import { AppIcon } from "@/components/AppIcon";
+import { ConnectionBanner } from "@/components/ConnectionBanner";
+import { FeedbackBanner, type FeedbackType } from "@/components/FeedbackBanner";
+import { LoadingState } from "@/components/LoadingState";
+import {
+  AppColors,
+  CardShadow,
+  HeroGradient,
+  Radius,
+} from "@/constants/app-theme";
+import { Spacing } from "@/constants/theme";
+import { useAuth } from "@/context/AuthContext";
+import { useNetworkStatus } from "@/hooks/use-network-status";
+import { navigateTo } from "@/navigation/AppNavigator";
 import {
   completeStudentProfile,
   hasErrors,
@@ -30,8 +38,8 @@ import {
   validateLogin,
   validateProfileCompletion,
   type ValidationErrors,
-} from '@/services/auth-service';
-import { getErrorMessage } from '@/services/errors';
+} from "@/services/auth-service";
+import { getErrorMessage } from "@/services/errors";
 
 interface Feedback {
   type: FeedbackType;
@@ -45,21 +53,30 @@ interface Feedback {
  * serta pelengkapan profil bila dokumen `users/{uid}` belum tersedia.
  */
 export default function LoginScreen() {
-  const { status, firebaseUser, errorMessage, missingEnv, retryProfile, logout } = useAuth();
+  const {
+    status,
+    firebaseUser,
+    errorMessage,
+    missingEnv,
+    retryProfile,
+    logout,
+  } = useAuth();
   const { isOffline } = useNetworkStatus();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<ValidationErrors>({});
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   // State khusus saat akun Auth ada tetapi profil `users/{uid}` belum terbentuk.
-  const [profileName, setProfileName] = useState(firebaseUser?.displayName ?? '');
-  const [profileNim, setProfileNim] = useState('');
+  const [profileName, setProfileName] = useState(
+    firebaseUser?.displayName ?? "",
+  );
+  const [profileNim, setProfileNim] = useState("");
 
-  if (status === 'initializing') {
+  if (status === "initializing") {
     return (
       <SafeAreaView style={styles.loadingRoot}>
         <StatusBar style="dark" />
@@ -71,18 +88,21 @@ export default function LoginScreen() {
     );
   }
 
-  if (status === 'config-missing') {
+  if (status === "config-missing") {
     return (
-      <SafeAreaView style={styles.loadingRoot} edges={['top', 'bottom']}>
+      <SafeAreaView style={styles.loadingRoot} edges={["top", "bottom"]}>
         <StatusBar style="dark" />
         <ScrollView contentContainerStyle={styles.centeredScroll}>
           <View style={styles.card}>
             <AppIcon name="settings" size={32} color={AppColors.primary} />
-            <Text style={styles.cardTitle}>Konfigurasi Firebase Belum Lengkap</Text>
+            <Text style={styles.cardTitle}>
+              Konfigurasi Firebase Belum Lengkap
+            </Text>
             <Text style={styles.cardSubtitle}>
-              Salin berkas <Text style={styles.mono}>.env.example</Text> menjadi{' '}
-              <Text style={styles.mono}>.env</Text> di root proyek, isi variabel berikut, lalu jalankan
-              ulang <Text style={styles.mono}>npx expo start --clear</Text>:
+              Salin berkas <Text style={styles.mono}>.env.example</Text> menjadi{" "}
+              <Text style={styles.mono}>.env</Text> di root proyek, isi variabel
+              berikut, lalu jalankan ulang{" "}
+              <Text style={styles.mono}>npx expo start --clear</Text>:
             </Text>
             <View style={styles.envList}>
               {missingEnv.map((envName) => (
@@ -97,34 +117,41 @@ export default function LoginScreen() {
     );
   }
 
-  if (status === 'error') {
+  if (status === "error") {
     return (
-      <SafeAreaView style={styles.loadingRoot} edges={['top', 'bottom']}>
+      <SafeAreaView style={styles.loadingRoot} edges={["top", "bottom"]}>
         <StatusBar style="dark" />
         <View style={styles.centeredScroll}>
           <View style={styles.card}>
             <AppIcon name="warning" size={32} color={AppColors.warning} />
             <Text style={styles.cardTitle}>Gagal Memuat Profil</Text>
             <Text style={styles.cardSubtitle}>
-              {errorMessage ?? 'Profil akun tidak dapat dimuat. Periksa koneksi lalu coba lagi.'}
+              {errorMessage ??
+                "Profil akun tidak dapat dimuat. Periksa koneksi lalu coba lagi."}
             </Text>
             <AppButton title="Coba Lagi" onPress={retryProfile} />
-            <AppButton title="Keluar Akun" variant="ghost" onPress={() => void logout()} />
+            <AppButton
+              title="Keluar Akun"
+              variant="ghost"
+              onPress={() => void logout()}
+            />
           </View>
         </View>
       </SafeAreaView>
     );
   }
 
-  if (status === 'profile-missing') {
+  if (status === "profile-missing") {
     const handleCompleteProfile = async () => {
       const errors = validateProfileCompletion(profileName, profileNim);
       setFieldErrors(errors);
       if (hasErrors(errors)) {
         setFeedback({
-          type: 'error',
-          title: 'Profil belum lengkap',
-          message: Object.values(errors).find(Boolean) ?? 'Periksa kembali data profil.',
+          type: "error",
+          title: "Profil belum lengkap",
+          message:
+            Object.values(errors).find(Boolean) ??
+            "Periksa kembali data profil.",
         });
         return;
       }
@@ -132,12 +159,15 @@ export default function LoginScreen() {
       setSubmitting(true);
       setFeedback(null);
       try {
-        await completeStudentProfile({ name: profileName, identifier: profileNim });
+        await completeStudentProfile({
+          name: profileName,
+          identifier: profileNim,
+        });
         retryProfile();
       } catch (err) {
         setFeedback({
-          type: 'error',
-          title: 'Gagal menyimpan profil',
+          type: "error",
+          title: "Gagal menyimpan profil",
           message: getErrorMessage(err),
         });
       } finally {
@@ -146,14 +176,18 @@ export default function LoginScreen() {
     };
 
     return (
-      <SafeAreaView style={styles.loadingRoot} edges={['top', 'bottom']}>
+      <SafeAreaView style={styles.loadingRoot} edges={["top", "bottom"]}>
         <StatusBar style="dark" />
-        <ScrollView contentContainerStyle={styles.centeredScroll} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={styles.centeredScroll}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Lengkapi Profil Praktikan</Text>
             <Text style={styles.cardSubtitle}>
-              Akun <Text style={styles.mono}>{firebaseUser?.email}</Text> belum memiliki profil di
-              Firestore. Lengkapi identitas praktikan di bawah ini untuk melanjutkan.
+              Akun <Text style={styles.mono}>{firebaseUser?.email}</Text> belum
+              memiliki profil di Firestore. Lengkapi identitas praktikan di
+              bawah ini untuk melanjutkan.
             </Text>
 
             {feedback ? (
@@ -172,7 +206,11 @@ export default function LoginScreen() {
                 editable={!submitting}
                 onChangeText={(text) => {
                   setProfileName(text);
-                  if (fieldErrors.name) setFieldErrors((previous) => ({ ...previous, name: undefined }));
+                  if (fieldErrors.name)
+                    setFieldErrors((previous) => ({
+                      ...previous,
+                      name: undefined,
+                    }));
                 }}
                 placeholder="Contoh: Ahmad Fauzan"
                 placeholderTextColor={AppColors.textMuted}
@@ -186,19 +224,26 @@ export default function LoginScreen() {
                 value={profileNim}
                 editable={!submitting}
                 onChangeText={(text) => {
-                  setProfileNim(text.replace(/\D/g, ''));
-                  if (fieldErrors.identifier) setFieldErrors((previous) => ({ ...previous, identifier: undefined }));
+                  setProfileNim(text.replace(/\D/g, ""));
+                  if (fieldErrors.identifier)
+                    setFieldErrors((previous) => ({
+                      ...previous,
+                      identifier: undefined,
+                    }));
                 }}
                 placeholder="Contoh: 2211102001"
                 placeholderTextColor={AppColors.textMuted}
                 keyboardType="number-pad"
                 autoCapitalize="none"
-                style={[styles.input, fieldErrors.identifier && styles.inputError]}
+                style={[
+                  styles.input,
+                  fieldErrors.identifier && styles.inputError,
+                ]}
               />
             </View>
 
             <AppButton
-              title={submitting ? 'Menyimpan...' : 'Simpan Profil Praktikan'}
+              title={submitting ? "Menyimpan..." : "Simpan Profil Praktikan"}
               disabled={submitting}
               onPress={() => void handleCompleteProfile()}
             />
@@ -219,9 +264,11 @@ export default function LoginScreen() {
     setFieldErrors(errors);
     if (hasErrors(errors)) {
       setFeedback({
-        type: 'error',
-        title: 'Data login belum valid',
-        message: Object.values(errors).find(Boolean) ?? 'Periksa email dan kata sandi.',
+        type: "error",
+        title: "Data login belum valid",
+        message:
+          Object.values(errors).find(Boolean) ??
+          "Periksa email dan kata sandi.",
       });
       return;
     }
@@ -232,18 +279,33 @@ export default function LoginScreen() {
       await signIn(email, password);
     } catch (err) {
       const code =
-        typeof err === 'object' && err !== null && 'code' in err && typeof err.code === 'string'
+        typeof err === "object" &&
+        err !== null &&
+        "code" in err &&
+        typeof err.code === "string"
           ? err.code
-          : '';
-      if (['auth/wrong-password', 'auth/invalid-credential', 'auth/invalid-login-credentials'].includes(code)) {
-        setFieldErrors((previous) => ({ ...previous, password: 'Kata sandi tidak cocok.' }));
-      } else if (code === 'auth/user-not-found') {
-        setFieldErrors((previous) => ({ ...previous, email: 'Akun dengan email tersebut tidak ditemukan.' }));
+          : "";
+      if (
+        [
+          "auth/wrong-password",
+          "auth/invalid-credential",
+          "auth/invalid-login-credentials",
+        ].includes(code)
+      ) {
+        setFieldErrors((previous) => ({
+          ...previous,
+          password: "Kata sandi tidak cocok.",
+        }));
+      } else if (code === "auth/user-not-found") {
+        setFieldErrors((previous) => ({
+          ...previous,
+          email: "Akun dengan email tersebut tidak ditemukan.",
+        }));
       }
       setFeedback({
-        type: 'error',
-        title: 'Gagal masuk',
-        message: getErrorMessage(err, 'Email atau kata sandi tidak valid.'),
+        type: "error",
+        title: "Gagal masuk",
+        message: getErrorMessage(err, "Email atau kata sandi tidak valid."),
       });
     } finally {
       setSubmitting(false);
@@ -255,12 +317,14 @@ export default function LoginScreen() {
     if (!trimmed) {
       setFieldErrors((prev) => ({
         ...prev,
-        email: 'Masukkan email terlebih dahulu untuk mengatur ulang kata sandi.',
+        email:
+          "Masukkan email terlebih dahulu untuk mengatur ulang kata sandi.",
       }));
       setFeedback({
-        type: 'error',
-        title: 'Email diperlukan',
-        message: 'Masukkan email terlebih dahulu untuk mengatur ulang kata sandi.',
+        type: "error",
+        title: "Email diperlukan",
+        message:
+          "Masukkan email terlebih dahulu untuk mengatur ulang kata sandi.",
       });
       return;
     }
@@ -269,14 +333,14 @@ export default function LoginScreen() {
     try {
       await requestPasswordReset(trimmed);
       setFeedback({
-        type: 'success',
-        title: 'Email terkirim',
+        type: "success",
+        title: "Email terkirim",
         message: `Tautan pengaturan ulang kata sandi telah dikirim ke ${trimmed}.`,
       });
     } catch (err) {
       setFeedback({
-        type: 'error',
-        title: 'Gagal mengirim email reset',
+        type: "error",
+        title: "Gagal mengirim email reset",
         message: getErrorMessage(err),
       });
     } finally {
@@ -285,19 +349,31 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
       <StatusBar style="light" />
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.flex}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.flex}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={styles.container}>
             <View style={styles.hero}>
-              <Text style={styles.heroEyebrow}>KELOMPOK 9 • PPK</Text>
+              <View style={styles.logoBadge}>
+                <Image
+                  source={require("@/assets/images/logo-TAKTIS.png")}
+                  style={styles.logo}
+                  resizeMode="contain"
+                  accessibilityLabel="Logo TAKTIS"
+                />
+              </View>
+              <Text style={styles.heroEyebrow}>TAKTIS</Text>
               <Text style={styles.heroTitle}>Presensi Praktikum</Text>
               <Text style={styles.heroSubtitle}>
-                Masuk menggunakan akun praktikan atau asisten untuk mengakses jadwal, presensi, dan
-                pengajuan izin secara real-time.
+                Masuk menggunakan akun praktikan atau asisten untuk mengakses
+                jadwal, presensi, dan pengajuan izin secara real-time.
               </Text>
             </View>
 
@@ -325,14 +401,21 @@ export default function LoginScreen() {
                     editable={!submitting}
                     onChangeText={(text) => {
                       setEmail(text);
-                      if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                      if (fieldErrors.email)
+                        setFieldErrors((prev) => ({
+                          ...prev,
+                          email: undefined,
+                        }));
                     }}
                     placeholder="nama@mahasiswa.ac.id"
                     placeholderTextColor={AppColors.textMuted}
                     keyboardType="email-address"
                     autoCapitalize="none"
                     autoCorrect={false}
-                    style={[styles.input, fieldErrors.email && styles.inputError]}
+                    style={[
+                      styles.input,
+                      fieldErrors.email && styles.inputError,
+                    ]}
                   />
                 </View>
 
@@ -342,11 +425,17 @@ export default function LoginScreen() {
                     <Pressable
                       testID="login-forgot-password"
                       disabled={submitting}
-                      onPress={() => void handleForgotPassword()}>
+                      onPress={() => void handleForgotPassword()}
+                    >
                       <Text style={styles.linkText}>Lupa kata sandi?</Text>
                     </Pressable>
                   </View>
-                  <View style={[styles.passwordWrap, fieldErrors.password && styles.inputError]}>
+                  <View
+                    style={[
+                      styles.passwordWrap,
+                      fieldErrors.password && styles.inputError,
+                    ]}
+                  >
                     <TextInput
                       testID="login-password-input"
                       value={password}
@@ -354,7 +443,10 @@ export default function LoginScreen() {
                       onChangeText={(text) => {
                         setPassword(text);
                         if (fieldErrors.password) {
-                          setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                          setFieldErrors((prev) => ({
+                            ...prev,
+                            password: undefined,
+                          }));
                         }
                       }}
                       placeholder="Masukkan kata sandi"
@@ -366,15 +458,18 @@ export default function LoginScreen() {
                     <Pressable
                       onPress={() => setShowPassword((prev) => !prev)}
                       hitSlop={8}
-                      accessibilityRole="button">
-                      <Text style={styles.togglePassword}>{showPassword ? 'Sembunyikan' : 'Lihat'}</Text>
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.togglePassword}>
+                        {showPassword ? "Sembunyikan" : "Lihat"}
+                      </Text>
                     </Pressable>
                   </View>
                 </View>
 
                 <AppButton
                   testID="login-submit-button"
-                  title={submitting ? 'Memproses...' : 'Masuk'}
+                  title={submitting ? "Memproses..." : "Masuk"}
                   disabled={submitting}
                   onPress={() => void handleLogin()}
                 />
@@ -403,10 +498,16 @@ export default function LoginScreen() {
               </View>
 
               <View style={styles.roleInfoCard}>
-                <View style={styles.roleInfoHeading}><AppIcon name="lock" size={16} color={AppColors.primary} /><Text style={styles.roleInfoTitle}>Informasi Peran & Otorisasi</Text></View>
+                <View style={styles.roleInfoHeading}>
+                  <AppIcon name="lock" size={16} color={AppColors.primary} />
+                  <Text style={styles.roleInfoTitle}>
+                    Informasi Peran & Otorisasi
+                  </Text>
+                </View>
                 <Text style={styles.roleInfoText}>
-                  Praktikan dan Asisten dapat mendaftar mandiri sesuai perannya. Akun Aslab ditetapkan
-                  oleh administrator Firebase untuk mengelola kelas, lab, dan penugasan.
+                  Praktikan dan Asisten dapat mendaftar mandiri sesuai perannya.
+                  Akun Aslab ditetapkan oleh administrator Firebase untuk
+                  mengelola kelas, lab, dan penugasan.
                 </Text>
               </View>
             </View>
@@ -435,16 +536,16 @@ const styles = StyleSheet.create({
   },
   centeredScroll: {
     flexGrow: 1,
-    justifyContent: 'center',
+    justifyContent: "center",
     padding: Spacing.four,
     maxWidth: 560,
-    width: '100%',
-    alignSelf: 'center',
+    width: "100%",
+    alignSelf: "center",
   },
   container: {
-    width: '100%',
+    width: "100%",
     maxWidth: 560,
-    alignSelf: 'center',
+    alignSelf: "center",
     gap: Spacing.four,
     paddingBottom: Spacing.five,
   },
@@ -458,19 +559,30 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: Radius.xl,
     gap: Spacing.two,
   },
+  logoBadge: {
+    alignSelf: "flex-start",
+    width: 104,
+    height: 82,
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: Radius.lg,
+    backgroundColor: AppColors.surface,
+    marginBottom: Spacing.two,
+  },
+  logo: { width: 100, height: 78 },
   heroEyebrow: {
-    color: 'rgba(255,255,255,0.75)',
+    color: "rgba(255,255,255,0.75)",
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: "700",
     letterSpacing: 1.5,
   },
   heroTitle: {
     color: AppColors.textOnPrimary,
     fontSize: 30,
-    fontWeight: '800',
+    fontWeight: "800",
   },
   heroSubtitle: {
-    color: 'rgba(255,255,255,0.88)',
+    color: "rgba(255,255,255,0.88)",
     fontSize: 14,
     lineHeight: 21,
   },
@@ -489,11 +601,11 @@ const styles = StyleSheet.create({
   },
   configIcon: {
     fontSize: 32,
-    textAlign: 'center',
+    textAlign: "center",
   },
   cardTitle: {
     fontSize: 19,
-    fontWeight: '800',
+    fontWeight: "800",
     color: AppColors.text,
   },
   cardSubtitle: {
@@ -509,29 +621,29 @@ const styles = StyleSheet.create({
   },
   envItem: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: "700",
     color: AppColors.danger,
   },
   mono: {
-    fontWeight: '700',
+    fontWeight: "700",
     color: AppColors.text,
   },
   field: {
     gap: 6,
   },
   labelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
   label: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: "700",
     color: AppColors.text,
   },
   linkText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: "700",
     color: AppColors.primary,
   },
   input: {
@@ -546,8 +658,8 @@ const styles = StyleSheet.create({
   },
   passwordWrap: {
     minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     borderWidth: 1,
     borderColor: AppColors.border,
     borderRadius: Radius.md,
@@ -562,7 +674,7 @@ const styles = StyleSheet.create({
   },
   togglePassword: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: "700",
     color: AppColors.primary,
     marginLeft: Spacing.two,
   },
@@ -571,8 +683,8 @@ const styles = StyleSheet.create({
     backgroundColor: AppColors.dangerSoft,
   },
   dividerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: Spacing.two,
     marginVertical: 2,
   },
@@ -584,7 +696,7 @@ const styles = StyleSheet.create({
   dividerText: {
     fontSize: 12,
     color: AppColors.textMuted,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   roleInfoCard: {
     backgroundColor: AppColors.primarySoft,
@@ -594,17 +706,21 @@ const styles = StyleSheet.create({
   },
   roleInfoTitle: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: "700",
     color: AppColors.primaryDark,
   },
-  roleInfoHeading: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  roleInfoHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two,
+  },
   roleInfoText: {
     fontSize: 12,
     lineHeight: 18,
     color: AppColors.neutral,
   },
   roleInfoBold: {
-    fontWeight: '700',
+    fontWeight: "700",
     color: AppColors.primaryDark,
   },
 });

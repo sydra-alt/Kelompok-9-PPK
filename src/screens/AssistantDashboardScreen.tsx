@@ -1,6 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  useEffect,
+  useMemo,
+  useState } from 'react';
+import { Pressable,
+  ScrollView,
+  StyleSheet,
+  View
+} from 'react-native';
 
+import { AppText as Text } from '@/components/app-text';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
 import { RolePageHeader } from '@/components/RolePageHeader';

@@ -1,8 +1,16 @@
-import { useState } from 'react';
-import { CameraView, useCameraPermissions } from 'expo-camera';
-import { router, useLocalSearchParams } from 'expo-router';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  useState } from 'react';
+import { CameraView,
+  useCameraPermissions } from 'expo-camera';
+import { router,
+  useLocalSearchParams } from 'expo-router';
+import { Linking,
+  Pressable,
+  StyleSheet,
+  View
+} from 'react-native';
 
+import { AppText as Text } from '@/components/app-text';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { AppButton } from '@/components/AppButton';
 import { Spacing } from '@/constants/theme';

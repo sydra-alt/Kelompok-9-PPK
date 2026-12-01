@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';

@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from "react-native";
 
-import { AppIcon } from '@/components/AppIcon';
-import { AppColors, Radius } from '@/constants/app-theme';
-import { Spacing } from '@/constants/theme';
-import { navigateTo } from '@/navigation/AppNavigator';
+import { AppText as Text } from "@/components/app-text";
+import { AppIcon } from "@/components/AppIcon";
+import { AppColors, Radius } from "@/constants/app-theme";
+import { Spacing } from "@/constants/theme";
+import { navigateTo } from "@/navigation/AppNavigator";
 
 export function RolePageHeader({
   title,
@@ -15,9 +16,16 @@ export function RolePageHeader({
   return (
     <View style={styles.container}>
       <View style={styles.titleGroup}>
-        {brand ? <View style={styles.brandMark}><AppIcon name="school" size={18} color={AppColors.textOnPrimary} /></View> : null}
+        {brand ? (
+          <Image
+            source={require("@/assets/images/logo-TAKTIS.png")}
+            style={styles.brandLogo}
+            resizeMode="contain"
+            accessibilityLabel="Logo TAKTIS"
+          />
+        ) : null}
         <View>
-          <Text style={styles.eyebrow}>TAKTIS</Text>
+          {!brand ? <Text style={styles.eyebrow}>TAKTIS</Text> : null}
           <Text style={styles.title}>{title}</Text>
         </View>
       </View>
@@ -25,7 +33,8 @@ export function RolePageHeader({
         accessibilityRole="button"
         accessibilityLabel="Kotak masuk notifikasi"
         onPress={navigateTo.notificationInbox}
-        style={styles.notificationButton}>
+        style={styles.notificationButton}
+      >
         <AppIcon name="notifications" size={20} color={AppColors.text} />
       </Pressable>
     </View>
@@ -34,45 +43,38 @@ export function RolePageHeader({
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two,
     paddingBottom: Spacing.two,
     backgroundColor: AppColors.background,
   },
   titleGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: Spacing.two,
   },
-  brandMark: {
-    width: 38,
-    height: 38,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: Radius.md,
-    backgroundColor: AppColors.primary,
-  },
+  brandLogo: { width: 76, height: 42 },
   eyebrow: {
     color: AppColors.textMuted,
     fontSize: 9,
-    fontWeight: '800',
+    fontWeight: "800",
     letterSpacing: 0.8,
   },
   title: {
     marginTop: 1,
     color: AppColors.text,
     fontSize: 18,
-    fontWeight: '800',
+    fontWeight: "800",
   },
   notificationButton: {
-    position: 'relative',
+    position: "relative",
     width: 42,
     height: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: Radius.pill,
     borderWidth: 1,
     borderColor: AppColors.border,

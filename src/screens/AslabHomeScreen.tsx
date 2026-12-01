@@ -1,6 +1,14 @@
 import * as DocumentPicker from 'expo-document-picker';
-import { collection, doc, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
-import { useEffect, useMemo, useState } from 'react';
+import {
+  collection,
+  doc,
+  onSnapshot,
+  serverTimestamp,
+  setDoc,
+  writeBatch } from 'firebase/firestore';
+import { useEffect,
+  useMemo,
+  useState } from 'react';
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -9,12 +17,11 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
-  View,
+  View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppText as Text, AppTextInput as TextInput } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';

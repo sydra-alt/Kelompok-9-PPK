@@ -1,8 +1,15 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  useLocalSearchParams } from 'expo-router';
+import { useEffect,
+  useState } from 'react';
+import { Pressable,
+  ScrollView,
+  StyleSheet,
+  View
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
 import { ConfirmActionModal } from '@/components/ConfirmActionModal';

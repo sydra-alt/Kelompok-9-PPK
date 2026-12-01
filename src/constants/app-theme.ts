@@ -4,39 +4,49 @@
  */
 
 export const AppColors = {
-  primary: '#2563EB',
-  primaryDark: '#1D4ED8',
-  primarySoft: '#EFF6FF',
-  accent: '#0EA5E9',
-  background: '#F5F7FB',
+  primary: '#658EFF',
+  primaryDark: '#526EDB',
+  primarySoft: '#E2F1FF',
+  accent: '#51A7FF',
+  background: '#BFE4FF',
   surface: '#FFFFFF',
-  border: '#E4E7EE',
-  text: '#0F172A',
-  textMuted: '#64748B',
+  border: '#D5E9FF',
+  text: '#16274B',
+  textMuted: '#546E95',
   textOnPrimary: '#FFFFFF',
-  success: '#15803D',
-  successSoft: '#DCFCE7',
-  warning: '#B45309',
-  warningSoft: '#FEF3C7',
-  info: '#2563EB',
-  infoSoft: '#DBEAFE',
-  danger: '#B91C1C',
-  dangerSoft: '#FEE2E2',
-  neutral: '#475569',
-  neutralSoft: '#E2E8F0',
-  overlay: 'rgba(15, 23, 42, 0.45)',
+  success: '#21856B',
+  successSoft: '#DDF5EC',
+  warning: '#B7791F',
+  warningSoft: '#FFF2D6',
+  info: '#526EDB',
+  infoSoft: '#E7ECFF',
+  danger: '#C23E58',
+  dangerSoft: '#FCE4E9',
+  neutral: '#546E95',
+  neutralSoft: '#E2F1FF',
+  overlay: 'rgba(22, 39, 75, 0.45)',
 } as const;
 
 export const Radius = {
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
+  sm: 10,
+  md: 16,
+  lg: 24,
+  xl: 28,
   pill: 999,
 } as const;
 
-export const HeroGradient = `linear-gradient(135deg, ${AppColors.primary}, ${AppColors.accent})`;
+export const HeroGradient = 'linear-gradient(135deg, #9B72FF, #658EFF, #51A7FF)';
+
+export const AppFonts = {
+  extraLight: 'PlusJakartaSans_200ExtraLight',
+  light: 'PlusJakartaSans_300Light',
+  regular: 'PlusJakartaSans_400Regular',
+  medium: 'PlusJakartaSans_500Medium',
+  semiBold: 'PlusJakartaSans_600SemiBold',
+  bold: 'PlusJakartaSans_700Bold',
+  extraBold: 'PlusJakartaSans_800ExtraBold',
+} as const;
 
 export const CardShadow = {
-  boxShadow: '0px 4px 14px rgba(15, 23, 42, 0.06)',
+  boxShadow: '0px 8px 20px rgba(57, 113, 187, 0.12)',
 } as const;

@@ -1,14 +1,17 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import {
+  useLocalSearchParams } from 'expo-router';
+import { useEffect,
+  useMemo,
+  useState } from 'react';
 import {
   FlatList,
   Linking,
   Pressable,
   StyleSheet,
-  Text,
-  View,
+  View
 } from 'react-native';
 
+import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';

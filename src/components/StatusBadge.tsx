@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { AppText as Text } from '@/components/app-text';
 import { AppColors, Radius } from '@/constants/app-theme';
 import type { SessionStatus } from '@/types';
 

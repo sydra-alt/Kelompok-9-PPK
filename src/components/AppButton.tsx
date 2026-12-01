@@ -1,6 +1,8 @@
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
+import { AppText as Text } from '@/components/app-text';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 
@@ -54,6 +56,15 @@ export function AppButton({
         pressStyle,
         style,
       ]}>
+      {variant === 'primary' && !disabled ? (
+       <LinearGradient
+         colors={['#9B72FF', '#658EFF', '#51A7FF']}
+         start={{ x: 0, y: 0 }}
+         end={{ x: 1, y: 1 }}
+         pointerEvents="none"
+         style={styles.gradientBackground}
+       />
+      ) : null}
       <View style={styles.content}>
         {icon ? <AppIcon name={icon} size={18} color={disabled ? AppColors.textMuted : variant === 'primary' ? AppColors.textOnPrimary : variant === 'secondary' ? AppColors.primary : AppColors.text} /> : null}
         <Text style={[styles.text, textStyles[variant], disabled && styles.disabledText]}>{title}</Text>
@@ -64,11 +75,20 @@ export function AppButton({
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 50,
+    minHeight: 52,
     paddingHorizontal: 20,
-    borderRadius: Radius.md,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  gradientBackground: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: Radius.pill,
   },
   disabled: {
     backgroundColor: AppColors.neutralSoft,
@@ -85,7 +105,7 @@ const styles = StyleSheet.create({
 });
 
 const variantStyles = StyleSheet.create({
-  primary: { backgroundColor: AppColors.primary },
+  primary: { backgroundColor: 'transparent' },
   secondary: { backgroundColor: AppColors.primarySoft },
   ghost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: AppColors.border },
 });
