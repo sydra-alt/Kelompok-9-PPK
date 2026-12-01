@@ -113,10 +113,10 @@ function createGoogleMapsHtml(apiKey: string) {
             map,
             center,
             radius: selectedLab.radiusMeters,
-            strokeColor: '#4f46e5',
+            strokeColor: AppColors.primary,
             strokeOpacity: 0.8,
             strokeWeight: 2,
-            fillColor: '#4f46e5',
+            fillColor: AppColors.primary,
             fillOpacity: 0.12,
             clickable: false
           });

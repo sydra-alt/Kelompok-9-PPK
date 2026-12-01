@@ -9,6 +9,7 @@ import {
   setNotificationChannelAsync,
 } from 'expo-notifications';
 import { Platform } from 'react-native';
+import { AppColors } from '@/constants/app-theme';
 import {
   arrayRemove,
   arrayUnion,
@@ -71,7 +72,7 @@ export async function registerPushToken(
       name: 'Informasi Praktikum',
       importance: AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#4F46E5',
+      lightColor: AppColors.primary,
     });
   }
 

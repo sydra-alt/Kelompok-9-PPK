@@ -5,6 +5,7 @@ import { StyleSheet, View, type ColorValue, type ViewStyle } from 'react-native'
 /** Shared Google Material Symbols vocabulary with SF Symbols equivalents on iOS. */
 const ICONS = {
   home: ['house.fill', 'home'],
+  notifications: ['bell.fill', 'notifications'],
   schedule: ['calendar', 'calendar_month'],
   calendar: ['calendar', 'calendar_month'],
   time: ['clock.fill', 'schedule'],

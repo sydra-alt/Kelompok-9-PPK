@@ -1,7 +1,10 @@
-import { router, Stack } from 'expo-router';
+import { router, Stack, usePathname } from 'expo-router';
+import { View } from 'react-native';
 
 import { AppColors } from '@/constants/app-theme';
+import { AppIcon } from '@/components/AppIcon';
 import { useAuth } from '@/context/AuthContext';
+import { RoleBottomNavigation } from '@/navigation/RoleBottomNavigation';
 
 /**
  * Navigasi utama aplikasi berdasarkan status autentikasi dan peran pengguna.
@@ -20,6 +23,7 @@ export const navigateTo = {
   registerAssistant: () => router.push('/register-assistant' as any),
   studentHome: (studentId?: string) =>
     router.push({ pathname: '/student', params: studentId ? { studentId } : undefined }),
+  studentPractikum: () => router.push('/student/praktikum'),
   studentSessionDetail: (studentId: string, sessionId: string) =>
     router.push({ pathname: '/student/session/[sessionId]', params: { sessionId, studentId } }),
   studentAttendance: (sessionId: string) =>
@@ -32,8 +36,12 @@ export const navigateTo = {
   studentFines: () => router.push('/student/fines' as any),
   studentPayments: () => router.push('/student/payments' as any),
   studentPermissions: () => router.push('/student/permissions' as any),
+  studentProfile: () => router.push('/student/profile'),
   assistantHome: (assistantId: string) =>
     router.push({ pathname: '/assistant', params: { assistantId } }),
+  assistantSessions: () => router.push('/assistant/sessions'),
+  assistantPermissions: () => router.push('/assistant/permissions'),
+  assistantProfile: () => router.push('/assistant/profile'),
   assistantSession: (assistantId: string, sessionId: string) =>
     router.push({ pathname: '/assistant/session/[sessionId]', params: { assistantId, sessionId } }),
   assistantRecap: (assistantId: string, sessionId: string) =>
@@ -47,6 +55,7 @@ export const navigateTo = {
 
 export default function AppNavigator() {
   const { status, profile } = useAuth();
+  const pathname = usePathname();
   const role = profile?.role;
   const isAuthenticated = status === 'authenticated' && Boolean(role);
   const isStudent = isAuthenticated && role === 'praktikan';
@@ -62,7 +71,11 @@ export default function AppNavigator() {
           ? '/aslab'
           : '/';
 
+  const isStudentTabRoute = isStudent && ['/student', '/student/praktikum', '/student/permissions', '/student/profile'].includes(pathname);
+  const isAssistantTabRoute = isAssistant && ['/assistant', '/assistant/sessions', '/assistant/permissions', '/assistant/profile'].includes(pathname);
+
   return (
+    <View style={{ flex: 1 }}>
     <Stack
       screenOptions={{
         animation: 'slide_from_right',
@@ -72,12 +85,17 @@ export default function AppNavigator() {
         headerShadowVisible: false,
         contentStyle: { backgroundColor: AppColors.background },
         headerBackTitle: 'Kembali',
+        headerRight: () => (
+          <View style={{ paddingRight: 8 }} accessibilityLabel="Notifikasi">
+            <AppIcon name="notifications" size={20} color={AppColors.text} />
+          </View>
+        ),
       }}>
       {/* Rute autentikasi — hanya aktif sebelum profil terautentikasi penuh */}
       <Stack.Protected guard={!isAuthenticated} redirectTo={homeRoute}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="register" options={{ title: 'Registrasi Praktikan' }} />
-        <Stack.Screen name="register-assistant" options={{ title: 'Registrasi Asisten' }} />
+        <Stack.Screen name="register" options={{ title: 'Registrasi Praktikan', headerRight: () => null }} />
+        <Stack.Screen name="register-assistant" options={{ title: 'Registrasi Asisten', headerRight: () => null }} />
       </Stack.Protected>
 
       {/* Peta laboratorium adalah informasi bersama dan dapat dibuka oleh semua role. */}
@@ -91,14 +109,16 @@ export default function AppNavigator() {
         redirectTo={isAssistant ? '/assistant' : isLabAssistant ? '/aslab' : '/'}>
         <Stack.Screen
           name="student/index"
-          options={{ title: 'Beranda Praktikan', headerBackVisible: false }}
+          options={{ headerShown: false }}
         />
+        <Stack.Screen name="student/praktikum" options={{ headerShown: false }} />
+        <Stack.Screen name="student/profile" options={{ headerShown: false }} />
         <Stack.Screen name="student/session/[sessionId]" options={{ title: 'Detail Sesi' }} />
         <Stack.Screen name="student/attendance/[sessionId]" options={{ title: 'Presensi Lokasi' }} />
         <Stack.Screen name="student/history" options={{ title: 'Riwayat Kehadiran' }} />
         <Stack.Screen name="student/fines" options={{ title: 'Tagihan Denda' }} />
         <Stack.Screen name="student/payments" options={{ title: 'Riwayat Pembayaran' }} />
-        <Stack.Screen name="student/permissions" options={{ title: 'Pengajuan Izin' }} />
+        <Stack.Screen name="student/permissions" options={{ headerShown: false }} />
         <Stack.Screen name="student/scan" options={{ title: 'Scan QR Presensi', headerShown: false }} />
       </Stack.Protected>
 
@@ -108,8 +128,11 @@ export default function AppNavigator() {
         redirectTo={isStudent ? '/student' : isLabAssistant ? '/aslab' : '/'}>
         <Stack.Screen
           name="assistant/index"
-          options={{ title: 'Dashboard Asisten', headerBackVisible: false }}
+          options={{ headerShown: false }}
         />
+        <Stack.Screen name="assistant/sessions" options={{ headerShown: false }} />
+        <Stack.Screen name="assistant/permissions" options={{ headerShown: false }} />
+        <Stack.Screen name="assistant/profile" options={{ headerShown: false }} />
         <Stack.Screen name="assistant/session/[sessionId]" options={{ title: 'Kelola Sesi' }} />
         <Stack.Screen name="assistant/recap" options={{ title: 'Rekap Kehadiran' }} />
         <Stack.Screen name="assistant/qr" options={{ title: 'QR Presensi Sesi' }} />
@@ -127,5 +150,8 @@ export default function AppNavigator() {
         <Stack.Screen name="aslab/session/[sessionId]" options={{ title: 'Detail Sesi' }} />
       </Stack.Protected>
     </Stack>
+    {isStudentTabRoute ? <RoleBottomNavigation role="praktikan" pathname={pathname} /> : null}
+    {isAssistantTabRoute ? <RoleBottomNavigation role="asisten" pathname={pathname} /> : null}
+    </View>
   );
 }

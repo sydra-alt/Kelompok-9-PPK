@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
@@ -23,6 +23,7 @@ export default function AttendanceRecapScreen() {
     sessionId: string;
   }>();
   const [filter, setFilter] = useState<'hadir' | 'izin' | 'lainnya'>('hadir');
+  const [search, setSearch] = useState('');
 
   const {
     labs,
@@ -64,6 +65,21 @@ export default function AttendanceRecapScreen() {
     ? sessionPermissions.filter((request) => request.status === 'approved' &&
         !sessionRecords.some((record) => record.studentId === request.studentId && record.attendanceStatus === 'excused_absence'))
     : [];
+  const normalizedSearch = search.trim().toLocaleLowerCase();
+  const matchesSearch = (name: string, identifier: string) =>
+    !normalizedSearch || `${name} ${identifier}`.toLocaleLowerCase().includes(normalizedSearch);
+  const visibleRecords = records.filter((record) =>
+    matchesSearch(record.studentName, record.studentIdentifier ?? record.studentId),
+  );
+  const visibleOtherRequests = otherRequests.filter((request) =>
+    matchesSearch(request.studentName, request.studentIdentifier),
+  );
+  const visibleAbsentMembers = absentMembers.filter((member) =>
+    matchesSearch(member.studentName, member.studentIdentifier),
+  );
+  const visiblePermissionRecords = permissionRecords.filter((request) =>
+    matchesSearch(request.studentName, request.studentIdentifier),
+  );
 
   if (loading && !selectedSession) {
     return <LoadingState title="Memuat rekap kehadiran..." />;
@@ -107,6 +123,14 @@ export default function AttendanceRecapScreen() {
           </Pressable>
         ))}
       </View>
+      <TextInput
+        accessibilityLabel="Cari nama atau NIM praktikan"
+        placeholder="Cari nama atau NIM"
+        placeholderTextColor={AppColors.textMuted}
+        value={search}
+        onChangeText={setSearch}
+        style={styles.search}
+      />
 
       {selectedSession ? (
         <>
@@ -144,12 +168,12 @@ export default function AttendanceRecapScreen() {
 
           <View style={styles.listHeading}>
             <Text style={styles.listTitle}>{filter === 'hadir' ? 'Praktikan Hadir' : filter === 'izin' ? 'Praktikan Izin' : 'Status Lainnya'}</Text>
-            <Text style={styles.listCount}>{records.length + permissionRecords.length + otherRequests.length + absentMembers.length} praktikan</Text>
+            <Text style={styles.listCount}>{visibleRecords.length + visiblePermissionRecords.length + visibleOtherRequests.length + visibleAbsentMembers.length} praktikan</Text>
           </View>
 
-          {records.length > 0 ? (
+          {visibleRecords.length > 0 ? (
             <View style={styles.recordsCard}>
-              {records.map((record, index) => {
+              {visibleRecords.map((record, index) => {
                 const hasLocation =
                   record.latitude !== undefined &&
                   record.longitude !== undefined &&
@@ -166,7 +190,7 @@ export default function AttendanceRecapScreen() {
                     key={record.id}
                     style={[
                       styles.recordRow,
-                      index === records.length - 1 && styles.lastRecordRow,
+                      index === visibleRecords.length - 1 && styles.lastRecordRow,
                     ]}>
                     <View style={styles.indexBadge}>
                       <Text style={styles.indexText}>{String(index + 1).padStart(2, '0')}</Text>
@@ -225,11 +249,11 @@ export default function AttendanceRecapScreen() {
                 );
               })}
             </View>
-          ) : permissionRecords.length + otherRequests.length + absentMembers.length > 0 ? (
+          ) : visiblePermissionRecords.length + visibleOtherRequests.length + visibleAbsentMembers.length > 0 ? (
             <View style={styles.recordsCard}>
-              {[...permissionRecords.map((request) => ({ name: request.studentName, identifier: request.studentIdentifier, status: 'Izin disetujui' })),
-                ...otherRequests.map((request) => ({ name: request.studentName, identifier: request.studentIdentifier, status: request.status === 'pending' ? 'Menunggu keputusan' : 'Izin ditolak' })),
-                ...absentMembers.map((member) => ({ name: member.studentName, identifier: member.studentIdentifier, status: 'Tidak hadir tanpa izin' }))].map((item, index) => (
+              {[...visiblePermissionRecords.map((request) => ({ name: request.studentName, identifier: request.studentIdentifier, status: 'Izin disetujui' })),
+                ...visibleOtherRequests.map((request) => ({ name: request.studentName, identifier: request.studentIdentifier, status: request.status === 'pending' ? 'Menunggu keputusan' : 'Izin ditolak' })),
+                ...visibleAbsentMembers.map((member) => ({ name: member.studentName, identifier: member.studentIdentifier, status: 'Tidak hadir tanpa izin' }))].map((item, index) => (
                 <View key={`${item.identifier}-${item.status}`} style={[styles.recordRow, index > 0 && styles.lastRecordRow]}>
                   <View style={styles.studentInfo}>
                     <Text style={styles.studentName}>{item.name}</Text>
@@ -288,6 +312,15 @@ const styles = StyleSheet.create({
   filterRow: {
     flexDirection: 'row',
     gap: Spacing.two,
+  },
+  search: {
+    minHeight: 48,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: AppColors.border,
+    backgroundColor: AppColors.surface,
+    color: AppColors.text,
   },
   filterChip: {
     flex: 1,

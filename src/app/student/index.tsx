@@ -3,7 +3,7 @@ import StudentHomeScreen from '@/screens/StudentHomeScreen';
 
 export default function StudentHomeRoute() {
   return (
-    <SafeAreaScreen>
+    <SafeAreaScreen edges={['top', 'left', 'right']}>
       <StudentHomeScreen />
     </SafeAreaScreen>
   );

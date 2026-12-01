@@ -4,10 +4,10 @@
  */
 
 export const AppColors = {
-  primary: '#4F46E5',
-  primaryDark: '#3730A3',
-  primarySoft: '#EEF2FF',
-  accent: '#7C3AED',
+  primary: '#2563EB',
+  primaryDark: '#1D4ED8',
+  primarySoft: '#EFF6FF',
+  accent: '#0EA5E9',
   background: '#F5F7FB',
   surface: '#FFFFFF',
   border: '#E4E7EE',

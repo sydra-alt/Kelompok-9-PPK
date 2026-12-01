@@ -16,6 +16,7 @@ export default function StudentQrScannerScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [handled, setHandled] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [torchEnabled, setTorchEnabled] = useState(false);
   const [attendanceResult, setAttendanceResult] = useState<AttendanceSubmissionResult | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
 
@@ -91,7 +92,13 @@ export default function StudentQrScannerScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      <CameraView style={StyleSheet.absoluteFill} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={handleScan} />
+      <CameraView
+        style={StyleSheet.absoluteFill}
+        facing="back"
+        enableTorch={torchEnabled}
+        barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+        onBarcodeScanned={handleScan}
+      />
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Tutup pemindai" onPress={() => router.back()} style={styles.close}>
           <Text style={styles.closeText}>×</Text>
@@ -99,7 +106,18 @@ export default function StudentQrScannerScreen() {
         <Text style={styles.headerTitle}>Arahkan kamera ke QR sesi</Text>
       </View>
       <View pointerEvents="none" style={styles.frameWrap}><View style={styles.frame} /></View>
-      <View style={styles.bottom}><Text style={styles.hint}>Setelah QR sesi terbaca, aplikasi akan memeriksa lokasi dan langsung mengirim presensi.</Text></View>
+      <View style={styles.bottom}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={torchEnabled ? 'Matikan senter' : 'Nyalakan senter'}
+          accessibilityState={{ selected: torchEnabled }}
+          onPress={() => setTorchEnabled((enabled) => !enabled)}
+          style={({ pressed }) => [styles.torchButton, pressed && styles.torchPressed]}>
+          <Text style={styles.torchIcon}>⚡</Text>
+          <Text style={styles.torchText}>{torchEnabled ? 'Matikan Senter' : 'Nyalakan Senter'}</Text>
+        </Pressable>
+        <Text style={styles.hint}>Setelah QR sesi terbaca, aplikasi akan memeriksa lokasi dan langsung mengirim presensi.</Text>
+      </View>
     </SafeAreaView>
   );
 }
@@ -115,6 +133,10 @@ const styles = StyleSheet.create({
   headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700', flex: 1 },
   frameWrap: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   frame: { width: 260, height: 260, borderColor: '#fff', borderWidth: 3, borderRadius: 24, backgroundColor: 'transparent' },
-  bottom: { position: 'absolute', bottom: 42, left: Spacing.four, right: Spacing.four, padding: Spacing.three, borderRadius: Radius.lg, backgroundColor: 'rgba(0,0,0,0.68)' },
+  bottom: { position: 'absolute', bottom: 42, left: Spacing.four, right: Spacing.four, padding: Spacing.three, borderRadius: Radius.lg, gap: Spacing.two, backgroundColor: 'rgba(0,0,0,0.68)' },
+  torchButton: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderRadius: Radius.pill, backgroundColor: 'rgba(255,255,255,0.16)' },
+  torchPressed: { opacity: 0.75 },
+  torchIcon: { color: '#fff', fontSize: 16 },
+  torchText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   hint: { color: '#fff', fontSize: 14, lineHeight: 20, textAlign: 'center' },
 });

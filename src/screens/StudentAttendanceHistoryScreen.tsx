@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { AppIcon } from '@/components/AppIcon';
@@ -71,10 +71,20 @@ const HISTORY_META: Record<
   },
 };
 
+const STATUS_FILTERS: { value: HistoryStatus | 'all'; label: string }[] = [
+  { value: 'all', label: 'Semua' },
+  { value: 'present', label: 'Hadir' },
+  { value: 'late', label: 'Terlambat' },
+  { value: 'excused', label: 'Izin' },
+  { value: 'absent', label: 'Tidak Hadir' },
+  { value: 'pending', label: 'Belum Presensi' },
+];
+
 /** FR-07 (Sprint 2) — Riwayat kehadiran praktikan secara real-time dari Firestore. */
 export default function StudentAttendanceHistoryScreen() {
   const { profile } = useAuth();
   const {
+    memberships,
     sessions,
     attendance,
     permissionRequests,
@@ -85,6 +95,9 @@ export default function StudentAttendanceHistoryScreen() {
     isOffline,
     retry,
   } = useStudentData();
+  const [selectedClassId, setSelectedClassId] = useState('all');
+  const [selectedDate, setSelectedDate] = useState('all');
+  const [selectedStatus, setSelectedStatus] = useState<HistoryStatus | 'all'>('all');
 
   const entries = useMemo<HistoryEntry[]>(() => {
     if (!profile || profile.role !== 'praktikan') return [];
@@ -110,6 +123,26 @@ export default function StudentAttendanceHistoryScreen() {
         return bTime.localeCompare(aTime);
       });
   }, [profile, sessions, attendance, permissionRequests]);
+
+  const dates = useMemo(
+    () => [...new Set(entries.map((entry) => entry.session.date))].sort().reverse(),
+    [entries],
+  );
+  const classOptions = useMemo(
+    () => memberships.filter(
+      (membership, index, list) =>
+        list.findIndex((item) => item.classId === membership.classId) === index,
+    ),
+    [memberships],
+  );
+  const visibleEntries = useMemo(
+    () => entries.filter((entry) =>
+      (selectedClassId === 'all' || entry.session.classId === selectedClassId) &&
+      (selectedDate === 'all' || entry.session.date === selectedDate) &&
+      (selectedStatus === 'all' || entry.status === selectedStatus),
+    ),
+    [entries, selectedClassId, selectedDate, selectedStatus],
+  );
 
   if (!profile || profile.role !== 'praktikan') {
     return (
@@ -144,15 +177,15 @@ export default function StudentAttendanceHistoryScreen() {
     );
   }
 
-  const presentCount = entries.filter((e) => e.status === 'present' || e.status === 'late').length;
-  const excusedCount = entries.filter((e) => e.status === 'excused').length;
-  const absentCount = entries.filter((e) => e.status === 'absent').length;
+  const presentCount = visibleEntries.filter((e) => e.status === 'present' || e.status === 'late').length;
+  const excusedCount = visibleEntries.filter((e) => e.status === 'excused').length;
+  const absentCount = visibleEntries.filter((e) => e.status === 'absent').length;
   const counted = presentCount + excusedCount + absentCount;
   const rate = counted > 0 ? Math.round(((presentCount + excusedCount) / counted) * 100) : 0;
 
   return (
     <FlatList
-      data={entries}
+      data={visibleEntries}
       keyExtractor={(item) => item.session.id}
       contentContainerStyle={styles.listContent}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -190,6 +223,53 @@ export default function StudentAttendanceHistoryScreen() {
               </View>
             </View>
           ) : null}
+          <View style={styles.filterSection}>
+            <Text style={styles.filterTitle}>Kelas</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+              <FilterChip
+                label="Semua kelas"
+                selected={selectedClassId === 'all'}
+                onPress={() => setSelectedClassId('all')}
+              />
+              {classOptions.map((membership) => (
+                <FilterChip
+                  key={membership.classId}
+                  label={membership.className}
+                  selected={selectedClassId === membership.classId}
+                  onPress={() => setSelectedClassId(membership.classId)}
+                />
+              ))}
+            </ScrollView>
+
+            <Text style={styles.filterTitle}>Tanggal sesi</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+              <FilterChip
+                label="Semua tanggal"
+                selected={selectedDate === 'all'}
+                onPress={() => setSelectedDate('all')}
+              />
+              {dates.map((date) => (
+                <FilterChip
+                  key={date}
+                  label={formatDate(date)}
+                  selected={selectedDate === date}
+                  onPress={() => setSelectedDate(date)}
+                />
+              ))}
+            </ScrollView>
+
+            <Text style={styles.filterTitle}>Status</Text>
+            <View style={styles.statusFilterRow}>
+              {STATUS_FILTERS.map((item) => (
+                <FilterChip
+                  key={item.value}
+                  label={item.label}
+                  selected={selectedStatus === item.value}
+                  onPress={() => setSelectedStatus(item.value)}
+                />
+              ))}
+            </View>
+          </View>
         </View>
       }
       renderItem={({ item }) => (
@@ -199,15 +279,41 @@ export default function StudentAttendanceHistoryScreen() {
         />
       )}
       ListEmptyComponent={
-        <EmptyState
-          icon="🗓️"
-          title="Belum ada riwayat"
-          message="Riwayat kehadiran akan muncul setelah ada sesi praktikum yang dibuka untuk kelasmu."
-          actionLabel="Kembali ke Beranda"
-          onAction={() => router.back()}
-        />
+        entries.length > 0 ? (
+          <EmptyState
+            icon="search"
+            title="Tidak ada catatan yang cocok"
+            message="Ubah filter kelas, tanggal, atau status untuk melihat catatan lainnya."
+            actionLabel="Hapus Filter"
+            onAction={() => {
+              setSelectedClassId('all');
+              setSelectedDate('all');
+              setSelectedStatus('all');
+            }}
+          />
+        ) : (
+          <EmptyState
+            icon="schedule"
+            title="Belum ada riwayat"
+            message="Riwayat kehadiran akan muncul setelah ada sesi praktikum yang dibuka untuk kelasmu."
+            actionLabel="Kembali ke Beranda"
+            onAction={() => router.back()}
+          />
+        )
       }
     />
+  );
+}
+
+function FilterChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.filterChip, selected && styles.filterChipSelected]}>
+      <Text style={[styles.filterChipText, selected && styles.filterChipTextSelected]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -269,6 +375,43 @@ const styles = StyleSheet.create({
   headerBlock: {
     gap: Spacing.three,
     marginBottom: Spacing.three,
+  },
+  filterSection: {
+    gap: Spacing.two,
+  },
+  filterTitle: {
+    color: AppColors.text,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  chipRow: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  statusFilterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+  },
+  filterChip: {
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    borderColor: AppColors.border,
+    backgroundColor: AppColors.surface,
+  },
+  filterChipSelected: {
+    borderColor: AppColors.primary,
+    backgroundColor: AppColors.primary,
+  },
+  filterChipText: {
+    color: AppColors.neutral,
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  filterChipTextSelected: {
+    color: AppColors.textOnPrimary,
   },
   separator: {
     height: Spacing.two + 4,

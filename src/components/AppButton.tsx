@@ -28,7 +28,6 @@ export function AppButton({
   testID,
   icon,
 }: AppButtonProps) {
-  const displayTitle = icon && title.includes(' ') ? title.slice(title.indexOf(' ') + 1) : title;
   const scale = useSharedValue(1);
   const pressStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -57,7 +56,7 @@ export function AppButton({
       ]}>
       <View style={styles.content}>
         {icon ? <AppIcon name={icon} size={18} color={disabled ? AppColors.textMuted : variant === 'primary' ? AppColors.textOnPrimary : variant === 'secondary' ? AppColors.primary : AppColors.text} /> : null}
-        <Text style={[styles.text, textStyles[variant], disabled && styles.disabledText]}>{displayTitle}</Text>
+        <Text style={[styles.text, textStyles[variant], disabled && styles.disabledText]}>{title}</Text>
       </View>
     </AnimatedPressable>
   );
