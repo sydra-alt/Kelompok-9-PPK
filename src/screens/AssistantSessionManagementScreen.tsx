@@ -196,7 +196,7 @@ export default function AssistantSessionManagementScreen() {
             ? `${linkedLab.name}${linkedLab.building ? ` (${linkedLab.building})` : ''}`
             : session.labName ?? 'Belum ditautkan'}
           assistantName={session.assistantName ?? assistantName}
-          onEdit={() => setEditModalVisible(true)}
+          onEdit={getEffectiveSessionStatus(session) === 'closed' ? undefined : () => setEditModalVisible(true)}
         />
         {/* Rekap Kehadiran Real-Time */}
         <View style={styles.attendanceCard}>
@@ -350,7 +350,7 @@ export default function AssistantSessionManagementScreen() {
       />
 
       <SessionFormModal
-        visible={editModalVisible}
+        visible={editModalVisible && getEffectiveSessionStatus(session) !== 'closed'}
         classes={classes}
         labs={labs}
         initialData={session}

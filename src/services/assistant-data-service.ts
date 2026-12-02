@@ -38,7 +38,7 @@ import type {
   PracticeSession,
   UserProfile,
 } from '@/types';
-import { getJakartaNowParts, isSessionDateAllowed, isWithinSessionWindow } from '@/utils/session-time';
+import { getEffectiveSessionStatus, getJakartaNowParts, isSessionDateAllowed, isWithinSessionWindow } from '@/utils/session-time';
 
 /**
  * Layanan data dan operasi praktikum untuk asisten.
@@ -420,16 +420,6 @@ export async function createSession(input: CreateSessionInput): Promise<string> 
     configuredGracePeriod <= 1440
       ? configuredGracePeriod
       : 15;
-  if (
-    input.gracePeriodMinutes !== undefined &&
-    input.gracePeriodMinutes !== classGracePeriodMinutes
-  ) {
-    throw new AppError(
-      'session-grace-policy',
-      'Sesi baru harus menggunakan batas toleransi yang ditetapkan pada kebijakan kelas.',
-    );
-  }
-
   const labId = input.labId?.trim() || null;
   const labName = input.labName?.trim() || null;
   const candidate: PracticeSession = {
@@ -450,7 +440,7 @@ export async function createSession(input: CreateSessionInput): Promise<string> 
       classId: input.classId,
       labId,
       labName,
-      gracePeriodMinutes: classGracePeriodMinutes,
+      gracePeriodMinutes: input.gracePeriodMinutes ?? classGracePeriodMinutes,
       practicalName: input.practicalName.trim(),
       className: input.className.trim(),
       date: input.date.trim(),
@@ -480,20 +470,31 @@ export async function updateSession(
   ) {
     throw new AppError('invalid-input', 'Batas toleransi harus berupa bilangan bulat 0–1440 menit.');
   }
+  const currentSnapshot = await getDoc(doc(getDb(), COLLECTIONS.sessions, sessionId));
+  if (!currentSnapshot.exists()) {
+    throw new AppError('session-not-found', 'Sesi tidak ditemukan atau sudah dihapus.');
+  }
+  const currentSession = toPracticeSession(currentSnapshot);
+  if (getEffectiveSessionStatus(currentSession) === 'closed') {
+    throw new AppError('session-closed', 'Sesi yang sudah selesai tidak dapat diedit.');
+  }
+  if (
+    updates.gracePeriodMinutes !== undefined &&
+    currentSession.status !== 'scheduled' &&
+    currentSession.gracePeriodMinutes !== updates.gracePeriodMinutes
+  ) {
+    throw new AppError('session-already-opened', 'Batas toleransi hanya dapat diubah sebelum sesi dibuka.');
+  }
   if (updates.labId !== undefined || updates.date !== undefined || updates.startTime !== undefined || updates.endTime !== undefined) {
-    const currentSnapshot = await getDoc(doc(getDb(), COLLECTIONS.sessions, sessionId));
-    if (currentSnapshot.exists()) {
-      const current = toPracticeSession(currentSnapshot);
-      const candidate: PracticeSession = {
-        ...current,
-        labId: updates.labId ?? current.labId,
-        labName: updates.labName ?? current.labName,
-        date: updates.date ?? current.date,
-        startTime: updates.startTime ?? current.startTime,
-        endTime: updates.endTime ?? current.endTime,
-      };
-      if (candidate.status !== 'closed') await ensureLabTimeIsAvailable(candidate, sessionId);
-    }
+    const candidate: PracticeSession = {
+      ...currentSession,
+      labId: updates.labId ?? currentSession.labId,
+      labName: updates.labName ?? currentSession.labName,
+      date: updates.date ?? currentSession.date,
+      startTime: updates.startTime ?? currentSession.startTime,
+      endTime: updates.endTime ?? currentSession.endTime,
+    };
+    await ensureLabTimeIsAvailable(candidate, sessionId);
   }
   const data: Record<string, unknown> = { updatedAt: serverTimestamp() };
   if (updates.practicalName !== undefined) data.practicalName = updates.practicalName.trim();
