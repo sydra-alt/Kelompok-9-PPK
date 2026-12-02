@@ -5,21 +5,22 @@ import {
 import {
   FlatList,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
+  TextInput as NativeTextInput,
   View
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText as Text, AppTextInput as TextInput } from '@/components/app-text';
+import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AppIcon } from '@/components/AppIcon';
 import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
 
-import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import type { Lab, PracticeClass, PracticeSession } from '@/types';
@@ -56,7 +57,7 @@ export interface SessionFormValues {
   practicalName: string;
   labId: string;
   labName: string;
-  gracePeriodMinutes: number;
+  gracePeriodMinutes?: number;
   date: string;
   startTime: string;
   endTime: string;
@@ -86,12 +87,13 @@ export function SessionFormModal({
   onSubmit,
 }: SessionFormModalProps) {
   return (
-    <AnimatedModal
+    <Modal
       visible={visible}
-      variant="sheet"
-      onRequestClose={onClose}
-      >
-      <View style={styles.backdrop}>
+      transparent
+      animationType="slide"
+      statusBarTranslucent
+      onRequestClose={onClose}>
+      <SafeAreaView style={styles.backdrop} edges={['top', 'left', 'right']}>
         <SessionFormContent
           key={initialData?.id ?? initialClassId ?? 'new-session'}
           classes={classes}
@@ -102,8 +104,8 @@ export function SessionFormModal({
           onClose={onClose}
           onSubmit={onSubmit}
         />
-      </View>
-    </AnimatedModal>
+      </SafeAreaView>
+    </Modal>
   );
 }
 
@@ -144,10 +146,15 @@ function SessionFormContent({
   const [startTime, setStartTime] = useState(initialStart);
   const [endTime, setEndTime] = useState(initialData?.endTime ?? addOneMinute(initialStart));
   const [activePicker, setActivePicker] = useState<'date' | 'start' | 'end' | null>(null);
-  const [topic, setTopic] = useState(initialData?.topic ?? '');
-  const [gracePeriodText, setGracePeriodText] = useState(
+  const initialTopic = initialData?.topic ?? '';
+  const [graceDefault, setGraceDefault] = useState(
     String(initialData?.gracePeriodMinutes ?? selectedClass?.gracePeriodMinutes ?? 15),
   );
+  const [graceInputKey, setGraceInputKey] = useState(0);
+  const [topicDefault, setTopicDefault] = useState(initialTopic);
+  const [topicInputKey, setTopicInputKey] = useState(0);
+  const topicRef = useRef(initialTopic);
+  const gracePeriodRef = useRef(graceDefault);
   const [error, setError] = useState<string | null>(null);
   const [invalidFields, setInvalidFields] = useState<
     ('class' | 'lab' | 'date' | 'start' | 'end' | 'grace')[]
@@ -155,8 +162,23 @@ function SessionFormContent({
   const [submitting, setSubmitting] = useState(false);
 
   const clearFieldErrors = () => {
-    setInvalidFields([]);
-    setError(null);
+    if (invalidFields.length > 0) setInvalidFields([]);
+    if (error !== null) setError(null);
+  };
+
+  const canEditGrace = !submitting && (!initialData || initialData.status === 'scheduled');
+  const setGraceValue = (nextValue: string) => {
+    gracePeriodRef.current = nextValue;
+    setGraceDefault(nextValue);
+    setGraceInputKey((k) => k + 1);
+    clearFieldErrors();
+  };
+  const adjustGraceBy = (delta: number) => {
+    if (!canEditGrace) return;
+    const current = Number(gracePeriodRef.current.trim());
+    const base = Number.isFinite(current) ? current : 15;
+    const next = Math.max(0, Math.min(1440, Math.round(base + delta)));
+    setGraceValue(String(next));
   };
 
   const handleSelectLab = (nextLab: Lab) => {
@@ -228,8 +250,9 @@ function SessionFormContent({
       setError('Tanggal sesi baru tidak boleh sebelum hari ini.');
       return;
     }
-    const gracePeriodMinutes = Number(gracePeriodText.trim());
-    if (!Number.isInteger(gracePeriodMinutes) || gracePeriodMinutes < 0 || gracePeriodMinutes > 1440) {
+    const trimmedGrace = gracePeriodRef.current.trim();
+    const gracePeriodMinutes = Number(trimmedGrace);
+    if (!trimmedGrace || !Number.isInteger(gracePeriodMinutes) || gracePeriodMinutes < 0 || gracePeriodMinutes > 1440) {
       setInvalidFields(['grace']);
       setError('Batas toleransi harus berupa bilangan bulat 0–1440 menit.');
       return;
@@ -244,13 +267,14 @@ function SessionFormContent({
         practicalName: selectedClass?.practicalName ?? initialData?.practicalName ?? 'Praktikum',
         labId: selectedLab.id,
         labName: selectedLab.name,
-        gracePeriodMinutes: initialData
-          ? gracePeriodMinutes
-          : selectedClass?.gracePeriodMinutes ?? gracePeriodMinutes,
+        gracePeriodMinutes:
+          initialData && initialData.status !== 'scheduled'
+            ? initialData.gracePeriodMinutes
+            : gracePeriodMinutes,
         date: trimmedDate,
         startTime: trimmedStart,
         endTime: trimmedEnd,
-        topic: topic.trim() || undefined,
+        topic: topicRef.current.trim(),
         assistantName: initialData?.assistantName ?? defaultAssistantName,
       });
       onClose();
@@ -265,7 +289,7 @@ function SessionFormContent({
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.keyboardView}>
-        <ModalMotion variant="sheet" style={styles.card}>
+        <View style={styles.card}>
         <View style={styles.sheetContent} accessibilityViewIsModal>
         <View style={styles.sheetHeader}>
           <View style={styles.sheetHeading}>
@@ -315,6 +339,10 @@ function SessionFormContent({
                         onPress={() => {
                           setSelectedClassId(c.id);
                           setPreferredLabId(c.labId ?? labs[0]?.id ?? '');
+                          const nextGrace = String(c.gracePeriodMinutes ?? 15);
+                          gracePeriodRef.current = nextGrace;
+                          setGraceDefault(nextGrace);
+                          setGraceInputKey((k) => k + 1);
                           clearFieldErrors();
                         }}
                         accessibilityRole="button"
@@ -392,37 +420,97 @@ function SessionFormContent({
             </View>
           </View>
 
-          {initialData ? (
-            <View style={styles.field}>
-              <Text style={styles.label}>Batas toleransi keterlambatan (menit)</Text>
-              <Text style={styles.fieldHint}>
-                Kebijakan kelas: {selectedClass?.gracePeriodMinutes ?? 15} menit. Nilai ini hanya berlaku untuk sesi ini.
-              </Text>
-              <TextInput
-                value={gracePeriodText}
-                editable={!submitting}
+          <View style={styles.field}>
+            <Text style={styles.label}>Batas toleransi keterlambatan (menit)</Text>
+            <Text style={styles.fieldHint}>
+              {initialData?.status && initialData.status !== 'scheduled'
+                ? 'Batas toleransi tidak dapat diubah setelah sesi dibuka.'
+                : `Nilai awal mengikuti kebijakan kelas (${selectedClass?.gracePeriodMinutes ?? 15} menit), dan dapat disesuaikan untuk sesi ini.`}
+            </Text>
+            <View style={styles.inputRow}>
+              <NativeTextInput
+                key={`grace-${graceInputKey}`}
+                defaultValue={graceDefault}
+                editable={canEditGrace}
+                selectTextOnFocus
+                autoCorrect={false}
                 onChangeText={(value) => {
-                  setGracePeriodText(value);
+                  gracePeriodRef.current = value;
                   clearFieldErrors();
                 }}
                 keyboardType="number-pad"
                 placeholder="15"
                 placeholderTextColor={AppColors.textMuted}
-                style={[styles.input, invalidFields.includes('grace') && styles.invalidOutline]}
+                style={[styles.input, styles.inputFlex, invalidFields.includes('grace') && styles.invalidOutline]}
               />
+              {canEditGrace ? (
+                <>
+                  <Pressable
+                    onPress={() => adjustGraceBy(-5)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Kurangi 5 menit"
+                    style={styles.stepperButton}>
+                    <Text style={styles.stepperText}>-5</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => adjustGraceBy(5)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Tambah 5 menit"
+                    style={styles.stepperButton}>
+                    <Text style={styles.stepperText}>+5</Text>
+                  </Pressable>
+                </>
+              ) : null}
             </View>
-          ) : null}
+            {canEditGrace ? (
+              <View style={styles.chipRow}>
+                {[0, 5, 10, 15, 20, 30].map((preset) => (
+                  <Pressable
+                    key={preset}
+                    onPress={() => setGraceValue(String(preset))}
+                    accessibilityRole="button"
+                    style={styles.presetChip}>
+                    <Text style={styles.presetChipText}>{preset} mnt</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+          </View>
 
           <View style={styles.field}>
             <Text style={styles.label}>Topik / Materi</Text>
-            <TextInput
-              value={topic}
-              editable={!submitting}
-              onChangeText={setTopic}
-              placeholder="Contoh: Layouting Flexbox & Grid"
-              placeholderTextColor={AppColors.textMuted}
-              style={styles.input}
-            />
+            <View style={styles.inputRow}>
+              <NativeTextInput
+                key={`topic-${topicInputKey}`}
+                defaultValue={topicDefault}
+                editable={!submitting}
+                selectTextOnFocus
+                autoCorrect={false}
+                onChangeText={(value) => {
+                  topicRef.current = value;
+                  clearFieldErrors();
+                }}
+                testID="session-topic-input"
+                accessibilityLabel="Topik atau materi sesi"
+                placeholder="Contoh: Layouting Flexbox & Grid"
+                placeholderTextColor={AppColors.textMuted}
+                style={[styles.input, styles.inputFlex]}
+              />
+              {!submitting ? (
+                <Pressable
+                  onPress={() => {
+                    topicRef.current = '';
+                    setTopicDefault('');
+                    setTopicInputKey((k) => k + 1);
+                    clearFieldErrors();
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Kosongkan topik"
+                  style={styles.clearInputButton}>
+                  <AppIcon name="close" size={16} color={AppColors.textMuted} />
+                </Pressable>
+              ) : null}
+            </View>
           </View>
 
         </ScrollView>
@@ -484,7 +572,7 @@ function SessionFormContent({
           </View>
         ) : null}
       </View>
-      </ModalMotion>
+      </View>
     </KeyboardAvoidingView>
   );
 }
@@ -817,6 +905,53 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: AppColors.text,
     backgroundColor: AppColors.background,
+  },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  inputFlex: {
+    flex: 1,
+  },
+  stepperButton: {
+    minWidth: 44,
+    height: 48,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: AppColors.border,
+    backgroundColor: AppColors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.two,
+  },
+  stepperText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: AppColors.primary,
+  },
+  presetChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    borderColor: AppColors.border,
+    backgroundColor: AppColors.background,
+  },
+  presetChipText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: AppColors.textMuted,
+  },
+  clearInputButton: {
+    width: 44,
+    height: 48,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: AppColors.border,
+    backgroundColor: AppColors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   pickerButton: {
     minHeight: 48,
