@@ -19,9 +19,11 @@ import {
   subscribeStudentMemberships,
   subscribeStudentPermissionRequests,
 } from '@/services/student-data-service';
+import { subscribeAllLabs } from '@/services/lab-service';
 import type {
   AttendanceRecord,
   ClassMembership,
+  Lab,
   PermissionRequest,
   PracticeClass,
   PracticeSession,
@@ -40,6 +42,7 @@ import type {
 interface StudentDataValue {
   memberships: ClassMembership[];
   classes: PracticeClass[];
+  labs: Lab[];
   classParticipants: ClassMembership[];
   sessions: PracticeSession[];
   attendance: AttendanceRecord[];
@@ -78,6 +81,7 @@ export function StudentDataProvider({ children }: PropsWithChildren) {
   const [sessionsSnap, setSessionsSnap] = useState<KeyedData<PracticeSession[]> | null>(null);
   const [classesSnap, setClassesSnap] = useState<KeyedData<PracticeClass[]> | null>(null);
   const [participantsSnap, setParticipantsSnap] = useState<KeyedData<ClassMembership[]> | null>(null);
+  const [labsSnap, setLabsSnap] = useState<KeyedData<Lab[]> | null>(null);
 
   // 1. Listener keanggotaan kelas, presensi, dan pengajuan izin milik praktikan.
   useEffect(() => {
@@ -113,6 +117,18 @@ export function StudentDataProvider({ children }: PropsWithChildren) {
       unsubAttendance();
       unsubPermissions();
     };
+  }, [studentUid, userScopeKey]);
+
+  useEffect(() => {
+    if (!studentUid || !userScopeKey) return undefined;
+    return subscribeAllLabs(
+      (data, meta) => setLabsSnap({ key: userScopeKey, data, fromCache: meta.fromCache }),
+      (err) =>
+        setErrorState({
+          key: userScopeKey,
+          message: getErrorMessage(err, 'Gagal memuat lokasi laboratorium.'),
+        }),
+    );
   }, [studentUid, userScopeKey]);
 
   const membershipsLoaded = Boolean(userScopeKey && membershipsSnap?.key === userScopeKey);
@@ -199,6 +215,10 @@ export function StudentDataProvider({ children }: PropsWithChildren) {
     () => (classScopeKey && participantsSnap?.key === classScopeKey ? participantsSnap.data : []),
     [classScopeKey, participantsSnap],
   );
+  const labs = useMemo(
+    () => (userScopeKey && labsSnap?.key === userScopeKey ? labsSnap.data : []),
+    [userScopeKey, labsSnap],
+  );
 
   const error = userScopeKey && errorState?.key === userScopeKey ? errorState.message : null;
   const fromCache = Boolean(
@@ -223,6 +243,7 @@ export function StudentDataProvider({ children }: PropsWithChildren) {
     () => ({
       memberships,
       classes,
+      labs,
       classParticipants,
       sessions,
       attendance,
@@ -237,6 +258,7 @@ export function StudentDataProvider({ children }: PropsWithChildren) {
     [
       memberships,
       classes,
+      labs,
       classParticipants,
       sessions,
       attendance,

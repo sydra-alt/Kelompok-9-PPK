@@ -1,6 +1,6 @@
 import type { PropsWithChildren, ReactNode } from 'react';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { Modal, StyleSheet, useWindowDimensions, type ModalProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Modal, StyleSheet, View, useWindowDimensions, type ModalProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
@@ -10,6 +10,8 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
+
+import { FeedbackToastLayer } from '@/components/FeedbackToastProvider';
 
 type MotionVariant = 'popup' | 'sheet';
 
@@ -23,7 +25,7 @@ interface AnimatedModalProps extends PropsWithChildren {
   statusBarTranslucent?: boolean;
 }
 
-/** A transparent native modal whose backdrop and content animate in both directions. */
+/** A transparent native modal with opaque content that moves in both directions. */
 export function AnimatedModal({
   visible,
   variant,
@@ -35,15 +37,13 @@ export function AnimatedModal({
   const [mounted, setMounted] = useState(visible);
   const [retainedChildren, setRetainedChildren] = useState<ReactNode>(visible ? children : null);
   const progress = useSharedValue(0);
-  const backdropStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
-
   if (visible && children !== retainedChildren) setRetainedChildren(children);
 
   useEffect(() => {
     if (visible) {
       progress.set(
         withTiming(1, {
-          duration: variant === 'popup' ? 260 : 300,
+          duration: variant === 'popup' ? 340 : 380,
           easing: Easing.out(Easing.cubic),
         }),
       );
@@ -56,7 +56,7 @@ export function AnimatedModal({
       withTiming(
         0,
         {
-          duration: variant === 'popup' ? 190 : 260,
+          duration: variant === 'popup' ? 280 : 320,
           easing: Easing.in(Easing.cubic),
         },
         (finished) => {
@@ -79,13 +79,16 @@ export function AnimatedModal({
       }}
       onRequestClose={onRequestClose}
       statusBarTranslucent={statusBarTranslucent}>
-      <Animated.View style={[styles.root, backdropStyle]}>
+      <View style={styles.root}>
         {mounted ? (
           <ModalProgressContext.Provider value={contextValue}>
-            {visible ? children : retainedChildren}
+            <>
+              {visible ? children : retainedChildren}
+              <FeedbackToastLayer />
+            </>
           </ModalProgressContext.Provider>
         ) : null}
-      </Animated.View>
+      </View>
     </Modal>
   );
 }

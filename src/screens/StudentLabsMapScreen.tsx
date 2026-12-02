@@ -1,19 +1,23 @@
 import Constants from 'expo-constants';
-import { router } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  router } from 'expo-router';
+import { useEffect,
+  useMemo,
+  useRef,
+  useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  View,
+  View
 } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNetInfo } from '@react-native-community/netinfo';
 
+import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { EmptyState } from '@/components/EmptyState';
@@ -113,10 +117,10 @@ function createGoogleMapsHtml(apiKey: string) {
             map,
             center,
             radius: selectedLab.radiusMeters,
-            strokeColor: '#4f46e5',
+            strokeColor: AppColors.primary,
             strokeOpacity: 0.8,
             strokeWeight: 2,
-            fillColor: '#4f46e5',
+            fillColor: AppColors.primary,
             fillOpacity: 0.12,
             clickable: false
           });
@@ -591,7 +595,7 @@ const styles = StyleSheet.create({
   },
   sheet: {
     maxHeight: '78%',
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
     paddingHorizontal: Spacing.four,
@@ -604,7 +608,7 @@ const styles = StyleSheet.create({
     height: 5,
     borderRadius: Radius.pill,
     alignSelf: 'center',
-    backgroundColor: AppColors.border,
+    backgroundColor: '#B8C6D9',
   },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   sheetTitleBlock: { flex: 1, gap: Spacing.one },
@@ -614,7 +618,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: AppColors.background,
+    backgroundColor: AppColors.primarySoft,
   },
   closeButtonText: { color: AppColors.text, fontSize: 26, lineHeight: 29 },
   sheetScroll: { flexGrow: 0 },

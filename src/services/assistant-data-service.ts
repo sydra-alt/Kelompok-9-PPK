@@ -357,6 +357,14 @@ export function validateSessionInput(input: CreateSessionInput): string | null {
   if (!endTime) return 'Waktu selesai wajib diisi.';
   if (!TIME_PATTERN.test(endTime)) return 'Format waktu selesai harus HH:mm (mis. 10:00).';
   if (startTime >= endTime) return 'Waktu mulai harus sebelum waktu selesai.';
+  if (
+    input.gracePeriodMinutes !== undefined &&
+    (!Number.isInteger(input.gracePeriodMinutes) ||
+      input.gracePeriodMinutes < 0 ||
+      input.gracePeriodMinutes > 1440)
+  ) {
+    return 'Batas toleransi harus berupa bilangan bulat 0–1440 menit.';
+  }
   if (!isSessionDateAllowed(date)) {
     return 'Tanggal sesi baru tidak boleh sebelum hari ini.';
   }
@@ -396,6 +404,32 @@ export async function createSession(input: CreateSessionInput): Promise<string> 
   const error = validateSessionInput(input);
   if (error) throw new AppError('invalid-input', error);
 
+  const classSnapshot = await withTimeout(
+    getDoc(doc(getDb(), COLLECTIONS.classes, input.classId)),
+    WRITE_TIMEOUT_MS,
+    'Gagal memuat kebijakan kelas. Periksa koneksi lalu coba lagi.',
+  );
+  if (!classSnapshot.exists()) {
+    throw new AppError('class-not-found', 'Kelas sesi tidak ditemukan.');
+  }
+  const configuredGracePeriod = classSnapshot.data().gracePeriodMinutes;
+  const classGracePeriodMinutes =
+    typeof configuredGracePeriod === 'number' &&
+    Number.isInteger(configuredGracePeriod) &&
+    configuredGracePeriod >= 0 &&
+    configuredGracePeriod <= 1440
+      ? configuredGracePeriod
+      : 15;
+  if (
+    input.gracePeriodMinutes !== undefined &&
+    input.gracePeriodMinutes !== classGracePeriodMinutes
+  ) {
+    throw new AppError(
+      'session-grace-policy',
+      'Sesi baru harus menggunakan batas toleransi yang ditetapkan pada kebijakan kelas.',
+    );
+  }
+
   const labId = input.labId?.trim() || null;
   const labName = input.labName?.trim() || null;
   const candidate: PracticeSession = {
@@ -416,7 +450,7 @@ export async function createSession(input: CreateSessionInput): Promise<string> 
       classId: input.classId,
       labId,
       labName,
-      gracePeriodMinutes: input.gracePeriodMinutes ?? 15,
+      gracePeriodMinutes: classGracePeriodMinutes,
       practicalName: input.practicalName.trim(),
       className: input.className.trim(),
       date: input.date.trim(),
@@ -438,6 +472,14 @@ export async function updateSession(
   sessionId: string,
   updates: UpdateSessionInput,
 ): Promise<void> {
+  if (
+    updates.gracePeriodMinutes !== undefined &&
+    (!Number.isInteger(updates.gracePeriodMinutes) ||
+      updates.gracePeriodMinutes < 0 ||
+      updates.gracePeriodMinutes > 1440)
+  ) {
+    throw new AppError('invalid-input', 'Batas toleransi harus berupa bilangan bulat 0–1440 menit.');
+  }
   if (updates.labId !== undefined || updates.date !== undefined || updates.startTime !== undefined || updates.endTime !== undefined) {
     const currentSnapshot = await getDoc(doc(getDb(), COLLECTIONS.sessions, sessionId));
     if (currentSnapshot.exists()) {
@@ -491,6 +533,9 @@ export async function updateSession(
     throw new AppError('invalid-input', 'Waktu mulai harus sebelum waktu selesai.');
   }
   if (updates.topic !== undefined) data.topic = updates.topic?.trim() || null;
+  if (updates.gracePeriodMinutes !== undefined) {
+    data.gracePeriodMinutes = updates.gracePeriodMinutes;
+  }
   if (updates.assistantName !== undefined) {
     data.assistantName = updates.assistantName?.trim() || null;
   }
@@ -536,11 +581,22 @@ export async function deleteSession(sessionId: string): Promise<void> {
           where('classId', '==', classId),
         ),
       );
+      const attendance = await getDocs(
+        query(
+          collection(db, COLLECTIONS.attendance),
+          where('sessionId', '==', sessionId),
+          where('classId', '==', classId),
+        ),
+      );
 
-      for (let offset = 0; offset < permissionRequests.docs.length; offset += MAX_BATCH_WRITES) {
+      const relatedReferences = [
+        ...permissionRequests.docs.map((snapshot) => snapshot.ref),
+        ...attendance.docs.map((snapshot) => snapshot.ref),
+      ];
+      for (let offset = 0; offset < relatedReferences.length; offset += MAX_BATCH_WRITES) {
         const batch = writeBatch(db);
-        for (const requestSnapshot of permissionRequests.docs.slice(offset, offset + MAX_BATCH_WRITES)) {
-          batch.delete(requestSnapshot.ref);
+        for (const reference of relatedReferences.slice(offset, offset + MAX_BATCH_WRITES)) {
+          batch.delete(reference);
         }
         await batch.commit();
       }
@@ -556,12 +612,19 @@ export async function deleteSession(sessionId: string): Promise<void> {
 export async function updateSessionStatus(
   sessionId: string,
   status: 'open' | 'closed',
+  gracePeriodMinutes?: number,
   selectedLab?: SessionLabChoice,
 ): Promise<void> {
+  if (
+    gracePeriodMinutes !== undefined &&
+    (!Number.isInteger(gracePeriodMinutes) || gracePeriodMinutes < 0 || gracePeriodMinutes > 1440)
+  ) {
+    throw new AppError('invalid-input', 'Batas toleransi harus berupa bilangan bulat 0–1440 menit.');
+  }
   let openedGracePeriodMinutes: number | undefined;
   let openedLateFineAmount: number | undefined;
+  let openedLab: SessionLabChoice | undefined;
   let session: PracticeSession | undefined;
-  let lab: SessionLabChoice | undefined;
   if (status === 'open') {
     const snapshot = await withTimeout(
       getDoc(doc(getDb(), COLLECTIONS.sessions, sessionId)),
@@ -576,7 +639,12 @@ export async function updateSessionStatus(
       throw new AppError('invalid-session-status', 'Hanya sesi terjadwal yang dapat dibuka.');
     }
     const labId = selectedLab?.id ?? session.labId;
-    if (!labId) throw new AppError('lab-required', 'Pilih laboratorium sebelum membuka sesi.');
+    if (!labId) {
+      throw new AppError(
+        'lab-required',
+        'Pilih laboratorium sebelum membuka sesi.',
+      );
+    }
     const labSnapshot = await withTimeout(
       getDoc(doc(getDb(), COLLECTIONS.labs, labId)),
       WRITE_TIMEOUT_MS,
@@ -584,35 +652,42 @@ export async function updateSessionStatus(
     );
     const labData = labSnapshot.data();
     if (!labSnapshot.exists() || typeof labData?.name !== 'string' || !labData.name.trim()) {
-      throw new AppError('lab-not-found', 'Laboratorium yang dipilih tidak ditemukan atau tidak valid.');
+      throw new AppError('lab-not-found', 'Lokasi laboratorium pada sesi tidak ditemukan atau tidak valid.');
     }
-    lab = { id: labId, name: labData.name };
+
+    const lab = { id: labId, name: labData.name };
+    openedLab = lab;
     await ensureLabTimeIsAvailable(
       { ...session, labId: lab.id, labName: lab.name },
       sessionId,
     );
-    const classSnap = session.classId
+    const classSnapshot = session.classId
       ? await withTimeout(
           getDoc(doc(getDb(), COLLECTIONS.classes, session.classId)),
           WRITE_TIMEOUT_MS,
           'Gagal memuat kebijakan kelas. Periksa koneksi lalu coba lagi.',
-        ).catch(() => null)
+        )
       : null;
-    const classData = classSnap?.exists() ? classSnap.data() : undefined;
+    const classData = classSnapshot?.exists() ? classSnapshot.data() : undefined;
 
-    if (session.gracePeriodMinutes !== undefined) {
+    if (gracePeriodMinutes !== undefined) {
+      openedGracePeriodMinutes = gracePeriodMinutes;
+    } else if (session.gracePeriodMinutes !== undefined) {
       openedGracePeriodMinutes = session.gracePeriodMinutes;
-    } else if (
-      typeof classData?.gracePeriodMinutes === 'number' &&
-      Number.isFinite(classData.gracePeriodMinutes)
-    ) {
-      openedGracePeriodMinutes = classData.gracePeriodMinutes;
     } else {
-      const labGracePeriodMinutes = labData?.gracePeriodMinutes;
+      const classGracePeriodMinutes = classData?.gracePeriodMinutes;
       openedGracePeriodMinutes =
-        typeof labGracePeriodMinutes === 'number' && Number.isFinite(labGracePeriodMinutes)
-          ? labGracePeriodMinutes
-          : 15;
+        typeof classGracePeriodMinutes === 'number' &&
+        Number.isInteger(classGracePeriodMinutes) &&
+        classGracePeriodMinutes >= 0 &&
+        classGracePeriodMinutes <= 1440
+          ? classGracePeriodMinutes
+          : typeof labData.gracePeriodMinutes === 'number' &&
+              Number.isInteger(labData.gracePeriodMinutes) &&
+              labData.gracePeriodMinutes >= 0 &&
+              labData.gracePeriodMinutes <= 1440
+            ? labData.gracePeriodMinutes
+            : 15;
     }
 
     if (session.lateFineAmount !== undefined) {
@@ -636,8 +711,8 @@ export async function updateSessionStatus(
       status,
       ...(status === 'open'
         ? {
-            labId: lab?.id,
-            labName: lab?.name,
+            labId: openedLab?.id ?? session?.labId,
+            labName: openedLab?.name ?? session?.labName,
             openedAt: serverTimestamp(),
             gracePeriodMinutes: openedGracePeriodMinutes ?? 15,
             lateFineAmount: openedLateFineAmount ?? 10000,

@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { AppText as Text } from '@/components/app-text';
 import { AppColors, Radius } from '@/constants/app-theme';
 import type { SessionStatus } from '@/types';
 
@@ -8,8 +9,8 @@ export const SESSION_STATUS_META: Record<
   { label: string; color: string; background: string }
 > = {
   scheduled: { label: 'Belum Dibuka', color: AppColors.warning, background: AppColors.warningSoft },
-  open: { label: 'Dibuka', color: AppColors.success, background: AppColors.successSoft },
-  closed: { label: 'Ditutup', color: AppColors.neutral, background: AppColors.neutralSoft },
+  open: { label: 'Berlangsung', color: AppColors.success, background: AppColors.successSoft },
+  closed: { label: 'Selesai', color: AppColors.neutral, background: AppColors.neutralSoft },
 };
 
 interface StatusBadgeProps {

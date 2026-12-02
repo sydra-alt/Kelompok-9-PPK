@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { AppText as Text } from '@/components/app-text';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { AppIcon } from '@/components/AppIcon';
 import type { AiClassification, PermissionStatus } from '@/types';

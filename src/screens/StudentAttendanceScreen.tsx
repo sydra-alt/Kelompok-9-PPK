@@ -1,9 +1,21 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import {
+  router,
+  useLocalSearchParams } from 'expo-router';
 import Constants from 'expo-constants';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState } from 'react';
+import { Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View
+} from 'react-native';
 import { WebView } from 'react-native-webview';
 
+import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
@@ -31,7 +43,7 @@ function createAttendanceMapHtml(apiKey: string) {
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>html,body,#map{height:100%;width:100%;margin:0;padding:0}</style></head><body><div id="map"></div><script>
   let map, labMarker, deviceMarker, radiusCircle;window.mapPayload=null;
   window.initMap=()=>{map=new google.maps.Map(document.getElementById('map'),{center:{lat:-7.05436,lng:110.43553},zoom:16,clickableIcons:false,fullscreenControl:false,mapTypeControl:false,streetViewControl:false,gestureHandling:'greedy'});if(window.mapPayload)window.updateAttendanceMap(window.mapPayload)};
-  window.updateAttendanceMap=(data)=>{window.mapPayload=data;if(!map||!data)return;const lab={lat:data.lab.latitude,lng:data.lab.longitude};if(!labMarker)labMarker=new google.maps.Marker({map,position:lab,title:data.lab.name});else labMarker.setPosition(lab);if(radiusCircle)radiusCircle.setMap(null);radiusCircle=new google.maps.Circle({map,center:lab,radius:data.lab.radiusMeters,strokeColor:'#4f46e5',strokeOpacity:.85,strokeWeight:2,fillColor:'#4f46e5',fillOpacity:.13,clickable:false});const bounds=new google.maps.LatLngBounds();bounds.extend(lab);if(data.device){const pos={lat:data.device.latitude,lng:data.device.longitude};bounds.extend(pos);if(!deviceMarker)deviceMarker=new google.maps.Marker({map,position:pos,title:'Lokasi perangkat',icon:{path:google.maps.SymbolPath.CIRCLE,scale:8,fillColor:'#15803d',fillOpacity:1,strokeColor:'#fff',strokeWeight:2},zIndex:1000});else deviceMarker.setPosition(pos);}else if(deviceMarker){deviceMarker.setMap(null);deviceMarker=null;}map.fitBounds(bounds,56)};
+  window.updateAttendanceMap=(data)=>{window.mapPayload=data;if(!map||!data)return;const lab={lat:data.lab.latitude,lng:data.lab.longitude};if(!labMarker)labMarker=new google.maps.Marker({map,position:lab,title:data.lab.name});else labMarker.setPosition(lab);if(radiusCircle)radiusCircle.setMap(null);radiusCircle=new google.maps.Circle({map,center:lab,radius:data.lab.radiusMeters,strokeColor:'${AppColors.primary}',strokeOpacity:.85,strokeWeight:2,fillColor:'${AppColors.primary}',fillOpacity:.13,clickable:false});const bounds=new google.maps.LatLngBounds();bounds.extend(lab);if(data.device){const pos={lat:data.device.latitude,lng:data.device.longitude};bounds.extend(pos);if(!deviceMarker)deviceMarker=new google.maps.Marker({map,position:pos,title:'Lokasi perangkat',icon:{path:google.maps.SymbolPath.CIRCLE,scale:8,fillColor:'#15803d',fillOpacity:1,strokeColor:'#fff',strokeWeight:2},zIndex:1000});else deviceMarker.setPosition(pos);}else if(deviceMarker){deviceMarker.setMap(null);deviceMarker=null;}map.fitBounds(bounds,56)};
   window.gm_authFailure=()=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('Google Maps menolak API key atau kuotanya habis.');
   const script=document.createElement('script');script.src=${JSON.stringify(`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&callback=initMap`)};script.async=true;script.onerror=()=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('Peta gagal dimuat. Periksa koneksi internet dan Maps API key.');document.head.appendChild(script);
   </script></body></html>`;
@@ -248,6 +260,16 @@ export default function StudentAttendanceScreen() {
 
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>Pemeriksaan lokasi</Text>
+        {existingAttendance ? (
+          <Notice
+            tone="success"
+            message={
+              existingAttendance.attendanceStatus === 'late'
+                ? `Presensi berhasil tercatat terlambat ${existingAttendance.lateMinutes ?? 0} menit.`
+                : 'Presensi berhasil tercatat tepat waktu.'
+            }
+          />
+        ) : null}
         {blockReason ? <Notice tone="warning" message={blockReason} /> : null}
         {permissionApproved ? (
           <Notice tone="warning" message="Pengajuan izin sesi ini sudah disetujui; presensi tidak tersedia." />
@@ -284,7 +306,7 @@ export default function StudentAttendanceScreen() {
       testID="scan-attendance-qr-fab"
       accessibilityRole="button"
       accessibilityLabel="Scan QR presensi"
-      onPress={() => router.push('/student/scan' as any)}
+      onPress={() => router.push({ pathname: '/student/scan' as any, params: { sessionId } })}
       style={({ pressed }) => [styles.qrFab, pressed && styles.qrFabPressed]}>
       <AppIcon name="qr" size={22} color={AppColors.textOnPrimary} />
       <Text style={styles.qrFabText}>Scan QR</Text>

@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState } from 'react';
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -6,12 +9,11 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
-  View,
+  View
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppText as Text, AppTextInput as TextInput } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AppIcon } from '@/components/AppIcon';
@@ -67,6 +69,7 @@ interface SessionFormModalProps {
   classes: PracticeClass[];
   labs: Lab[];
   initialData?: PracticeSession | null;
+  initialClassId?: string;
   defaultAssistantName?: string;
   onClose: () => void;
   onSubmit: (data: SessionFormValues) => Promise<void>;
@@ -77,6 +80,7 @@ export function SessionFormModal({
   classes,
   labs,
   initialData,
+  initialClassId,
   defaultAssistantName,
   onClose,
   onSubmit,
@@ -89,10 +93,11 @@ export function SessionFormModal({
       >
       <View style={styles.backdrop}>
         <SessionFormContent
-          key={initialData?.id ?? 'new-session'}
+          key={initialData?.id ?? initialClassId ?? 'new-session'}
           classes={classes}
           labs={labs}
           initialData={initialData}
+          initialClassId={initialClassId}
           defaultAssistantName={defaultAssistantName}
           onClose={onClose}
           onSubmit={onSubmit}
@@ -106,6 +111,7 @@ function SessionFormContent({
   classes,
   labs,
   initialData,
+  initialClassId,
   defaultAssistantName,
   onClose,
   onSubmit,
@@ -113,6 +119,7 @@ function SessionFormContent({
   classes: PracticeClass[];
   labs: Lab[];
   initialData?: PracticeSession | null;
+  initialClassId?: string;
   defaultAssistantName?: string;
   onClose: () => void;
   onSubmit: (data: SessionFormValues) => Promise<void>;
@@ -122,25 +129,29 @@ function SessionFormContent({
   const isCreating = !initialData;
 
   const [selectedClassId, setSelectedClassId] = useState(
-    initialData?.classId ?? classes[0]?.id ?? '',
+    initialData?.classId ?? initialClassId ?? classes[0]?.id ?? '',
   );
   const selectedClass = classes.find((item) => item.id === selectedClassId);
-  const availableLabs = labs.filter((lab) => !selectedClass?.labId || lab.id === selectedClass.labId);
   const [preferredLabId, setPreferredLabId] = useState(initialData?.labId ?? selectedClass?.labId ?? labs[0]?.id ?? '');
-  const selectedLabId = availableLabs.some((lab) => lab.id === preferredLabId)
+  const defaultClassLabId = labs.some((lab) => lab.id === selectedClass?.labId)
+    ? selectedClass?.labId
+    : labs[0]?.id;
+  const selectedLabId = labs.some((lab) => lab.id === preferredLabId)
     ? preferredLabId
-    : availableLabs[0]?.id ?? '';
+    : defaultClassLabId ?? '';
   const [date, setDate] = useState(initialData?.date ?? todayDate);
   const initialStart = initialData?.startTime ?? getJakartaNowParts().time;
   const [startTime, setStartTime] = useState(initialStart);
   const [endTime, setEndTime] = useState(initialData?.endTime ?? addOneMinute(initialStart));
   const [activePicker, setActivePicker] = useState<'date' | 'start' | 'end' | null>(null);
   const [topic, setTopic] = useState(initialData?.topic ?? '');
-  const [assistantName, setAssistantName] = useState(
-    initialData?.assistantName ?? defaultAssistantName ?? '',
+  const [gracePeriodText, setGracePeriodText] = useState(
+    String(initialData?.gracePeriodMinutes ?? selectedClass?.gracePeriodMinutes ?? 15),
   );
   const [error, setError] = useState<string | null>(null);
-  const [invalidFields, setInvalidFields] = useState<('class' | 'lab' | 'date' | 'start' | 'end')[]>([]);
+  const [invalidFields, setInvalidFields] = useState<
+    ('class' | 'lab' | 'date' | 'start' | 'end' | 'grace')[]
+  >([]);
   const [submitting, setSubmitting] = useState(false);
 
   const clearFieldErrors = () => {
@@ -217,6 +228,12 @@ function SessionFormContent({
       setError('Tanggal sesi baru tidak boleh sebelum hari ini.');
       return;
     }
+    const gracePeriodMinutes = Number(gracePeriodText.trim());
+    if (!Number.isInteger(gracePeriodMinutes) || gracePeriodMinutes < 0 || gracePeriodMinutes > 1440) {
+      setInvalidFields(['grace']);
+      setError('Batas toleransi harus berupa bilangan bulat 0–1440 menit.');
+      return;
+    }
 
     setSubmitting(true);
     clearFieldErrors();
@@ -227,12 +244,14 @@ function SessionFormContent({
         practicalName: selectedClass?.practicalName ?? initialData?.practicalName ?? 'Praktikum',
         labId: selectedLab.id,
         labName: selectedLab.name,
-        gracePeriodMinutes: selectedClass?.gracePeriodMinutes ?? initialData?.gracePeriodMinutes ?? 15,
+        gracePeriodMinutes: initialData
+          ? gracePeriodMinutes
+          : selectedClass?.gracePeriodMinutes ?? gracePeriodMinutes,
         date: trimmedDate,
         startTime: trimmedStart,
         endTime: trimmedEnd,
         topic: topic.trim() || undefined,
-        assistantName: assistantName.trim() || defaultAssistantName,
+        assistantName: initialData?.assistantName ?? defaultAssistantName,
       });
       onClose();
     } catch (err: unknown) {
@@ -295,7 +314,7 @@ function SessionFormContent({
                         testID={`session-class-option-${c.id}`}
                         onPress={() => {
                           setSelectedClassId(c.id);
-                          if (c.labId) setPreferredLabId(c.labId);
+                          setPreferredLabId(c.labId ?? labs[0]?.id ?? '');
                           clearFieldErrors();
                         }}
                         accessibilityRole="button"
@@ -322,7 +341,7 @@ function SessionFormContent({
               </Text>
             ) : (
               <View style={styles.chipRow}>
-                {availableLabs.map((lab) => {
+                {labs.map((lab) => {
                   const selected = lab.id === selectedLabId;
                   return (
                     <Pressable
@@ -373,6 +392,27 @@ function SessionFormContent({
             </View>
           </View>
 
+          {initialData ? (
+            <View style={styles.field}>
+              <Text style={styles.label}>Batas toleransi keterlambatan (menit)</Text>
+              <Text style={styles.fieldHint}>
+                Kebijakan kelas: {selectedClass?.gracePeriodMinutes ?? 15} menit. Nilai ini hanya berlaku untuk sesi ini.
+              </Text>
+              <TextInput
+                value={gracePeriodText}
+                editable={!submitting}
+                onChangeText={(value) => {
+                  setGracePeriodText(value);
+                  clearFieldErrors();
+                }}
+                keyboardType="number-pad"
+                placeholder="15"
+                placeholderTextColor={AppColors.textMuted}
+                style={[styles.input, invalidFields.includes('grace') && styles.invalidOutline]}
+              />
+            </View>
+          ) : null}
+
           <View style={styles.field}>
             <Text style={styles.label}>Topik / Materi</Text>
             <TextInput
@@ -380,18 +420,6 @@ function SessionFormContent({
               editable={!submitting}
               onChangeText={setTopic}
               placeholder="Contoh: Layouting Flexbox & Grid"
-              placeholderTextColor={AppColors.textMuted}
-              style={styles.input}
-            />
-          </View>
-
-          <View style={styles.field}>
-            <Text style={styles.label}>Nama Asisten Pengampu</Text>
-            <TextInput
-              value={assistantName}
-              editable={!submitting}
-              onChangeText={setAssistantName}
-              placeholder="Nama asisten yang bertugas"
               placeholderTextColor={AppColors.textMuted}
               style={styles.input}
             />
@@ -706,7 +734,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
     overflow: 'hidden',
   },
   sheetHeader: {
@@ -806,14 +834,14 @@ const styles = StyleSheet.create({
   pickerIcon: { color: AppColors.primary, fontSize: 18, fontWeight: '800' },
   pickerLayer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 20, justifyContent: 'center', alignItems: 'center', padding: Spacing.three },
   pickerDim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(15, 23, 42, 0.52)' },
-  pickerPopup: { width: '100%', maxWidth: 420, padding: Spacing.three, borderRadius: Radius.xl, backgroundColor: AppColors.surface, gap: Spacing.three, elevation: 14 },
+  pickerPopup: { width: '100%', maxWidth: 420, padding: Spacing.three, borderRadius: Radius.xl, backgroundColor: AppColors.modalSurface, gap: Spacing.three, elevation: 14 },
   pickerPopupHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pickerPopupTitle: { color: AppColors.text, fontSize: 18, fontWeight: '800' },
   popupCloseButton: { width: 36, height: 36, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: AppColors.background },
   popupCloseText: { color: AppColors.textMuted, fontSize: 26, lineHeight: 30 },
   calendarPicker: { gap: Spacing.two },
   calendarHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  monthButton: { width: 40, height: 40, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: AppColors.surface },
+  monthButton: { width: 40, height: 40, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: AppColors.modalSurface },
   monthButtonText: { fontSize: 25, color: AppColors.primary, fontWeight: '700' },
   monthTitle: { color: AppColors.text, fontSize: 15, fontWeight: '800', textTransform: 'capitalize' },
   calendarGrid: { flexDirection: 'row', flexWrap: 'wrap' },

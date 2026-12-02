@@ -1,7 +1,15 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  useLocalSearchParams } from 'expo-router';
+import { useEffect,
+  useState } from 'react';
+import { Pressable,
+  ScrollView,
+  StyleSheet,
+  View
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
 import { ConfirmActionModal } from '@/components/ConfirmActionModal';
@@ -22,7 +30,7 @@ import { getErrorMessage } from '@/services/errors';
 import { buildNotificationFeedback } from '@/services/notification-dispatch-service';
 import type { PracticeSession, SessionStatus } from '@/types';
 import { formatClock } from '@/utils/format';
-import { getEffectiveSessionStatus, isWithinSessionWindow } from '@/utils/session-time';
+import { getEffectiveSessionStatus, getSessionMeetingNumbers, isWithinSessionWindow } from '@/utils/session-time';
 
 type PendingAction = 'open' | 'close';
 
@@ -38,6 +46,7 @@ export default function AssistantSessionManagementScreen() {
   }>();
 
   const { profile } = useAuth();
+  const insets = useSafeAreaInsets();
   const dummyAssistant = getUserById(assistantId);
   const assistantName = profile?.name ?? dummyAssistant?.name ?? 'Asisten';
 
@@ -73,8 +82,10 @@ export default function AssistantSessionManagementScreen() {
 
   const session = contextSession ?? directSession;
   const linkedLab = session?.labId ? labs.find((item) => item.id === session.labId) : undefined;
-  const defaultSessionLabId =
-    classes.find((item) => item.id === session?.classId)?.labId ?? session?.labId;
+  const sessionClass = classes.find((item) => item.id === session?.classId);
+  const classGracePeriodMinutes = sessionClass?.gracePeriodMinutes ?? 15;
+  const defaultGracePeriodMinutes =
+    session?.gracePeriodMinutes ?? classGracePeriodMinutes;
 
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [feedback, setFeedback] = useState<{
@@ -111,18 +122,19 @@ export default function AssistantSessionManagementScreen() {
     );
   }
 
-  const action = session.status === 'open' ? 'close' : 'open';
+  const effectiveStatus = getEffectiveSessionStatus(session, clockNow);
+  const action = effectiveStatus === 'open' ? 'close' : 'open';
   const isInsideScheduledWindow = isWithinSessionWindow(session, clockNow);
-  const canChangeStatus = session.status === 'open' || (session.status === 'scheduled' && isInsideScheduledWindow);
+  const canChangeStatus = effectiveStatus === 'open' || (effectiveStatus === 'scheduled' && isInsideScheduledWindow);
 
-  async function confirmAction(selectedLab?: { id: string; name: string }) {
+  async function confirmAction(gracePeriodMinutes?: number) {
     if (!session || !pendingAction) return;
     const nextStatus: SessionStatus = pendingAction === 'open' ? 'open' : 'closed';
     try {
       const notifResult = await setSessionStatus(
         session.id,
         nextStatus,
-        selectedLab ? { id: selectedLab.id, name: selectedLab.name } : undefined,
+        gracePeriodMinutes,
       );
       const baseMessage =
         pendingAction === 'open'
@@ -166,7 +178,7 @@ export default function AssistantSessionManagementScreen() {
 
   return (
     <>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 126 + insets.bottom }]}>
         {feedback ? (
           <FeedbackBanner
             type={feedback.type}
@@ -179,6 +191,7 @@ export default function AssistantSessionManagementScreen() {
 
         <SessionDetailsCard
           session={session}
+          meetingLabel={`Pertemuan ${getSessionMeetingNumbers(sessions).get(session.id) ?? '-'}`}
           place={linkedLab
             ? `${linkedLab.name}${linkedLab.building ? ` (${linkedLab.building})` : ''}`
             : session.labName ?? 'Belum ditautkan'}
@@ -189,11 +202,13 @@ export default function AssistantSessionManagementScreen() {
         <View style={styles.attendanceCard}>
           <View style={styles.attendanceHeader}>
             <View>
-              <Text style={styles.cardTitle}>Kehadiran Praktikan</Text>
-              <Text style={styles.muted}>Daftar kehadiran sesi ini</Text>
+              <Text style={styles.cardTitle}>Presensi Sesi</Text>
+              <Text style={styles.muted}>Daftar praktikan dan status presensi</Text>
             </View>
             <View style={styles.countBadge}>
-              <Text style={styles.count}>{records.length}</Text>
+              <Text style={styles.count}>{records.filter((record) =>
+                record.attendanceStatus !== 'late' && record.attendanceStatus !== 'excused_absence',
+              ).length}</Text>
               <Text style={styles.countLabel}>hadir</Text>
             </View>
           </View>
@@ -223,6 +238,11 @@ export default function AssistantSessionManagementScreen() {
                     <Text style={styles.studentId}>
                       {record.studentIdentifier ? `NIM ${record.studentIdentifier}` : record.studentId}
                     </Text>
+                    {record.attendanceStatus === 'late' ? (
+                      <Text style={styles.lateStatus}>Terlambat · tidak dihitung sebagai hadir</Text>
+                    ) : record.attendanceStatus === 'excused_absence' ? (
+                      <Text style={styles.excusedStatus}>Izin disetujui</Text>
+                    ) : null}
                     {hasCoords ? (
                       <Text
                         style={[
@@ -272,21 +292,6 @@ export default function AssistantSessionManagementScreen() {
                   : 'Sesi hanya dapat dibuka pada tanggal dan jam praktikum yang dijadwalkan.'}
           </Text>
 
-          <AppButton
-            testID="assistant-session-action"
-            title={
-              getEffectiveSessionStatus(session) === 'open'
-                ? 'Tutup Sesi Praktikum'
-                : getEffectiveSessionStatus(session) === 'closed'
-                  ? 'Sesi Sudah Ditutup'
-                  : isInsideScheduledWindow
-                    ? 'Buka Sesi Praktikum'
-                    : 'Buka saat jam praktikum'
-            }
-            onPress={() => setPendingAction(action)}
-            disabled={!canChangeStatus}
-          />
-
           <Pressable
             onPress={() => setDeleteModalVisible(true)}
             style={styles.deleteDangerButton}
@@ -296,26 +301,52 @@ export default function AssistantSessionManagementScreen() {
         </View>
       </ScrollView>
 
-      <Pressable
-        testID="session-qr-fab"
-        accessibilityRole="button"
-        accessibilityLabel="Tampilkan QR presensi sesi ini"
-        onPress={() => navigateTo.assistantQr(session.id)}
-        style={({ pressed }) => [styles.qrFab, pressed && styles.qrFabPressed]}>
-        <AppIcon name="qr" size={22} color={AppColors.textOnPrimary} />
-        <Text style={styles.qrFabText}>QR Presensi</Text>
-      </Pressable>
+      <View style={[styles.bottomActions, { bottom: insets.bottom + Spacing.four }]}>
+        <View style={styles.statusActionShadow}>
+          <AppButton
+            testID="assistant-session-action"
+            title={
+              effectiveStatus === 'open'
+                ? 'Tutup Sesi'
+                : effectiveStatus === 'closed'
+                  ? 'Sesi Ditutup'
+                  : isInsideScheduledWindow
+                    ? 'Buka Sesi'
+                    : 'Buka saat jam sesi'
+            }
+            onPress={() => setPendingAction(action)}
+            disabled={!canChangeStatus}
+            variant={effectiveStatus === 'open' ? 'danger' : 'primary'}
+            style={styles.statusAction}
+          />
+        </View>
+        <Pressable
+          testID="session-qr-fab"
+          accessibilityRole="button"
+          accessibilityLabel="Tampilkan QR presensi sesi ini"
+          accessibilityState={{ disabled: effectiveStatus !== 'open' }}
+          disabled={effectiveStatus !== 'open'}
+          onPress={() => navigateTo.assistantQr(session.id)}
+          style={({ pressed }) => [
+            styles.qrAction,
+            effectiveStatus !== 'open' && styles.qrActionDisabled,
+            pressed && styles.qrFabPressed,
+          ]}>
+          <AppIcon name="qr" size={20} color={AppColors.textOnPrimary} />
+          <Text style={styles.qrFabText}>QR</Text>
+        </Pressable>
+      </View>
 
       {/* MODALS */}
       <ConfirmActionModal
-        key={`${session.id}:${pendingAction ?? 'hidden'}:${defaultSessionLabId ?? ''}`}
+        key={`${session.id}:${pendingAction ?? 'hidden'}:${defaultGracePeriodMinutes}`}
         visible={pendingAction !== null}
         action={pendingAction ?? 'open'}
         sessionName={`${session.className} · ${session.practicalName}`}
-        labs={labs}
-        defaultLabId={defaultSessionLabId}
+        defaultGracePeriodMinutes={defaultGracePeriodMinutes}
+        classGracePeriodMinutes={classGracePeriodMinutes}
         onCancel={() => setPendingAction(null)}
-        onConfirm={(lab) => void confirmAction(lab)}
+        onConfirm={(gracePeriodMinutes) => void confirmAction(gracePeriodMinutes)}
       />
 
       <SessionFormModal
@@ -326,23 +357,19 @@ export default function AssistantSessionManagementScreen() {
         defaultAssistantName={assistantName}
         onClose={() => setEditModalVisible(false)}
         onSubmit={async (data) => {
-          try {
-            const notifResult = await updateSession(session.id, {
-              date: data.date,
-              startTime: data.startTime,
-              endTime: data.endTime,
-              labId: data.labId,
-              labName: data.labName,
-              topic: data.topic,
-              assistantName: data.assistantName,
-              practicalName: data.practicalName,
-              className: data.className,
-            });
-            setFeedback(buildNotificationFeedback('Informasi sesi diperbarui', 'Perubahan jadwal dan lokasi sesi berhasil disimpan.', notifResult));
-          } catch (error) {
-            setFeedback({ type: 'error', title: 'Perubahan sesi gagal disimpan', message: getErrorMessage(error, 'Periksa koneksi dan izin Firebase lalu coba lagi.') });
-            throw error;
-          }
+          const notifResult = await updateSession(session.id, {
+            date: data.date,
+            startTime: data.startTime,
+            endTime: data.endTime,
+            labId: data.labId,
+            labName: data.labName,
+            gracePeriodMinutes: data.gracePeriodMinutes,
+            topic: data.topic,
+            assistantName: data.assistantName,
+            practicalName: data.practicalName,
+            className: data.className,
+          });
+          setFeedback(buildNotificationFeedback('Informasi sesi diperbarui', 'Perubahan jadwal dan lokasi sesi berhasil disimpan.', notifResult));
         }}
       />
 
@@ -359,12 +386,28 @@ export default function AssistantSessionManagementScreen() {
 }
 
 const styles = StyleSheet.create({
-  qrFab: {
-    position: 'absolute', right: Spacing.three, bottom: Spacing.three,
-    minHeight: 54, borderRadius: Radius.pill, paddingHorizontal: Spacing.four,
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: AppColors.primary, ...CardShadow,
+  bottomActions: {
+    position: 'absolute',
+    right: 0,
+    left: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
   },
+  statusActionShadow: { flex: 1, borderRadius: Radius.pill, elevation: 8, ...CardShadow },
+  statusAction: { flex: 1 },
+  qrAction: {
+    minHeight: 48, borderRadius: Radius.pill, paddingHorizontal: Spacing.three,
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    backgroundColor: AppColors.primary,
+    elevation: 8,
+    shadowColor: '#3971BB',
+    shadowOpacity: 0.22,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  qrActionDisabled: { opacity: 0.45 },
   qrFabPressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
   qrFabIcon: { color: AppColors.textOnPrimary, fontSize: 22, fontWeight: '800' },
   qrFabText: { color: AppColors.textOnPrimary, fontSize: 14, fontWeight: '800' },
@@ -373,7 +416,7 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: 'center',
     padding: Spacing.three,
-    paddingBottom: 104,
+    paddingBottom: 126,
     gap: Spacing.three,
   },
   card: {
@@ -460,6 +503,8 @@ const styles = StyleSheet.create({
     fontSize: 11,
     marginTop: 2,
   },
+  lateStatus: { marginTop: 3, color: AppColors.warning, fontSize: 11, fontWeight: '700' },
+  excusedStatus: { marginTop: 3, color: AppColors.info, fontSize: 11, fontWeight: '700' },
   locationMeta: {
     color: AppColors.primaryDark,
     fontSize: 11,

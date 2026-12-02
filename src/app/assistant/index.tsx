@@ -1,10 +1,10 @@
 import { SafeAreaScreen } from '@/components/SafeAreaScreen';
-import AssistantHomeScreen from '@/screens/AssistantHomeScreen';
+import AssistantDashboardScreen from '@/screens/AssistantDashboardScreen';
 
 export default function AssistantHomeRoute() {
   return (
-    <SafeAreaScreen>
-      <AssistantHomeScreen />
+    <SafeAreaScreen edges={['top', 'left', 'right']}>
+      <AssistantDashboardScreen />
     </SafeAreaScreen>
   );
 }

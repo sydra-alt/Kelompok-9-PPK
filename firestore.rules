@@ -392,10 +392,11 @@ service cloud.firestore {
         && request.resource.data.startTime < request.resource.data.endTime
         && request.resource.data.status == 'scheduled'
         && !('openedAt' in request.resource.data)
-        && (!('gracePeriodMinutes' in request.resource.data)
-          || (request.resource.data.gracePeriodMinutes is number
-            && request.resource.data.gracePeriodMinutes >= 0
-            && request.resource.data.gracePeriodMinutes <= 1440))
+        && request.resource.data.gracePeriodMinutes is int
+        && request.resource.data.gracePeriodMinutes >= 0
+        && request.resource.data.gracePeriodMinutes <= 1440
+        && request.resource.data.gracePeriodMinutes
+          == get(classPath(request.resource.data.classId)).data.gracePeriodMinutes
         && (!('lateFineAmount' in request.resource.data)
           || (request.resource.data.lateFineAmount is int
             && request.resource.data.lateFineAmount >= 0))
@@ -431,7 +432,7 @@ service cloud.firestore {
           request.resource.data.labId == resource.data.labId
           || (
             resource.data.status == 'scheduled'
-            && request.resource.data.status == 'open'
+            && request.resource.data.status in ['scheduled', 'open']
           )
         )
         && request.resource.data.practicalName is string
@@ -442,7 +443,7 @@ service cloud.firestore {
         && request.resource.data.startTime < request.resource.data.endTime
         && request.resource.data.status in ['scheduled', 'open', 'closed']
         && (!('gracePeriodMinutes' in request.resource.data)
-          || (request.resource.data.gracePeriodMinutes is number
+          || (request.resource.data.gracePeriodMinutes is int
             && request.resource.data.gracePeriodMinutes >= 0
             && request.resource.data.gracePeriodMinutes <= 1440))
         && (!('lateFineAmount' in request.resource.data)
@@ -450,6 +451,18 @@ service cloud.firestore {
             && request.resource.data.lateFineAmount >= 0))
         && (!('closedAt' in request.resource.data)
           || request.resource.data.closedAt is timestamp)
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['gracePeriodMinutes', 'lateFineAmount'])
+          || (resource.data.status == 'scheduled'
+            && request.resource.data.status == 'open')
+        )
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['closedAt'])
+          || (resource.data.status == 'open'
+            && request.resource.data.status == 'closed')
+        )
         && (!('openedAt' in request.resource.data)
           || request.resource.data.openedAt is timestamp)
         && (
@@ -515,41 +528,19 @@ service cloud.firestore {
           && resource.data.studentId == request.auth.uid
         );
 
-      allow create: if isStudent()
-        && request.resource.data.keys().hasAll([
-          'sessionId', 'classId', 'studentId', 'studentName',
-          'studentIdentifier', 'latitude', 'longitude',
-          'distanceMeters', 'attendedAt', 'createdAt'
-        ])
-        && request.resource.data.keys().hasOnly([
-          'sessionId', 'classId', 'studentId', 'studentName',
-          'studentIdentifier', 'latitude', 'longitude',
-          'distanceMeters', 'attendedAt', 'createdAt'
-        ])
-        && request.resource.data.sessionId is string
-        && attendanceId == request.resource.data.sessionId + '_' + request.auth.uid
-        && request.resource.data.studentId == request.auth.uid
-        && exists(sessionPath(request.resource.data.sessionId))
-        && get(sessionPath(request.resource.data.sessionId)).data.status == 'open'
-        && get(sessionPath(request.resource.data.sessionId)).data.classId
-          == request.resource.data.classId
-        && isStudentInClass(request.resource.data.classId)
-        && request.resource.data.studentName == userProfile(request.auth.uid).name
-        && request.resource.data.studentIdentifier
-          == userProfile(request.auth.uid).identifier
-        && validCoordinates(
-          request.resource.data.latitude,
-          request.resource.data.longitude
-        )
-        && request.resource.data.distanceMeters is number
-        && request.resource.data.distanceMeters >= 0
-        && request.resource.data.attendedAt == request.time
-        && request.resource.data.createdAt == request.time;
+      // Attendance must be written by the trusted backend after validating
+      // session status, class membership, and device coordinates. Admin SDK
+      // writes bypass these client security rules.
+      allow create: if false;
 
       allow update: if false;
 
-      // Aslab may remove attendance while deleting its parent class.
-      allow delete: if isLabAssistant();
+      // Aslab may delete any attendance; assistants may delete attendance for their classes.
+      allow delete: if isLabAssistant()
+        || (
+          resource.data.classId is string
+          && isAssistantForClass(resource.data.classId)
+        );
     }
 
     // -----------------------------------------------------------------------

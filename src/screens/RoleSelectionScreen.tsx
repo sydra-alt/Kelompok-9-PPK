@@ -1,8 +1,14 @@
-import { StatusBar } from 'expo-status-bar';
+import {
+  StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable,
+  ScrollView,
+  StyleSheet,
+  View
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
@@ -33,6 +39,7 @@ export default function RoleSelectionScreen() {
   const [role, setRole] = useState<DummyRole | null>(null);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [invalidSelection, setInvalidSelection] = useState<'role' | 'identity' | null>(null);
 
   const identities = role ? getUsersByRole(role) : [];
 
@@ -40,18 +47,22 @@ export default function RoleSelectionScreen() {
     setRole(nextRole);
     setSelectedUserId(null);
     setError(null);
+    setInvalidSelection(null);
   };
 
   const handleContinue = () => {
     if (!role) {
       setError('Pilih peran terlebih dahulu.');
+      setInvalidSelection('role');
       return;
     }
     if (!selectedUserId) {
       setError('Pilih identitas yang akan digunakan.');
+      setInvalidSelection('identity');
       return;
     }
     setError(null);
+    setInvalidSelection(null);
     if (role === 'student') {
       navigateTo.studentHome(selectedUserId);
     } else {
@@ -63,7 +74,7 @@ export default function RoleSelectionScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.container}>
           <View style={styles.hero}>
@@ -88,6 +99,7 @@ export default function RoleSelectionScreen() {
                     style={({ pressed }) => [
                       styles.roleCard,
                       selected && styles.roleCardSelected,
+                      invalidSelection === 'role' && styles.selectionError,
                       pressed && styles.pressed,
                     ]}>
                     <AppIcon name={option.icon} size={30} color={selected ? AppColors.primary : AppColors.textMuted} />
@@ -117,10 +129,12 @@ export default function RoleSelectionScreen() {
                       onPress={() => {
                         setSelectedUserId(user.id);
                         setError(null);
+                        setInvalidSelection(null);
                       }}
                       style={({ pressed }) => [
                         styles.identityRow,
                         selected && styles.identityRowSelected,
+                        invalidSelection === 'identity' && styles.selectionError,
                         pressed && styles.pressed,
                       ]}>
                       <View style={[styles.avatar, selected && styles.avatarSelected]}>
@@ -145,12 +159,7 @@ export default function RoleSelectionScreen() {
           </Section>
 
           {error ? (
-            <FeedbackBanner type="error" title="Pilihan belum lengkap" message={error} />
-          ) : null}
-          {error ? (
-            <Text testID="role-selection-error" style={styles.error}>
-              {error}
-            </Text>
+            <FeedbackBanner testID="role-selection-error" type="error" title="Pilihan belum lengkap" message={error} />
           ) : null}
 
           <AppButton
@@ -182,7 +191,7 @@ function Section({ step, title, children }: { step: string; title: string; child
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: AppColors.primary,
+    backgroundColor: 'transparent',
   },
   scroll: {
     flexGrow: 1,
@@ -311,6 +320,10 @@ const styles = StyleSheet.create({
     borderColor: AppColors.primary,
     backgroundColor: AppColors.primarySoft,
   },
+  selectionError: {
+    borderColor: AppColors.danger,
+    backgroundColor: AppColors.dangerSoft,
+  },
   avatar: {
     width: 44,
     height: 44,
@@ -360,14 +373,6 @@ const styles = StyleSheet.create({
     height: 11,
     borderRadius: Radius.pill,
     backgroundColor: AppColors.primary,
-  },
-  error: {
-    marginHorizontal: Spacing.four,
-    marginBottom: -Spacing.two,
-    color: AppColors.danger,
-    fontSize: 14,
-    fontWeight: '600',
-    textAlign: 'center',
   },
   pressed: {
     opacity: 0.85,

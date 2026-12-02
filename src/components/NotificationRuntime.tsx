@@ -1,6 +1,13 @@
 import { useEffect } from 'react';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
+import { AppState } from 'react-native';
+
+import { useAuth } from '@/context/AuthContext';
+import {
+  saveReceivedNotification,
+  syncPresentedNotifications,
+} from '@/services/notification-inbox-service';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -13,13 +20,23 @@ Notifications.setNotificationHandler({
 
 /** Listener global untuk notifikasi masuk dan respons saat notifikasi ditekan. */
 export function NotificationRuntime() {
+  const { profile } = useAuth();
+
   useEffect(() => {
     const handledResponseIds = new Set<string>();
+
+    const persistNotification = (notification: Notifications.Notification) => {
+      if (!profile?.uid) return;
+      void saveReceivedNotification(profile.uid, notification).catch((error: unknown) => {
+        console.error('Gagal menyimpan notifikasi ke kotak masuk.', error);
+      });
+    };
 
     const handleResponse = (response: Notifications.NotificationResponse) => {
       const request = response.notification.request;
       if (handledResponseIds.has(request.identifier)) return;
       handledResponseIds.add(request.identifier);
+      persistNotification(response.notification);
 
       const data = request.content.data ?? {};
       const type = typeof data.type === 'string' ? data.type : '';
@@ -60,20 +77,38 @@ export function NotificationRuntime() {
     };
 
     const responseSubscription = Notifications.addNotificationResponseReceivedListener(handleResponse);
-    const receivedSubscription = Notifications.addNotificationReceivedListener(() => {
-      // Handler foreground global menampilkan notifikasi; listener ini tetap terpasang
-      // agar siklus penerimaan foreground tercakup pada runtime aplikasi.
+    const receivedSubscription = Notifications.addNotificationReceivedListener((notification) => {
+      persistNotification(notification);
+    });
+
+    if (profile?.uid) {
+      void Notifications.getPresentedNotificationsAsync()
+        .then((notifications) => syncPresentedNotifications(profile.uid, notifications))
+        .catch((error: unknown) => {
+          console.error('Gagal memuat notifikasi perangkat ke kotak masuk.', error);
+        });
+    }
+    const appStateSubscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active' || !profile?.uid) return;
+      void Notifications.getPresentedNotificationsAsync()
+        .then((notifications) => syncPresentedNotifications(profile.uid, notifications))
+        .catch((error: unknown) => {
+          console.error('Gagal menyinkronkan notifikasi perangkat.', error);
+        });
     });
 
     void Notifications.getLastNotificationResponseAsync().then((response) => {
       if (response) handleResponse(response);
+    }).catch((error: unknown) => {
+      console.error('Gagal memeriksa respons notifikasi terakhir.', error);
     });
 
     return () => {
       responseSubscription.remove();
       receivedSubscription.remove();
+      appStateSubscription.remove();
     };
-  }, []);
+  }, [profile?.uid]);
 
   return null;
 }

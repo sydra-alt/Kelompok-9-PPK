@@ -1,7 +1,15 @@
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  router } from 'expo-router';
+import { useMemo,
+  useState } from 'react';
+import { FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View
+} from 'react-native';
 
+import { AppText as Text } from '@/components/app-text';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
@@ -109,7 +117,8 @@ export default function StudentPermissionsScreen() {
             </View>
           </View>
 
-          <View style={styles.filterRow}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View style={styles.filterRow}>
             {FILTERS.map((item) => {
               const active = filter === item.value;
               return (
@@ -126,7 +135,8 @@ export default function StudentPermissionsScreen() {
                 </Pressable>
               );
             })}
-          </View>
+            </View>
+          </ScrollView>
         </View>
       }
       renderItem={({ item }) => (
@@ -190,9 +200,7 @@ function PermissionRequestCard({
       <View style={styles.cardHeader}>
         <View style={styles.titleBlock}>
           <Text style={styles.practicalName}>{item.className}</Text>
-          <Text style={styles.sessionMeta}>
-            {item.practicalName} • {item.sessionDate ? formatDate(item.sessionDate) : '-'}
-          </Text>
+          <Text style={styles.sessionMeta}>{item.sessionDate ? formatDate(item.sessionDate) : '-'}</Text>
         </View>
         <PermissionStatusBadge status={item.status} />
       </View>
@@ -298,7 +306,6 @@ const styles = StyleSheet.create({
   },
   filterRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: Spacing.two,
   },
   filterChip: {

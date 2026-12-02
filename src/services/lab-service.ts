@@ -48,6 +48,19 @@ export interface LabInput {
   description?: string;
 }
 
+export type LabInputField =
+  | 'name'
+  | 'latitude'
+  | 'longitude'
+  | 'radiusMeters'
+  | 'gracePeriodMinutes'
+  | 'lateFineAmount';
+
+export interface LabInputValidationError {
+  field: LabInputField;
+  message: string;
+}
+
 const WRITE_TIMEOUT_MS = 15000;
 const CASCADE_TIMEOUT_MS = 60000;
 const MAX_BATCH_WRITES = 450;
@@ -81,24 +94,30 @@ export function parseCoordinateInput(raw: string): number {
 }
 
 /** Validasi data laboratorium sebelum disimpan ke Firestore. */
-export function validateLabInput(input: LabInput): string | null {
+export function getLabInputValidationError(input: LabInput): LabInputValidationError | null {
   const name = input.name.trim();
-  if (!name) return 'Nama laboratorium wajib diisi.';
+  if (!name) return { field: 'name', message: 'Nama laboratorium wajib diisi.' };
   if (name.length > MAX_LAB_NAME_LENGTH) {
-    return `Nama laboratorium maksimal ${MAX_LAB_NAME_LENGTH} karakter.`;
+    return {
+      field: 'name',
+      message: `Nama laboratorium maksimal ${MAX_LAB_NAME_LENGTH} karakter.`,
+    };
   }
   if (!Number.isFinite(input.latitude) || input.latitude < -90 || input.latitude > 90) {
-    return 'Latitude harus berupa angka valid antara -90 sampai 90.';
+    return { field: 'latitude', message: 'Latitude harus berupa angka valid antara -90 sampai 90.' };
   }
   if (!Number.isFinite(input.longitude) || input.longitude < -180 || input.longitude > 180) {
-    return 'Longitude harus berupa angka valid antara -180 sampai 180.';
+    return { field: 'longitude', message: 'Longitude harus berupa angka valid antara -180 sampai 180.' };
   }
   if (
     !Number.isFinite(input.radiusMeters) ||
     input.radiusMeters <= 0 ||
     input.radiusMeters > MAX_RADIUS_METERS
   ) {
-    return `Radius presensi harus antara 1 sampai ${MAX_RADIUS_METERS} meter.`;
+    return {
+      field: 'radiusMeters',
+      message: `Radius presensi harus antara 1 sampai ${MAX_RADIUS_METERS} meter.`,
+    };
   }
   if (
     input.gracePeriodMinutes !== undefined &&
@@ -106,7 +125,10 @@ export function validateLabInput(input: LabInput): string | null {
       input.gracePeriodMinutes < 0 ||
       input.gracePeriodMinutes > MAX_GRACE_PERIOD_MINUTES)
   ) {
-    return `Batas toleransi keterlambatan harus bilangan bulat 0 sampai ${MAX_GRACE_PERIOD_MINUTES} menit.`;
+    return {
+      field: 'gracePeriodMinutes',
+      message: `Batas toleransi keterlambatan harus bilangan bulat 0 sampai ${MAX_GRACE_PERIOD_MINUTES} menit.`,
+    };
   }
   if (
     input.lateFineAmount !== undefined &&
@@ -114,9 +136,16 @@ export function validateLabInput(input: LabInput): string | null {
       input.lateFineAmount < 0 ||
       input.lateFineAmount > MAX_LATE_FINE_AMOUNT)
   ) {
-    return `Nominal denda harus bilangan bulat 0 sampai Rp ${MAX_LATE_FINE_AMOUNT.toLocaleString('id-ID')}.`;
+    return {
+      field: 'lateFineAmount',
+      message: `Nominal denda harus bilangan bulat 0 sampai Rp ${MAX_LATE_FINE_AMOUNT.toLocaleString('id-ID')}.`,
+    };
   }
   return null;
+}
+
+export function validateLabInput(input: LabInput): string | null {
+  return getLabInputValidationError(input)?.message ?? null;
 }
 
 /** Seluruh laboratorium dari Firestore secara real-time, diurutkan berdasarkan nama. */

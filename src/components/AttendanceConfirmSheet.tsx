@@ -1,8 +1,15 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  useState } from 'react';
+import { Pressable,
+  StyleSheet,
+  Switch,
+  View
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
+import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
@@ -70,6 +77,13 @@ export function AttendanceConfirmSheet({
           <View style={styles.handle} />
           <Text style={styles.title}>Konfirmasi Presensi</Text>
           <Text style={styles.subtitle}>Pastikan data berikut sudah benar sebelum mencatat kehadiran.</Text>
+          {showValidation && !agreed ? (
+            <FeedbackBanner
+              type="error"
+              title="Konfirmasi diperlukan"
+              message="Centang pernyataan kehadiran terlebih dahulu."
+            />
+          ) : null}
 
           <View style={styles.summary}>
             <SummaryRow label="Praktikan" value={`${student.name} (${student.identifier})`} />
@@ -101,10 +115,6 @@ export function AttendanceConfirmSheet({
               thumbColor={AppColors.surface}
             />
           </Pressable>
-          {showValidation && !agreed ? (
-            <Text style={styles.validation}>Centang pernyataan kehadiran terlebih dahulu.</Text>
-          ) : null}
-
           <View style={styles.actions}>
             <AppButton
               title="Batal"
@@ -147,7 +157,7 @@ const styles = StyleSheet.create({
     backgroundColor: AppColors.overlay,
   },
   sheet: {
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
     paddingHorizontal: Spacing.four,
@@ -215,11 +225,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     color: AppColors.text,
-  },
-  validation: {
-    fontSize: 13,
-    color: AppColors.danger,
-    marginTop: -Spacing.two,
   },
   actions: {
     flexDirection: 'row',

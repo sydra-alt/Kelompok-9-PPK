@@ -1,7 +1,14 @@
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  useState } from 'react';
+import { KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppText as Text, AppTextInput as TextInput } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
@@ -56,22 +63,26 @@ function ClassFormContent({
   const [name, setName] = useState(initialData?.name ?? '');
   const [practicalName, setPracticalName] = useState(initialData?.practicalName ?? '');
   const [error, setError] = useState<string | null>(null);
+  const [invalidField, setInvalidField] = useState<'name' | 'practicalName' | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async () => {
     const trimmedName = name.trim();
     const trimmedPractical = practicalName.trim();
     if (!trimmedName) {
+      setInvalidField('name');
       setError('Nama kelas wajib diisi (mis. TI-3A).');
       return;
     }
     if (!trimmedPractical) {
+      setInvalidField('practicalName');
       setError('Nama mata kuliah wajib diisi (mis. Pemrograman Mobile).');
       return;
     }
 
     setSubmitting(true);
     setError(null);
+    setInvalidField(null);
     try {
       await onSubmit({ name: trimmedName, practicalName: trimmedPractical });
       onClose();
@@ -103,10 +114,11 @@ function ClassFormContent({
           onChangeText={(text) => {
             setName(text);
             setError(null);
+            setInvalidField(null);
           }}
           placeholder="Contoh: TI-3A"
           placeholderTextColor={AppColors.textMuted}
-          style={styles.input}
+          style={[styles.input, invalidField === 'name' && styles.invalidInput]}
         />
       </View>
 
@@ -118,10 +130,11 @@ function ClassFormContent({
           onChangeText={(text) => {
             setPracticalName(text);
             setError(null);
+            setInvalidField(null);
           }}
           placeholder="Contoh: Pemrograman Mobile"
           placeholderTextColor={AppColors.textMuted}
-          style={styles.input}
+          style={[styles.input, invalidField === 'practicalName' && styles.invalidInput]}
         />
       </View>
 
@@ -157,7 +170,7 @@ const styles = StyleSheet.create({
     maxWidth: 440,
     padding: Spacing.four,
     borderRadius: Radius.xl,
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
     gap: Spacing.three,
   },
   motion: { width: '100%', maxWidth: 440 },
@@ -170,13 +183,6 @@ const styles = StyleSheet.create({
     color: AppColors.textMuted,
     fontSize: 13,
     marginTop: -Spacing.one,
-  },
-  errorText: {
-    color: AppColors.danger,
-    fontSize: 13,
-    backgroundColor: AppColors.dangerSoft,
-    padding: Spacing.two,
-    borderRadius: Radius.md,
   },
   field: {
     gap: 6,
@@ -195,6 +201,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: AppColors.text,
     backgroundColor: AppColors.background,
+  },
+  invalidInput: {
+    borderColor: AppColors.danger,
+    borderWidth: 2,
   },
   actions: {
     flexDirection: 'row',

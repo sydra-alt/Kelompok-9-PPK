@@ -1,7 +1,12 @@
-import { useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import {
+  useState } from 'react';
+import { FlatList,
+  StyleSheet,
+  View
+} from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 
+import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';

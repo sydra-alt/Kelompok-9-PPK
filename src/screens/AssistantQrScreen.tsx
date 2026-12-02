@@ -1,11 +1,17 @@
-import { useEffect, useState } from 'react';
+import {
+  useEffect,
+  useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 // The package uses CommonJS `export = qrcode`; this default import is its documented Metro entry.
 // eslint-disable-next-line import/no-named-as-default
 import qrcode from 'qrcode-generator';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView,
+  StyleSheet,
+  View
+} from 'react-native';
 import { WebView } from 'react-native-webview';
 
+import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { EmptyState } from '@/components/EmptyState';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';

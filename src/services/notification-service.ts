@@ -9,6 +9,7 @@ import {
   setNotificationChannelAsync,
 } from 'expo-notifications';
 import { Platform } from 'react-native';
+import { AppColors } from '@/constants/app-theme';
 import {
   arrayRemove,
   arrayUnion,
@@ -71,7 +72,7 @@ export async function registerPushToken(
       name: 'Informasi Praktikum',
       importance: AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#4F46E5',
+      lightColor: AppColors.primary,
     });
   }
 
@@ -172,6 +173,21 @@ export async function hasPushPermission(): Promise<boolean> {
   if (Platform.OS === 'web') return false;
   const permission = await getPermissionsAsync();
   return permission.status === 'granted';
+}
+
+/** Checks whether this device's current Expo token is registered on the user profile. */
+export async function hasRegisteredPushToken(userId: string): Promise<boolean> {
+  if (Platform.OS === 'web' || !userId || !(await hasPushPermission())) return false;
+
+  const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
+  if (!projectId) {
+    throw new AppError('notifications-project-id-missing', 'Project ID Expo belum tersedia untuk pemeriksaan token.');
+  }
+
+  const token = (await getExpoPushTokenAsync({ projectId })).data;
+  const userSnapshot = await getDoc(doc(getDb(), COLLECTIONS.users, userId));
+  const registeredTokens = userSnapshot.data()?.pushTokens;
+  return Array.isArray(registeredTokens) && registeredTokens.includes(token);
 }
 
 /**

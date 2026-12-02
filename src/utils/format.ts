@@ -46,6 +46,11 @@ export function formatDateTime(dateTime: string): string {
   return `${formatDate(datePart)} • ${formatClock(dateTime)} WIB`;
 }
 
+export function formatActivityDateTime(dateTime: string | null | undefined): string {
+  if (!dateTime) return 'Waktu tidak tersedia';
+  return formatDateTime(dateTime);
+}
+
 /** Format tanggal dan jam absolut pada zona WIB dengan label hari relatif. */
 export function formatJakartaDateTime(dateTime: Date): string {
   const parts = new Intl.DateTimeFormat('en-CA', {

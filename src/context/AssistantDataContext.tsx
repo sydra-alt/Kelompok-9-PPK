@@ -101,7 +101,7 @@ interface AssistantDataContextValue {
   setSessionStatus: (
     sessionId: string,
     status: SessionStatus,
-    selectedLab?: SessionLabChoice,
+    gracePeriodMinutes?: number,
   ) => Promise<NotificationDispatchResult | null>;
   // Keputusan Izin
   decidePermission: (
@@ -421,6 +421,7 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
     async (
       sessionId: string,
       nextStatus: SessionStatus,
+      gracePeriodMinutes?: number,
       selectedLab?: SessionLabChoice,
     ): Promise<NotificationDispatchResult | null> => {
       if (nextStatus === 'scheduled') {
@@ -436,7 +437,12 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
       if (nextStatus === 'closed' && isBackendApiConfigured()) {
         await closeSessionViaBackend(sessionId);
       } else {
-        await serviceUpdateSessionStatus(sessionId, nextStatus, selectedLab);
+        await serviceUpdateSessionStatus(
+          sessionId,
+          nextStatus,
+          gracePeriodMinutes,
+          selectedLab,
+        );
       }
 
       if (nextStatus !== 'open') {
@@ -458,7 +464,7 @@ export function AssistantDataProvider({ children }: PropsWithChildren) {
         return await notifySessionOpened({
           ...targetSession,
           status: 'open',
-          ...(selectedLab ? { labId: selectedLab.id, labName: selectedLab.name } : {}),
+          ...(gracePeriodMinutes !== undefined ? { gracePeriodMinutes } : {}),
         });
       } catch (err) {
         return {

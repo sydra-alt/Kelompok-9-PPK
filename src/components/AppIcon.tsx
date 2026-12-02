@@ -5,6 +5,7 @@ import { StyleSheet, View, type ColorValue, type ViewStyle } from 'react-native'
 /** Shared Google Material Symbols vocabulary with SF Symbols equivalents on iOS. */
 const ICONS = {
   home: ['house.fill', 'home'],
+  notifications: ['bell.fill', 'notifications'],
   schedule: ['calendar', 'calendar_month'],
   calendar: ['calendar', 'calendar_month'],
   time: ['clock.fill', 'schedule'],
@@ -37,7 +38,13 @@ const ICONS = {
   inbox: ['tray.fill', 'inbox'],
   add: ['plus', 'add'],
   edit: ['pencil', 'edit'],
+  logout: ['rectangle.portrait.and.arrow.right', 'logout'],
+  login: ['arrow.right', 'login'],
+  eye: ['eye.fill', 'visibility'],
+  eyeOff: ['eye.slash.fill', 'visibility_off'],
+  refresh: ['arrow.clockwise', 'refresh'],
   arrowRight: ['chevron.right', 'chevron_right'],
+  arrowLeft: ['chevron.left', 'chevron_left'],
   check: ['checkmark', 'check'],
 } as const satisfies Record<string, readonly [SFSymbol, string]>;
 

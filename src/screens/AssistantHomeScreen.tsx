@@ -1,14 +1,17 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import {
+  useLocalSearchParams } from 'expo-router';
+import { useEffect,
+  useMemo,
+  useState } from 'react';
 import {
   FlatList,
   Linking,
   Pressable,
   StyleSheet,
-  Text,
-  View,
+  View
 } from 'react-native';
 
+import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
@@ -35,6 +38,7 @@ import type {
   SessionStatus,
 } from '@/types';
 import { formatDate, getInitials } from '@/utils/format';
+import { getEffectiveSessionStatus } from '@/utils/session-time';
 
 type Tab = 'sessions' | 'permissions';
 type SessionFilter = 'all' | SessionStatus;
@@ -147,6 +151,17 @@ export default function AssistantHomeScreen() {
     if (sessionFilter === 'all') return sessions;
     return sessions.filter((s) => s.status === sessionFilter);
   }, [sessions, sessionFilter]);
+  const featuredSessionId = useMemo(
+    () =>
+      sessions
+        .filter((session) => getEffectiveSessionStatus(session) !== 'closed')
+        .sort((a, b) => {
+          if (a.status === 'open' && b.status !== 'open') return -1;
+          if (b.status === 'open' && a.status !== 'open') return 1;
+          return `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`);
+        })[0]?.id,
+    [sessions],
+  );
 
   // Filtered Permissions
   const filteredPermissions = useMemo(() => {
@@ -198,6 +213,8 @@ export default function AssistantHomeScreen() {
                   style={styles.logoutButton}
                   accessibilityRole="button"
                   accessibilityLabel="Keluar Akun">
+                  <View pointerEvents="none" style={styles.logoutGradient} />
+                  <AppIcon name="logout" size={14} color={AppColors.textOnPrimary} />
                   <Text style={styles.logoutText}>Keluar</Text>
                 </Pressable>
               </View>
@@ -352,6 +369,7 @@ export default function AssistantHomeScreen() {
                         <View key={session.id} style={styles.sessionCardWrapper}>
                           <SessionCard
                             session={session}
+                            highlighted={session.id === featuredSessionId}
                             onPress={() =>
                               navigateTo.assistantSession(
                                 profile?.uid ?? assistantIdentifier,
@@ -615,10 +633,18 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   logoutButton: {
+    position: 'relative',
+    overflow: 'hidden',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: Radius.pill,
-    backgroundColor: 'rgba(255,255,255,0.18)',
+  },
+  logoutGradient: {
+    ...StyleSheet.absoluteFill,
+    experimental_backgroundImage: `linear-gradient(135deg, ${AppColors.dangerGradientStart} 0%, ${AppColors.dangerGradientEnd} 100%)`,
   },
   logoutText: {
     color: AppColors.textOnPrimary,
@@ -1024,4 +1050,3 @@ const styles = StyleSheet.create({
     color: AppColors.textMuted,
   },
 });
-

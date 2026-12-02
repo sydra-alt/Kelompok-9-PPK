@@ -3,7 +3,7 @@ import AssistantSessionManagementScreen from '@/screens/AssistantSessionManageme
 
 export default function AssistantSessionRoute() {
   return (
-    <SafeAreaScreen>
+    <SafeAreaScreen edges={['left', 'right']}>
       <AssistantSessionManagementScreen />
     </SafeAreaScreen>
   );

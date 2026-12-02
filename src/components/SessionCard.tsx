@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
+import { AppText as Text } from '@/components/app-text';
 import { PERMISSION_STATUS_META } from '@/components/PermissionStatusBadge';
 import { AppIcon } from '@/components/AppIcon';
 import { StatusBadge } from '@/components/StatusBadge';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
-import type { PermissionStatus, PracticeSession } from '@/types';
+import type { AttendanceStatus, PermissionStatus, PracticeSession } from '@/types';
 import { formatDate, formatTimeRange } from '@/utils/format';
 import { getEffectiveSessionStatus } from '@/utils/session-time';
 
@@ -18,6 +19,9 @@ interface SessionCardProps {
   onPress?: () => void;
   /** Tampilkan penanda "Sudah presensi" (alur praktikan). */
   attended?: boolean;
+  attendanceStatus?: AttendanceStatus;
+  meetingLabel?: string;
+  highlighted?: boolean;
   /** Status pengajuan izin pada sesi ini bila ada (alur praktikan). */
   permissionStatus?: PermissionStatus;
   /** Slot tambahan di bagian bawah kartu (mis. aksi asisten). */
@@ -30,6 +34,9 @@ export function SessionCard({
   session,
   onPress,
   attended,
+  attendanceStatus,
+  meetingLabel,
+  highlighted = false,
   permissionStatus,
   footer,
   testID,
@@ -52,11 +59,16 @@ export function SessionCard({
       accessibilityRole="button"
       accessibilityLabel={`${session.className}, ${session.practicalName}`}
       entering={FadeInDown.springify().damping(18).mass(0.8)}
-      style={[styles.card, pressStyle]}>
-      <View style={[styles.accentBar, effectiveStatus === 'open' && styles.accentBarOpen]} />
+      style={[
+        styles.card,
+        (highlighted || effectiveStatus === 'open') && styles.cardHighlighted,
+        pressStyle,
+      ]}>
+      <View style={[styles.accentBar, (highlighted || effectiveStatus === 'open') && styles.accentBarOpen]} />
       <View style={styles.body}>
         <View style={styles.headerRow}>
           <View style={styles.titleBlock}>
+            {meetingLabel ? <Text style={styles.meetingLabel}>{meetingLabel}</Text> : null}
             <Text style={styles.title} numberOfLines={1}>
               {session.className}
             </Text>
@@ -80,7 +92,15 @@ export function SessionCard({
           ) : null}
         </View>
 
-        {attended ? (
+        {attendanceStatus === 'late' ? (
+          <View style={[styles.attendedPill, styles.latePill]}>
+            <Text style={[styles.attendedText, styles.lateText]}>Terlambat</Text>
+          </View>
+        ) : attendanceStatus === 'excused_absence' ? (
+          <View style={[styles.attendedPill, styles.excusedPill]}>
+            <Text style={[styles.attendedText, styles.excusedText]}>Izin Disetujui</Text>
+          </View>
+        ) : attended ? (
           <View style={styles.attendedPill}>
             <Text style={styles.attendedText}>✓ Sudah presensi</Text>
           </View>
@@ -117,12 +137,15 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...CardShadow,
   },
+  cardHighlighted: {
+    borderColor: AppColors.primary,
+  },
   accentBar: {
     width: 5,
     backgroundColor: AppColors.border,
   },
   accentBarOpen: {
-    backgroundColor: AppColors.success,
+    backgroundColor: AppColors.primary,
   },
   body: {
     flex: 1,
@@ -142,6 +165,16 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: AppColors.text,
+  },
+  meetingLabel: {
+    alignSelf: 'flex-start',
+    color: AppColors.primaryDark,
+    backgroundColor: AppColors.primarySoft,
+    borderRadius: Radius.pill,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    fontSize: 10,
+    fontWeight: '800',
   },
   topic: {
     fontSize: 13,
@@ -181,4 +214,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: AppColors.primary,
   },
+  latePill: { backgroundColor: AppColors.warningSoft },
+  lateText: { color: AppColors.warning },
+  excusedPill: { backgroundColor: AppColors.primarySoft },
+  excusedText: { color: AppColors.primaryDark },
 });

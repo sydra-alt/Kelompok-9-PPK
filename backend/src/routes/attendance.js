@@ -4,6 +4,7 @@ const { requireAuth } = require('../middleware/auth');
 const { distanceInMeters, isValidCoordinates } = require('../utils/geo');
 const {
   evaluateAttendanceTimeliness,
+  isBeforeScheduledEnd,
   parseJakartaSessionTimestampMs,
   resolveGracePeriodMinutes,
   resolveLateFineAmount,
@@ -104,7 +105,7 @@ router.post('/submit', requireAuth, async (req, res) => {
       }
 
       // 3. Reconcile open/closed status using server receipt time
-      if (session.status === 'scheduled') {
+      if (session.status !== 'open' && session.status !== 'closed') {
         throw new ApiHttpError(
           409,
           'SESSION_CLOSED',
@@ -120,6 +121,13 @@ router.post('/submit', requireAuth, async (req, res) => {
             'Sesi sudah ditutup. Presensi tidak dapat dilakukan lagi.',
           );
         }
+      }
+      if (!isBeforeScheduledEnd(session.date, session.endTime, receivedAtMs)) {
+        throw new ApiHttpError(
+          409,
+          'SESSION_CLOSED',
+          'Waktu sesi praktikum sudah berakhir atau jadwal sesi tidak valid.',
+        );
       }
 
       const lab = labSnap?.exists ? labSnap.data() : null;

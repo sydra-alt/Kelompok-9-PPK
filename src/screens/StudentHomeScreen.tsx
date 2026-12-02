@@ -1,618 +1,407 @@
-import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  useEffect,
+  useMemo,
+  useState } from 'react';
+import { Pressable,
+  ScrollView,
+  StyleSheet,
+  View
+} from 'react-native';
 
-import { AppButton } from '@/components/AppButton';
+import { AppText as Text } from '@/components/app-text';
 import { AppIcon } from '@/components/AppIcon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
-import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
+import { RolePageHeader } from '@/components/RolePageHeader';
 import { SessionCard } from '@/components/SessionCard';
 import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useStudentData } from '@/context/StudentDataContext';
 import { navigateTo } from '@/navigation/AppNavigator';
-import { getErrorMessage } from '@/services/errors';
-import { hasPushPermission, registerPushToken } from '@/services/notification-service';
-import type { SessionStatus } from '@/types';
-import { getInitials } from '@/utils/format';
+import { formatActivityDateTime, getInitials } from '@/utils/format';
+import { getEffectiveSessionStatus, getTimeBasedGreeting } from '@/utils/session-time';
 
-type Filter = 'all' | SessionStatus;
-
-const FILTERS: { value: Filter; label: string }[] = [
-  { value: 'all', label: 'Semua' },
-  { value: 'open', label: 'Dibuka' },
-  { value: 'scheduled', label: 'Terjadwal' },
-  { value: 'closed', label: 'Ditutup' },
-];
-
-/**
- * FR-02 (Sprint 2) — Beranda praktikan, kelas yang diikuti, jadwal real-time,
- * serta navigasi ke riwayat kehadiran & daftar pengajuan izin.
- */
 export default function StudentHomeScreen() {
-  const { profile, logout } = useAuth();
+  const { profile } = useAuth();
   const {
     memberships,
-    classes,
-    classParticipants,
     sessions,
     attendance,
     permissionRequests,
-    classNamesLabel,
     loading,
     error,
     fromCache,
     isOffline,
     retry,
   } = useStudentData();
-
-  const [filter, setFilter] = useState<Filter>('all');
-  const [selectedClassId, setSelectedClassId] = useState<string>('all');
-  const [registeringNotifications, setRegisteringNotifications] = useState(false);
-  const [notificationFeedback, setNotificationFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
-  const [notificationSettingsAvailable, setNotificationSettingsAvailable] = useState(false);
-  const [notificationPermissionGranted, setNotificationPermissionGranted] = useState<boolean | null>(null);
+  const [clockNow, setClockNow] = useState(() => new Date());
 
   useEffect(() => {
-    void hasPushPermission().then(setNotificationPermissionGranted).catch(() => setNotificationPermissionGranted(false));
+    const timer = setInterval(() => setClockNow(new Date()), 60_000);
+    return () => clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    if (!notificationFeedback) return undefined;
-    const timer = setTimeout(() => setNotificationFeedback(null), 5000);
-    return () => clearTimeout(timer);
-  }, [notificationFeedback]);
-
-  const handleRegisterNotifications = async () => {
-    if (!profile || registeringNotifications) return;
-    setRegisteringNotifications(true);
-    setNotificationFeedback(null);
-    setNotificationSettingsAvailable(false);
-    try {
-      await registerPushToken(profile.uid);
-      setNotificationPermissionGranted(true);
-      setNotificationFeedback({ type: 'success', message: 'Notifikasi praktikum aktif di perangkat ini.' });
-    } catch (error) {
-      const message = getErrorMessage(error, 'Notifikasi gagal diaktifkan. Coba lagi.');
-      setNotificationFeedback({ type: 'error', message });
-      setNotificationSettingsAvailable(message.includes('Pengaturan'));
-    } finally {
-      setRegisteringNotifications(false);
-    }
-  };
-
-  const attendedIds = useMemo(() => new Set(attendance.map((r) => r.sessionId)), [attendance]);
-  const permissionBySession = useMemo(
-    () => new Map(permissionRequests.map((req) => [req.sessionId, req])),
-    [permissionRequests],
-  );
-
-  const participantCountByClass = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const member of classParticipants) {
-      counts.set(member.classId, (counts.get(member.classId) ?? 0) + 1);
-    }
-    return counts;
-  }, [classParticipants]);
-
-  const filteredSessions = useMemo(
+  const upcomingSession = useMemo(
     () =>
-      sessions.filter((session) => {
-        const matchStatus = filter === 'all' || session.status === filter;
-        const matchClass = selectedClassId === 'all' || session.classId === selectedClassId;
-        return matchStatus && matchClass;
-      }),
-    [sessions, filter, selectedClassId],
+      sessions
+        .filter((session) => getEffectiveSessionStatus(session) !== 'closed')
+        .sort((a, b) => {
+          if (a.status === 'open' && b.status !== 'open') return -1;
+          if (b.status === 'open' && a.status !== 'open') return 1;
+          return `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`);
+        })[0],
+    [sessions],
   );
-
-  if (!profile || profile.role !== 'praktikan') {
-    return (
-      <EmptyState
-        icon="🔍"
-        title="Akses Praktikan Diperlukan"
-        message="Silakan masuk menggunakan akun praktikan untuk melihat jadwal praktikum."
-        actionLabel="Kembali ke Login"
-        onAction={navigateTo.roleSelection}
-      />
-    );
-  }
+  const sessionIds = useMemo(() => new Set(sessions.map((session) => session.id)), [sessions]);
+  const recentActivities = useMemo(
+    () => [
+      ...attendance.filter((record) => sessionIds.has(record.sessionId)).map((record) => {
+        const session = sessions.find((item) => item.id === record.sessionId);
+        return {
+          id: `attendance-${record.id}`,
+          kind: 'attendance' as const,
+          title: session?.className ?? 'Sesi praktikum',
+          detail: formatActivityDateTime(record.attendanceTime),
+          timestamp: record.attendanceTime ?? '',
+          status: record.attendanceStatus === 'late'
+            ? 'Terlambat'
+            : record.attendanceStatus === 'excused_absence'
+              ? 'Izin'
+              : 'Hadir',
+        };
+      }),
+      ...permissionRequests.map((request) => ({
+        id: `permission-${request.id}`,
+        kind: 'permission' as const,
+        title: request.className,
+        detail: formatActivityDateTime(request.createdAt),
+        timestamp: request.createdAt ?? '',
+        status: request.status === 'pending'
+          ? 'Menunggu'
+          : request.status === 'approved'
+            ? 'Diterima'
+            : 'Ditolak',
+      })),
+    ]
+      .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
+      .slice(0, 3),
+    [attendance, permissionRequests, sessions, sessionIds],
+  );
+  const presentCount = attendance.filter((record) =>
+    sessionIds.has(record.sessionId) &&
+    record.attendanceStatus !== 'late' &&
+    record.attendanceStatus !== 'excused_absence',
+  ).length;
+  const permissionCount = permissionRequests.length;
 
   if (loading && sessions.length === 0 && memberships.length === 0) {
     return (
-      <LoadingState
-        title="Memuat beranda praktikan..."
-        message="Menyiapkan kelas dan jadwal praktikum."
-      />
+      <View style={styles.root}>
+        <RolePageHeader title="Beranda" brand />
+        <LoadingState title="Memuat beranda praktikan..." message="Menyiapkan kelas dan jadwal praktikum." />
+      </View>
     );
   }
-
-  if (error && sessions.length === 0 && memberships.length === 0) {
-    return (
-      <EmptyState
-        icon="⚠️"
-        title="Gagal memuat data praktikan"
-        message={error}
-        actionLabel="Coba Lagi"
-        onAction={retry}
-      />
-    );
-  }
-
-  const openCount = sessions.filter((s) => s.status === 'open').length;
 
   return (
     <View style={styles.root}>
-      <StatusBar style="dark" />
-      <FlatList
-        data={filteredSessions}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContent}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <ConnectionBanner
-              isOffline={isOffline}
-              fromCache={fromCache}
-              error={error}
-              onRetry={retry}
-            />
-            {notificationFeedback ? (
-              <FeedbackBanner
-                type={notificationFeedback.type}
-                title={notificationFeedback.type === 'success' ? 'Notifikasi aktif' : 'Notifikasi gagal diaktifkan'}
-                message={notificationFeedback.message}
-                onClose={() => setNotificationFeedback(null)}
-              />
-            ) : null}
+      <RolePageHeader title="Beranda" brand />
+      <ScrollView contentContainerStyle={styles.content}>
+        <ConnectionBanner
+          isOffline={isOffline}
+          fromCache={fromCache}
+          error={error}
+          onRetry={retry}
+        />
 
-            <View style={styles.profileCard}>
-              <View style={styles.profileRow}>
-                <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>{getInitials(profile.name)}</Text>
-                </View>
-                <View style={styles.profileInfo}>
-                  <Text style={styles.greeting}>Halo, Praktikan</Text>
-                  <Text style={styles.name}>{profile.name}</Text>
-                  <Text style={styles.meta}>
-                    {profile.identifier} • {classNamesLabel}
-                  </Text>
-                </View>
-                <Pressable
-                  testID="student-logout-button"
-                  onPress={() => void logout()}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [styles.logoutButton, pressed && styles.pressed]}>
-                  <Text style={styles.logoutText}>Keluar</Text>
-                </Pressable>
-              </View>
-
-              <View style={styles.statsRow}>
-                <Stat icon="schedule" label="Total Sesi" value={sessions.length} />
-                <Stat icon="time" label="Dibuka" value={openCount} />
-                <Stat icon="check" label="Hadir" value={attendance.length} />
-                <Stat icon="permission" label="Izin" value={permissionRequests.length} />
-              </View>
-            </View>
-
-            {memberships.length > 0 ? (
-              <View style={styles.classesCard}>
-                <View style={styles.classesHeader}>
-                  <Text style={styles.classesTitle}>Kelas Praktikum Diikuti</Text>
-                  <Text style={styles.classesCount}>{memberships.length} kelas</Text>
-                </View>
-                <View style={styles.classChipRow}>
-                  {memberships.length > 1 ? (
-                    <Pressable
-                      onPress={() => setSelectedClassId('all')}
-                      style={[
-                        styles.classChip,
-                        selectedClassId === 'all' && styles.classChipActive,
-                      ]}>
-                      <Text
-                        style={[
-                          styles.classChipTitle,
-                          selectedClassId === 'all' && styles.classChipTitleActive,
-                        ]}>
-                        Semua Kelas
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                  {memberships.map((m) => {
-                    const cls = classes.find((c) => c.id === m.classId);
-                    const count = participantCountByClass.get(m.classId) ?? 1;
-                    const active = selectedClassId === m.classId;
-                    return (
-                      <Pressable
-                        key={m.id}
-                        onPress={() =>
-                          setSelectedClassId((prev) => (prev === m.classId ? 'all' : m.classId))
-                        }
-                        style={[styles.classChip, active && styles.classChipActive]}>
-                        <Text style={[styles.classChipTitle, active && styles.classChipTitleActive]}>
-                          {m.className}
-                        </Text>
-                        {cls?.practicalName ? (
-                          <Text style={[styles.classChipMeta, active && styles.classChipMetaActive]}>
-                            {cls.practicalName}
-                          </Text>
-                        ) : null}
-                        <Text style={[styles.classChipMeta, active && styles.classChipMetaActive]}>
-                          👥 {count} peserta
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            ) : null}
-
-            <View style={styles.actionRow}>
-              <AppButton
-                testID="open-history-button"
-                icon="history"
-                title="📋 Riwayat Kehadiran"
-                variant="secondary"
-                onPress={() => navigateTo.studentHistory(profile.uid)}
-                style={styles.actionButton}
-              />
-            </View>
-            <View style={styles.actionRow}>
-              <AppButton
-                testID="open-fines-button"
-                icon="receipt"
-                title="💳 Tagihan Denda"
-                variant="secondary"
-                onPress={navigateTo.studentFines}
-                style={styles.actionButton}
-              />
-              <AppButton
-                testID="open-payment-history-button"
-                icon="receipt"
-                title="🧾 Riwayat Bayar"
-                variant="secondary"
-                onPress={navigateTo.studentPayments}
-                style={styles.actionButton}
-              />
-            </View>
-            <AppButton
-              testID="open-labs-map-button"
-              icon="map"
-              title="🗺️ Peta Laboratorium"
-              variant="secondary"
-              onPress={navigateTo.labsMap}
-            />
-            <View style={styles.notificationsCard}>
-              <Text style={styles.notificationsTitle}>Pemberitahuan Praktikum</Text>
-              <Text style={styles.notificationsHint}>
-                {notificationPermissionGranted === true
-                  ? 'Notifikasi aktif di perangkat ini dan token akan terdaftar otomatis setiap login.'
-                  : 'Notifikasi akan aktif otomatis setelah izin perangkat diberikan.'}
-              </Text>
-              {notificationPermissionGranted === false ? (
-                <AppButton
-                  testID="enable-notifications-button"
-                  title={registeringNotifications ? 'Mengaktifkan...' : 'Aktifkan Notifikasi'}
-                  variant="secondary"
-                  disabled={registeringNotifications}
-                  onPress={() => void handleRegisterNotifications()}
-                />
-              ) : null}
-              {notificationSettingsAvailable ? (
-                <AppButton
-                  title="Buka Pengaturan Aplikasi"
-                  variant="ghost"
-                  onPress={() => void Linking.openSettings()}
-                />
-              ) : null}
-            </View>
-
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Jadwal Praktikum</Text>
-              <Text style={styles.realtimeBadge}>● Sinkron Real-Time</Text>
-            </View>
-
-            <View style={styles.filterRow}>
-              {FILTERS.map((item) => {
-                const active = filter === item.value;
-                return (
-                  <Pressable
-                    key={item.value}
-                    testID={`filter-${item.value}`}
-                    onPress={() => setFilter(item.value)}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: active }}
-                    style={[styles.filterChip, active && styles.filterChipActive]}>
-                    <Text style={[styles.filterText, active && styles.filterTextActive]}>
-                      {item.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+        <View style={styles.greetingCard}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{getInitials(profile?.name ?? 'P')}</Text>
           </View>
-        }
-        renderItem={({ item }) => (
-          <SessionCard
-            testID={`session-card-${item.id}`}
-            session={item}
-            attended={attendedIds.has(item.id)}
-            permissionStatus={permissionBySession.get(item.id)?.status}
-            onPress={() => navigateTo.studentSessionDetail(profile.uid, item.id)}
+          <View style={styles.greetingCopy}>
+            <Text style={styles.greeting}>{getTimeBasedGreeting(clockNow)}</Text>
+            <Text style={styles.name}>{profile?.name ?? 'Praktikan'}</Text>
+            <Text style={styles.identity}>NIM {profile?.identifier ?? '-'}</Text>
+          </View>
+        </View>
+
+        <View style={styles.summaryCard}>
+          <SummaryItem icon="schedule" label="Total sesi" value={sessions.length} />
+          <View style={styles.divider} />
+          <SummaryItem
+            icon="check"
+            label="Hadir"
+            value={presentCount}
           />
+          <View style={styles.divider} />
+          <SummaryItem icon="permission" label="Pengajuan izin" value={permissionCount} />
+        </View>
+
+        <View style={styles.sectionHeading}>
+          <View>
+            <Text style={styles.sectionTitle}>Praktikum Berikutnya</Text>
+            <Text style={styles.sectionHint}>Jadwal terdekat dari kelas yang kamu ikuti.</Text>
+          </View>
+          {upcomingSession?.status === 'open' ? (
+            <View style={styles.openPill}>
+              <View style={styles.openDot} />
+              <Text style={styles.openText}>Berlangsung</Text>
+            </View>
+          ) : null}
+        </View>
+
+        {upcomingSession && profile ? (
+          <SessionCard
+            session={upcomingSession}
+            highlighted
+            attendanceStatus={attendance.find((record) => record.sessionId === upcomingSession.id)?.attendanceStatus}
+            attended={attendance.some((record) =>
+              record.sessionId === upcomingSession.id &&
+              record.attendanceStatus !== 'late' &&
+              record.attendanceStatus !== 'excused_absence',
+            )}
+            permissionStatus={permissionRequests.find((request) => request.sessionId === upcomingSession.id)?.status}
+            onPress={() => navigateTo.studentSessionDetail(profile.uid, upcomingSession.id)}
+          />
+        ) : (
+          <View style={styles.emptyCard}>
+            <EmptyState
+              icon="schedule"
+              title={error ? 'Jadwal belum tersedia' : memberships.length === 0 ? 'Belum terdaftar di kelas' : 'Belum ada sesi berikutnya'}
+              message={error ?? (memberships.length === 0
+                ? 'Kelas praktikum untuk akunmu belum terdaftar. Hubungi asisten untuk bantuan.'
+                : 'Jadwal sesi praktikum berikutnya akan muncul di sini.')}
+              actionLabel={error ? 'Coba Lagi' : 'Lihat Praktikum'}
+              onAction={error ? retry : navigateTo.studentPractikum}
+            />
+          </View>
         )}
-        ListEmptyComponent={
-          memberships.length === 0 ? (
-            <EmptyState
-              icon="🏫"
-              title="Belum terdaftar di kelas"
-              message="Akun praktikanmu belum dimasukkan ke kelas praktikum mana pun. Hubungi asisten untuk ditambahkan ke kelasmu."
-              actionLabel="Muat Ulang"
-              onAction={retry}
-            />
-          ) : sessions.length === 0 ? (
-            <EmptyState
-              icon="📭"
-              title="Belum ada jadwal"
-              message={`Belum ada jadwal sesi praktikum untuk kelas ${classNamesLabel}.`}
-              actionLabel="Muat Ulang"
-              onAction={retry}
-            />
+
+        <View style={styles.activityCard}>
+          <View style={styles.activityHeader}>
+            <View>
+              <Text style={styles.sectionTitle}>Aktivitas Terbaru</Text>
+              <Text style={styles.sectionHint}>Catatan presensi dan izinmu.</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => navigateTo.studentHistory(profile?.uid)}
+              style={styles.historyLink}>
+              <Text style={styles.historyLinkText}>Riwayat</Text>
+              <AppIcon name="arrowRight" size={15} color={AppColors.primary} />
+            </Pressable>
+          </View>
+          {recentActivities.length ? (
+            recentActivities.map((activity) => (
+                <View key={activity.id} style={styles.activityRow}>
+                <View style={[
+                  styles.activityIcon,
+                  activity.kind === 'permission' && styles.permissionActivityIcon,
+                  activity.status === 'Terlambat' && styles.lateActivityIcon,
+                  activity.status === 'Izin' && styles.excusedActivityIcon,
+                ]}>
+                  <AppIcon
+                    name={activity.kind === 'permission' ? 'permission' : 'check'}
+                    size={15}
+                    color={activity.kind === 'permission' || activity.status === 'Izin'
+                      ? AppColors.info
+                      : activity.status === 'Terlambat'
+                        ? AppColors.warning
+                        : AppColors.success}
+                    />
+                  </View>
+                  <View style={styles.activityCopy}>
+                    <Text style={styles.activityTitle} numberOfLines={1}>{activity.title}</Text>
+                    <Text style={styles.activityMeta}>{activity.detail}</Text>
+                  </View>
+                  <Text style={[
+                    styles.attendedLabel,
+                    activity.status === 'Terlambat' && styles.lateActivityLabel,
+                    activity.status === 'Izin' && styles.excusedActivityLabel,
+                    activity.kind === 'permission' && styles.permissionActivityLabel,
+                    activity.status === 'Ditolak' && styles.rejectedActivityLabel,
+                  ]}>{activity.status}</Text>
+                </View>
+            ))
           ) : (
-            <EmptyState
-              icon="🔎"
-              title="Tidak ada sesi"
-              message="Tidak ada sesi dengan filter ini. Coba pilih filter lain."
-              actionLabel="Tampilkan Semua"
-              onAction={() => {
-                setFilter('all');
-                setSelectedClassId('all');
-              }}
-            />
-          )
-        }
-      />
+            <Text style={styles.emptyActivity}>Aktivitas presensimu akan muncul di sini.</Text>
+          )}
+        </View>
+
+        <View style={styles.mapCard}>
+          <View style={styles.mapIcon}>
+            <AppIcon name="map" size={18} color={AppColors.primary} />
+          </View>
+          <View style={styles.mapCopy}>
+            <Text style={styles.mapTitle}>Peta Laboratorium</Text>
+            <Text style={styles.sectionHint}>Lihat lokasi dan aktivitas laboratorium.</Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Buka peta laboratorium"
+            onPress={navigateTo.labsMap}
+            style={styles.mapAction}>
+            <AppIcon name="arrowRight" size={18} color={AppColors.primary} />
+          </Pressable>
+        </View>
+      </ScrollView>
+
     </View>
   );
 }
 
-function Stat({ icon, label, value }: { icon: 'schedule' | 'time' | 'check' | 'permission'; label: string; value: number }) {
+function SummaryItem({
+  icon,
+  label,
+  value,
+}: {
+  icon: 'schedule' | 'check' | 'permission';
+  label: string;
+  value: number;
+}) {
   return (
-    <View style={styles.stat}>
-      <AppIcon name={icon} size={15} color={AppColors.textOnPrimary} />
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
+    <View style={styles.summaryItem}>
+      <AppIcon name={icon} size={17} color={AppColors.primary} />
+      <Text style={styles.summaryValue}>{value}</Text>
+      <Text style={styles.summaryLabel}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: AppColors.background },
-  listContent: {
+  root: { flex: 1, backgroundColor: 'transparent' },
+  content: {
     width: '100%',
     maxWidth: 720,
     alignSelf: 'center',
     padding: Spacing.three,
-    paddingBottom: Spacing.six,
-  },
-  header: {
+    paddingBottom: 112,
     gap: Spacing.three,
-    marginBottom: Spacing.three,
   },
-  profileCard: {
-    backgroundColor: AppColors.primary,
-    experimental_backgroundImage: HeroGradient,
-    borderRadius: Radius.xl,
-    padding: Spacing.four,
-    gap: Spacing.four,
-  },
-  profileRow: {
+  greetingCard: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'flex-start',
     gap: Spacing.three,
+    padding: Spacing.three,
+    borderRadius: Radius.lg,
+    backgroundColor: AppColors.primary,
+    experimental_backgroundImage: HeroGradient,
+    ...CardShadow,
   },
+  greetingCopy: { flex: 1, gap: 3 },
+  greeting: { color: 'rgba(255,255,255,0.82)', fontSize: 12, fontWeight: '700' },
+  name: { color: AppColors.textOnPrimary, fontSize: 21, fontWeight: '800' },
+  identity: { color: 'rgba(255,255,255,0.85)', fontSize: 12 },
   avatar: {
     width: 52,
     height: 52,
-    borderRadius: Radius.pill,
-    backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  avatarText: {
-    color: AppColors.textOnPrimary,
-    fontSize: 19,
-    fontWeight: '800',
-  },
-  profileInfo: {
-    flex: 1,
-  },
-  greeting: {
-    color: 'rgba(255,255,255,0.8)',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  name: {
-    color: AppColors.textOnPrimary,
-    fontSize: 19,
-    fontWeight: '800',
-  },
-  meta: {
-    color: 'rgba(255,255,255,0.85)',
-    fontSize: 12,
-    marginTop: 2,
-  },
-  logoutButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
     borderRadius: Radius.pill,
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: 'rgba(255,255,255,0.2)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.3)',
+    borderColor: 'rgba(255,255,255,0.45)',
   },
-  logoutText: {
-    color: AppColors.textOnPrimary,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  pressed: {
-    opacity: 0.8,
-  },
-  statsRow: {
+  avatarText: { color: AppColors.textOnPrimary, fontSize: 17, fontWeight: '800' },
+  summaryCard: {
     flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  stat: {
-    flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    borderRadius: Radius.md,
-    paddingVertical: Spacing.two + 2,
     alignItems: 'center',
-  },
-  statValue: {
-    color: AppColors.textOnPrimary,
-    fontSize: 19,
-    fontWeight: '800',
-  },
-  statLabel: {
-    color: 'rgba(255,255,255,0.85)',
-    fontSize: 11,
-    fontWeight: '600',
-    marginTop: 2,
-    textAlign: 'center',
-  },
-  classesCard: {
-    backgroundColor: AppColors.surface,
+    paddingVertical: Spacing.three,
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: AppColors.border,
-    padding: Spacing.three,
-    gap: Spacing.two,
+    backgroundColor: AppColors.surface,
     ...CardShadow,
   },
-  classesHeader: {
+  summaryItem: { flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: Spacing.one },
+  summaryValue: { color: AppColors.text, fontSize: 19, fontWeight: '800' },
+  summaryLabel: { color: AppColors.textMuted, fontSize: 10, fontWeight: '600', textAlign: 'center' },
+  divider: { width: StyleSheet.hairlineWidth, height: 42, backgroundColor: AppColors.border },
+  sectionHeading: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-  },
-  classesTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: AppColors.text,
-  },
-  classesCount: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: AppColors.textMuted,
-  },
-  classChipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    justifyContent: 'space-between',
     gap: Spacing.two,
   },
-  classChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: Radius.md,
-    backgroundColor: AppColors.background,
+  sectionTitle: { color: AppColors.text, fontSize: 16, fontWeight: '800' },
+  sectionHint: { marginTop: 3, color: AppColors.textMuted, fontSize: 11 },
+  openPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: Radius.pill,
+    backgroundColor: AppColors.successSoft,
+  },
+  openDot: { width: 6, height: 6, borderRadius: Radius.pill, backgroundColor: AppColors.success },
+  openText: { color: AppColors.success, fontSize: 10, fontWeight: '800' },
+  emptyCard: {
+    padding: Spacing.two,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: AppColors.border,
-    gap: 2,
+    backgroundColor: AppColors.surface,
   },
-  classChipActive: {
+  activityCard: {
+    gap: Spacing.two + 2,
+    padding: Spacing.three,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: AppColors.border,
+    backgroundColor: AppColors.surface,
+    ...CardShadow,
+  },
+  activityHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  historyLink: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  historyLinkText: { color: AppColors.primary, fontSize: 12, fontWeight: '700' },
+  activityRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  activityIcon: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.pill,
+    backgroundColor: AppColors.successSoft,
+  },
+  activityCopy: { flex: 1, gap: 3 },
+  activityTitle: { color: AppColors.text, fontSize: 12, fontWeight: '700' },
+  activityMeta: { color: AppColors.textMuted, fontSize: 10 },
+  attendedLabel: { color: AppColors.success, fontSize: 11, fontWeight: '800' },
+  lateActivityLabel: { color: AppColors.warning },
+  permissionActivityIcon: { backgroundColor: AppColors.infoSoft },
+  lateActivityIcon: { backgroundColor: AppColors.warningSoft },
+  excusedActivityIcon: { backgroundColor: AppColors.infoSoft },
+  permissionActivityLabel: { color: AppColors.info },
+  rejectedActivityLabel: { color: AppColors.danger },
+  excusedActivityLabel: { color: AppColors.info },
+  emptyActivity: { color: AppColors.textMuted, fontSize: 12 },
+  mapCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    padding: Spacing.two + 4,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: AppColors.border,
+    backgroundColor: AppColors.surface,
+  },
+  mapIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.md,
     backgroundColor: AppColors.primarySoft,
-    borderColor: AppColors.primary,
   },
-  classChipTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: AppColors.text,
-  },
-  classChipTitleActive: {
-    color: AppColors.primaryDark,
-  },
-  classChipMeta: {
-    fontSize: 11,
-    color: AppColors.textMuted,
-  },
-  classChipMetaActive: {
-    color: AppColors.primaryDark,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  actionButton: {
-    flex: 1,
-  },
-  notificationsCard: {
-    backgroundColor: AppColors.surface,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: AppColors.border,
-    padding: Spacing.three,
-    gap: Spacing.two,
-    ...CardShadow,
-  },
-  notificationsTitle: {
-    color: AppColors.text,
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  notificationsHint: {
-    color: AppColors.textMuted,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  notificationsFeedback: {
-    color: AppColors.text,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: Spacing.one,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: AppColors.text,
-  },
-  realtimeBadge: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: AppColors.success,
-  },
-  filterRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.two,
-  },
-  filterChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-    borderColor: AppColors.border,
-    backgroundColor: AppColors.surface,
-  },
-  filterChipActive: {
-    backgroundColor: AppColors.primary,
-    borderColor: AppColors.primary,
-  },
-  filterText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: AppColors.neutral,
-  },
-  filterTextActive: {
-    color: AppColors.textOnPrimary,
-  },
-  separator: {
-    height: Spacing.three,
-  },
+  mapCopy: { flex: 1 },
+  mapTitle: { color: AppColors.text, fontSize: 13, fontWeight: '800' },
+  mapAction: { padding: Spacing.two },
 });

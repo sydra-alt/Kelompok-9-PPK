@@ -1,16 +1,16 @@
-import { useState } from 'react';
+import {
+  useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
-  View,
+  View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppText as Text, AppTextInput as TextInput } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
@@ -20,9 +20,10 @@ import { getErrorMessage } from '@/services/errors';
 import {
   DEFAULT_GRACE_PERIOD_MINUTES,
   DEFAULT_LATE_FINE_AMOUNT,
+  getLabInputValidationError,
   parseCoordinateInput,
-  validateLabInput,
   type LabInput,
+  type LabInputField,
 } from '@/services/lab-service';
 import { getCurrentDeviceLocation } from '@/services/location-service';
 import type { Lab } from '@/types';
@@ -93,19 +94,28 @@ function LabFormContent({
   const [locating, setLocating] = useState(false);
   const [locationInfo, setLocationInfo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [invalidField, setInvalidField] = useState<LabInputField | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const clearFieldError = (field?: LabInputField) => {
+    setError(null);
+    setInvalidField((current) => (field === undefined || current === field ? null : current));
+  };
 
   const handleUseCurrentLocation = async () => {
     if (locating || submitting) return;
     setLocating(true);
     setLocationInfo(null);
-    setError(null);
+    clearFieldError();
     try {
       const coords = await getCurrentDeviceLocation();
       setLatitudeText(coords.latitude.toFixed(6));
       setLongitudeText(coords.longitude.toFixed(6));
+      clearFieldError();
       setLocationInfo('Koordinat GPS perangkat berhasil diambil.');
     } catch (err: unknown) {
+      setLocationInfo(null);
+      setInvalidField(null);
       setError(getErrorMessage(err, 'Gagal mengambil koordinat GPS perangkat.'));
     } finally {
       setLocating(false);
@@ -125,14 +135,18 @@ function LabFormContent({
       description: description.trim() || undefined,
     };
 
-    const validationError = validateLabInput(payload);
+    const validationError = getLabInputValidationError(payload);
     if (validationError) {
-      setError(validationError);
+      setLocationInfo(null);
+      setInvalidField(validationError.field);
+      setError(validationError.message);
       return;
     }
 
     setSubmitting(true);
     setError(null);
+    setLocationInfo(null);
+    setInvalidField(null);
     try {
       await onSubmit(payload);
       onClose();
@@ -156,8 +170,11 @@ function LabFormContent({
             Koordinat dan radius dipakai sebagai acuan validasi presensi lokasi dan marker peta.
           </Text>
 
-          {error ? <FeedbackBanner type="error" title="Aksi laboratorium gagal" message={error} /> : null}
-          {locationInfo ? <FeedbackBanner type="success" title="Lokasi berhasil diambil" message={locationInfo} /> : null}
+          {error ? (
+            <FeedbackBanner type="error" title="Aksi laboratorium gagal" message={error} />
+          ) : locationInfo ? (
+            <FeedbackBanner type="success" title="Lokasi berhasil diambil" message={locationInfo} />
+          ) : null}
 
           <View style={styles.field}>
             <Text style={styles.label}>Nama Laboratorium</Text>
@@ -166,11 +183,11 @@ function LabFormContent({
               editable={!submitting}
               onChangeText={(text) => {
                 setName(text);
-                setError(null);
+                clearFieldError('name');
               }}
               placeholder="Contoh: Lab Komputasi Lanjut"
               placeholderTextColor={AppColors.textMuted}
-              style={styles.input}
+              style={[styles.input, invalidField === 'name' && styles.invalidInput]}
             />
           </View>
 
@@ -181,11 +198,11 @@ function LabFormContent({
               editable={!submitting}
               onChangeText={(text) => {
                 setCourseName(text);
-                setError(null);
+                clearFieldError();
               }}
               placeholder="Contoh: Pengembangan Platform Khusus"
               placeholderTextColor={AppColors.textMuted}
-              style={styles.input}
+              style={[styles.input, invalidField === 'latitude' && styles.invalidInput]}
             />
           </View>
 
@@ -196,11 +213,11 @@ function LabFormContent({
               editable={!submitting}
               onChangeText={(text) => {
                 setBuilding(text);
-                setError(null);
+                clearFieldError();
               }}
               placeholder="Contoh: Gedung E FSM Lantai 2"
               placeholderTextColor={AppColors.textMuted}
-              style={styles.input}
+              style={[styles.input, invalidField === 'longitude' && styles.invalidInput]}
             />
           </View>
 
@@ -212,12 +229,12 @@ function LabFormContent({
                 editable={!submitting && !locating}
                 onChangeText={(text) => {
                   setLatitudeText(text);
-                  setError(null);
+                  clearFieldError('latitude');
                 }}
                 keyboardType="numbers-and-punctuation"
                 placeholder="-7.049000"
                 placeholderTextColor={AppColors.textMuted}
-                style={styles.input}
+                style={[styles.input, invalidField === 'radiusMeters' && styles.invalidInput]}
               />
             </View>
             <View style={[styles.field, styles.flex]}>
@@ -227,7 +244,7 @@ function LabFormContent({
                 editable={!submitting && !locating}
                 onChangeText={(text) => {
                   setLongitudeText(text);
-                  setError(null);
+                  clearFieldError('longitude');
                 }}
                 keyboardType="numbers-and-punctuation"
                 placeholder="110.438004"
@@ -254,7 +271,7 @@ function LabFormContent({
               editable={!submitting}
               onChangeText={(text) => {
                 setRadiusText(text);
-                setError(null);
+                clearFieldError('radiusMeters');
               }}
               keyboardType="numeric"
               placeholder="100"
@@ -269,9 +286,13 @@ function LabFormContent({
                     key={preset}
                     onPress={() => {
                       setRadiusText(String(preset));
-                      setError(null);
+                      clearFieldError('radiusMeters');
                     }}
-                    style={[styles.presetChip, active && styles.presetChipActive]}>
+                    style={[
+                      styles.presetChip,
+                      invalidField === 'radiusMeters' && styles.invalidInput,
+                      active && styles.presetChipActive,
+                    ]}>
                     <Text style={[styles.presetText, active && styles.presetTextActive]}>
                       {preset} m
                     </Text>
@@ -289,12 +310,12 @@ function LabFormContent({
                 editable={!submitting}
                 onChangeText={(text) => {
                   setGracePeriodText(text);
-                  setError(null);
+                  clearFieldError('gracePeriodMinutes');
                 }}
                 keyboardType="number-pad"
                 placeholder="15"
                 placeholderTextColor={AppColors.textMuted}
-                style={styles.input}
+                style={[styles.input, invalidField === 'gracePeriodMinutes' && styles.invalidInput]}
               />
             </View>
             <View style={[styles.field, styles.flex]}>
@@ -304,12 +325,12 @@ function LabFormContent({
                 editable={!submitting}
                 onChangeText={(text) => {
                   setLateFineText(text);
-                  setError(null);
+                  clearFieldError('lateFineAmount');
                 }}
                 keyboardType="number-pad"
                 placeholder="10000"
                 placeholderTextColor={AppColors.textMuted}
-                style={styles.input}
+                style={[styles.input, invalidField === 'lateFineAmount' && styles.invalidInput]}
               />
             </View>
           </View>
@@ -366,7 +387,7 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
   },
   scroll: {
     gap: Spacing.three,
@@ -381,21 +402,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: -Spacing.one,
     lineHeight: 18,
-  },
-  errorText: {
-    color: AppColors.danger,
-    fontSize: 13,
-    backgroundColor: AppColors.dangerSoft,
-    padding: Spacing.two,
-    borderRadius: Radius.md,
-  },
-  infoText: {
-    color: AppColors.success,
-    fontSize: 12,
-    fontWeight: '600',
-    backgroundColor: AppColors.successSoft,
-    padding: Spacing.two,
-    borderRadius: Radius.md,
   },
   field: {
     gap: 6,
@@ -421,6 +427,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: AppColors.text,
     backgroundColor: AppColors.background,
+  },
+  invalidInput: {
+    borderColor: AppColors.danger,
+    borderWidth: 2,
   },
   textArea: {
     minHeight: 68,

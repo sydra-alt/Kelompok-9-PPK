@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import {
+  router } from 'expo-router';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -6,12 +7,12 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
-  View,
+  View
 } from 'react-native';
 
+import { AppText as Text, AppTextInput as TextInput } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
+import { AuthBrandHeader } from '@/components/AuthBrandHeader';
 import { AppIcon } from '@/components/AppIcon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
@@ -50,12 +51,16 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
     if (fieldErrors[key]) {
       setFieldErrors((prev) => ({ ...prev, [key]: undefined }));
     }
+    setErrorBanner(null);
   };
 
   const handleRegister = async () => {
     const errors = validateRegister({ name, identifier, email, password, confirmPassword });
     setFieldErrors(errors);
-    if (hasErrors(errors)) return;
+    if (hasErrors(errors)) {
+      setErrorBanner(Object.values(errors).find(Boolean) ?? 'Periksa kembali data pendaftaran.');
+      return;
+    }
 
     setSubmitting(true);
     setErrorBanner(null);
@@ -67,6 +72,13 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
       }
       // AuthContext routes the new account after its profile is created.
     } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err && typeof err.code === 'string'
+          ? err.code
+          : '';
+      if (code === 'auth/email-already-in-use') {
+        setFieldErrors((previous) => ({ ...previous, email: 'Email ini sudah terdaftar.' }));
+      }
       setErrorBanner(
         getErrorMessage(
           err,
@@ -85,6 +97,7 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.flex}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <AuthBrandHeader />
         <ConnectionBanner isOffline={isOffline} />
 
         {errorBanner ? (
@@ -105,15 +118,6 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
             </Text>
           </View>
 
-          <Text style={styles.title}>
-            {isAssistant ? 'Buat Akun Asisten' : 'Buat Akun Praktikan'}
-          </Text>
-          <Text style={styles.subtitle}>
-            {isAssistant
-              ? 'Isi identitas sesuai data akademik. Setelah akun dibuat, Aslab dapat menugaskanmu ke kelas praktikum.'
-              : 'Isi identitas sesuai data akademik. Setelah akun dibuat, asisten atau Aslab dapat menambahkanmu ke kelas praktikum yang diikuti.'}
-          </Text>
-
           <View style={styles.field}>
             <Text style={styles.label}>Nama Lengkap</Text>
             <TextInput
@@ -129,7 +133,6 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
               autoCapitalize="words"
               style={[styles.input, fieldErrors.name && styles.inputError]}
             />
-            {fieldErrors.name ? <Text style={styles.fieldError}>{fieldErrors.name}</Text> : null}
           </View>
 
           <View style={styles.field}>
@@ -148,9 +151,6 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
               autoCapitalize="none"
               style={[styles.input, fieldErrors.identifier && styles.inputError]}
             />
-            {fieldErrors.identifier ? (
-              <Text style={styles.fieldError}>{fieldErrors.identifier}</Text>
-            ) : null}
           </View>
 
           <View style={styles.field}>
@@ -170,14 +170,17 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
               autoCorrect={false}
               style={[styles.input, fieldErrors.email && styles.inputError]}
             />
-            {fieldErrors.email ? <Text style={styles.fieldError}>{fieldErrors.email}</Text> : null}
           </View>
 
           <View style={styles.field}>
             <View style={styles.labelRow}>
               <Text style={styles.label}>Kata Sandi</Text>
-              <Pressable onPress={() => setShowPassword((prev) => !prev)}>
-                <Text style={styles.toggleText}>{showPassword ? 'Sembunyikan' : 'Lihat'}</Text>
+              <Pressable
+                onPress={() => setShowPassword((prev) => !prev)}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                accessibilityState={{ selected: showPassword }}>
+                <AppIcon name={showPassword ? 'eyeOff' : 'eye'} size={20} color={AppColors.primary} />
               </Pressable>
             </View>
             <TextInput
@@ -194,9 +197,6 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
               autoCapitalize="none"
               style={[styles.input, fieldErrors.password && styles.inputError]}
             />
-            {fieldErrors.password ? (
-              <Text style={styles.fieldError}>{fieldErrors.password}</Text>
-            ) : null}
           </View>
 
           <View style={styles.field}>
@@ -215,9 +215,6 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
               autoCapitalize="none"
               style={[styles.input, fieldErrors.confirmPassword && styles.inputError]}
             />
-            {fieldErrors.confirmPassword ? (
-              <Text style={styles.fieldError}>{fieldErrors.confirmPassword}</Text>
-            ) : null}
           </View>
 
           <AppButton
@@ -278,17 +275,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: AppColors.primaryDark,
   },
-  title: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: AppColors.text,
-  },
-  subtitle: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: AppColors.textMuted,
-    marginTop: -Spacing.two,
-  },
   field: {
     gap: 6,
   },
@@ -301,11 +287,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: AppColors.text,
-  },
-  toggleText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: AppColors.primary,
   },
   input: {
     minHeight: 48,
@@ -320,10 +301,5 @@ const styles = StyleSheet.create({
   inputError: {
     borderColor: AppColors.danger,
     backgroundColor: AppColors.dangerSoft,
-  },
-  fieldError: {
-    fontSize: 12,
-    color: AppColors.danger,
-    fontWeight: '600',
   },
 });
