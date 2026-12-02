@@ -22,7 +22,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.sirielfahri.ppkrnexpo58"
+      "package": "com.sirielfahri.ppkrnexpo58",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "server",
