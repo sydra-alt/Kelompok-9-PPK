@@ -6,7 +6,7 @@ import { AppText as Text } from '@/components/app-text';
 import { PERMISSION_STATUS_META } from '@/components/PermissionStatusBadge';
 import { AppIcon } from '@/components/AppIcon';
 import { StatusBadge } from '@/components/StatusBadge';
-import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
+import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import type { AttendanceStatus, PermissionStatus, PracticeSession } from '@/types';
 import { formatDate, formatTimeRange } from '@/utils/format';
@@ -146,6 +146,7 @@ const styles = StyleSheet.create({
   },
   accentBarOpen: {
     backgroundColor: AppColors.primary,
+    experimental_backgroundImage: HeroGradient,
   },
   body: {
     flex: 1,

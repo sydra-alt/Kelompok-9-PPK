@@ -12,6 +12,7 @@ import { Pressable,
 import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
+import { CheckCircleBadge } from '@/components/CheckCircleBadge';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
@@ -257,7 +258,7 @@ export default function StudentSessionDetailScreen() {
 
           {myRecord ? (
             <View style={[styles.statusBox, styles.statusBoxSuccess]}>
-              <AppIcon name="success" size={18} color={AppColors.success} />
+              <CheckCircleBadge size={22} iconSize={13} />
               <View style={styles.statusTextBlock}>
                 <Text style={[styles.statusTitle, { color: AppColors.success }]}>
                   {myRecord.attendanceStatus === 'excused_absence'
@@ -291,7 +292,7 @@ export default function StudentSessionDetailScreen() {
             </View>
           ) : (
             <View style={[styles.statusBox, styles.statusBoxPrimary]}>
-              <AppIcon name="success" size={18} color={AppColors.success} />
+              <CheckCircleBadge size={22} iconSize={13} />
               <View style={styles.statusTextBlock}>
                 <Text style={[styles.statusTitle, { color: AppColors.primaryDark }]}>
                   Sesi sedang dibuka

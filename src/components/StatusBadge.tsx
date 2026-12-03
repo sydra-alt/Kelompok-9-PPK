@@ -1,15 +1,15 @@
 import { StyleSheet, View } from 'react-native';
 
 import { AppText as Text } from '@/components/app-text';
-import { AppColors, Radius } from '@/constants/app-theme';
+import { AppColors, Radius, SuccessGradient, WarningGradient } from '@/constants/app-theme';
 import type { SessionStatus } from '@/types';
 
 export const SESSION_STATUS_META: Record<
   SessionStatus,
-  { label: string; color: string; background: string }
+  { label: string; color: string; background: string; gradient?: string }
 > = {
-  scheduled: { label: 'Belum Dibuka', color: AppColors.warning, background: AppColors.warningSoft },
-  open: { label: 'Berlangsung', color: AppColors.success, background: AppColors.successSoft },
+  scheduled: { label: 'Belum Dibuka', color: AppColors.warning, background: AppColors.warningSoft, gradient: WarningGradient },
+  open: { label: 'Berlangsung', color: AppColors.success, background: AppColors.successSoft, gradient: SuccessGradient },
   closed: { label: 'Selesai', color: AppColors.neutral, background: AppColors.neutralSoft },
 };
 
@@ -22,7 +22,13 @@ export function StatusBadge({ status }: StatusBadgeProps) {
   const meta = SESSION_STATUS_META[status];
   return (
     <View style={[styles.badge, { backgroundColor: meta.background }]}>
-      <View style={[styles.dot, { backgroundColor: meta.color }]} />
+      <View
+        style={[
+          styles.dot,
+          { backgroundColor: meta.color },
+          meta.gradient ? { experimental_backgroundImage: meta.gradient } : null,
+        ]}
+      />
       <Text style={[styles.label, { color: meta.color }]}>{meta.label}</Text>
     </View>
   );

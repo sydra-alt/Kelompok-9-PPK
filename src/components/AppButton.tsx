@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { AppText as Text } from '@/components/app-text';
-import { AppColors, Radius } from '@/constants/app-theme';
+import { AppColors, DangerGradient, PrimaryGradient, Radius } from '@/constants/app-theme';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -97,10 +97,10 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     borderRadius: Radius.pill,
-    experimental_backgroundImage: 'linear-gradient(135deg, #9B72FF 0%, #658EFF 55%, #51A7FF 100%)',
+    experimental_backgroundImage: PrimaryGradient,
   },
   dangerGradientBackground: {
-    experimental_backgroundImage: `linear-gradient(135deg, ${AppColors.dangerGradientStart} 0%, ${AppColors.dangerGradientEnd} 100%)`,
+    experimental_backgroundImage: DangerGradient,
   },
   disabled: {
     backgroundColor: AppColors.neutralSoft,

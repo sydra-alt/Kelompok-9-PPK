@@ -8,6 +8,9 @@ export const AppColors = {
   primaryDark: '#526EDB',
   primarySoft: '#E2F1FF',
   accent: '#51A7FF',
+  primaryGradientStart: '#9B72FF',
+  primaryGradientMid: '#658EFF',
+  primaryGradientEnd: '#51A7FF',
   background: 'rgba(191, 228, 255, 0.12)',
   surface: 'rgba(255, 255, 255, 0.58)',
   modalSurface: '#FFFFFF',
@@ -15,13 +18,17 @@ export const AppColors = {
   text: '#16274B',
   textMuted: '#546E95',
   textOnPrimary: '#FFFFFF',
-  success: '#21856B',
+  success: '#14B8A6',
   successSoft: '#DDF5EC',
-  warning: '#B7791F',
+  successGradientStart: '#34D399',
+  successGradientEnd: '#14B8A6',
+  warning: '#F59E0B',
   warningSoft: '#FFF2D6',
-  info: '#526EDB',
+  warningGradientStart: '#FBBF24',
+  warningGradientEnd: '#F59E0B',
+  info: '#658EFF',
   infoSoft: '#E7ECFF',
-  danger: '#C23E58',
+  danger: '#FF2A61',
   dangerSoft: '#FCE4E9',
   dangerGradientStart: '#FF4D7A',
   dangerGradientEnd: '#FF2A61',
@@ -38,7 +45,11 @@ export const Radius = {
   pill: 999,
 } as const;
 
-export const HeroGradient = 'linear-gradient(135deg, #9B72FF, #658EFF, #51A7FF)';
+export const HeroGradient = 'linear-gradient(135deg, #9B72FF 0%, #658EFF 55%, #51A7FF 100%)';
+export const PrimaryGradient = HeroGradient;
+export const SuccessGradient = 'linear-gradient(135deg, #34D399 0%, #14B8A6 100%)';
+export const WarningGradient = 'linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%)';
+export const DangerGradient = 'linear-gradient(135deg, #FF4D7A 0%, #FF2A61 100%)';
 
 export const AppFonts = {
   extraLight: 'PlusJakartaSans_200ExtraLight',

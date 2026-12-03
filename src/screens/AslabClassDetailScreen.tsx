@@ -36,7 +36,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
 import { FeedbackToastLayer } from '@/components/FeedbackToastProvider';
 import { LoadingState } from '@/components/LoadingState';
-import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
+import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { getDb } from '@/services/firebase';
@@ -885,7 +885,7 @@ function MemberCard({
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: AppColors.background },
   content: { width: '100%', maxWidth: 760, alignSelf: 'center', padding: Spacing.three, paddingBottom: Spacing.six, gap: Spacing.three },
-  classCard: { backgroundColor: AppColors.primary, borderRadius: Radius.xl, padding: Spacing.four, gap: Spacing.two, ...CardShadow },
+  classCard: { backgroundColor: AppColors.primary, experimental_backgroundImage: HeroGradient, borderRadius: Radius.xl, padding: Spacing.four, gap: Spacing.two, ...CardShadow },
   classActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.two },
   classActionButton: { flex: 1 },
   deleteClassButton: {
@@ -907,7 +907,7 @@ const styles = StyleSheet.create({
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   segment: { flexDirection: 'row', gap: Spacing.two, backgroundColor: AppColors.surface, borderRadius: Radius.lg, padding: 4, borderWidth: 1, borderColor: AppColors.border },
   typeButton: { flex: 1, minHeight: 42, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
-  typeButtonActive: { backgroundColor: AppColors.primary },
+  typeButtonActive: { backgroundColor: AppColors.primary, experimental_backgroundImage: HeroGradient },
   typeButtonText: { color: AppColors.textMuted, fontSize: 13, fontWeight: '700' },
   typeButtonTextActive: { color: AppColors.textOnPrimary },
   addCard: { padding: Spacing.three, gap: Spacing.two, backgroundColor: AppColors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: AppColors.border },

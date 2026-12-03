@@ -10,12 +10,13 @@ import { Pressable,
 
 import { AppText as Text } from '@/components/app-text';
 import { AppIcon } from '@/components/AppIcon';
+import { CheckCircleBadge } from '@/components/CheckCircleBadge';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
 import { RolePageHeader } from '@/components/RolePageHeader';
 import { SessionCard } from '@/components/SessionCard';
-import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
+import { AppColors, CardShadow, DangerGradient, HeroGradient, Radius, SuccessGradient } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useStudentData } from '@/context/StudentDataContext';
@@ -224,24 +225,29 @@ export default function StudentHomeScreen() {
             </Pressable>
           </View>
           {recentActivities.length ? (
-            recentActivities.map((activity) => (
+            recentActivities.map((activity) => {
+              const isPresentCheck =
+                activity.kind !== 'permission' &&
+                activity.status !== 'Terlambat' &&
+                activity.status !== 'Izin';
+              return (
                 <View key={activity.id} style={styles.activityRow}>
-                <View style={[
-                  styles.activityIcon,
-                  activity.kind === 'permission' && styles.permissionActivityIcon,
-                  activity.status === 'Terlambat' && styles.lateActivityIcon,
-                  activity.status === 'Izin' && styles.excusedActivityIcon,
-                ]}>
-                  <AppIcon
-                    name={activity.kind === 'permission' ? 'permission' : 'check'}
-                    size={15}
-                    color={activity.kind === 'permission' || activity.status === 'Izin'
-                      ? AppColors.info
-                      : activity.status === 'Terlambat'
-                        ? AppColors.warning
-                        : AppColors.success}
-                    />
-                  </View>
+                  {isPresentCheck ? (
+                    <CheckCircleBadge size={34} iconSize={16} />
+                  ) : (
+                    <View style={[
+                      styles.activityIcon,
+                      activity.kind === 'permission' && styles.permissionActivityIcon,
+                      activity.status === 'Terlambat' && styles.lateActivityIcon,
+                      activity.status === 'Izin' && styles.excusedActivityIcon,
+                    ]}>
+                      <AppIcon
+                        name={activity.kind === 'permission' ? 'permission' : 'time'}
+                        size={15}
+                        color={activity.status === 'Terlambat' ? AppColors.warning : AppColors.info}
+                      />
+                    </View>
+                  )}
                   <View style={styles.activityCopy}>
                     <Text style={styles.activityTitle} numberOfLines={1}>{activity.title}</Text>
                     <Text style={styles.activityMeta}>{activity.detail}</Text>
@@ -254,7 +260,8 @@ export default function StudentHomeScreen() {
                     activity.status === 'Ditolak' && styles.rejectedActivityLabel,
                   ]}>{activity.status}</Text>
                 </View>
-            ))
+              );
+            })
           ) : (
             <Text style={styles.emptyActivity}>Aktivitas presensimu akan muncul di sini.</Text>
           )}
@@ -372,6 +379,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: Radius.pill,
     backgroundColor: AppColors.danger,
+    experimental_backgroundImage: DangerGradient,
   },
   billingBadgeText: { color: AppColors.textOnPrimary, fontSize: 11, fontWeight: '800' },
   summaryCard: {
@@ -405,7 +413,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     backgroundColor: AppColors.successSoft,
   },
-  openDot: { width: 6, height: 6, borderRadius: Radius.pill, backgroundColor: AppColors.success },
+  openDot: { width: 6, height: 6, borderRadius: Radius.pill, backgroundColor: AppColors.success, experimental_backgroundImage: SuccessGradient },
   openText: { color: AppColors.success, fontSize: 10, fontWeight: '800' },
   emptyCard: {
     padding: Spacing.two,

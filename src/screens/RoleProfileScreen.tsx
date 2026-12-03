@@ -11,7 +11,7 @@ import { AppText as Text } from '@/components/app-text';
 import { AppIcon } from '@/components/AppIcon';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { RolePageHeader } from '@/components/RolePageHeader';
-import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
+import { AppColors, CardShadow, DangerGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { getInitials } from '@/utils/format';
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   infoLabel: { width: 76, color: AppColors.textMuted, fontSize: 13 },
   infoValue: { flex: 1, color: AppColors.text, fontSize: 13, fontWeight: '600' },
   logoutButton: { position: 'relative', overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two, minHeight: 48, borderRadius: Radius.md },
-  logoutGradient: { ...StyleSheet.absoluteFill, experimental_backgroundImage: `linear-gradient(135deg, ${AppColors.dangerGradientStart} 0%, ${AppColors.dangerGradientEnd} 100%)` },
+  logoutGradient: { ...StyleSheet.absoluteFill, experimental_backgroundImage: DangerGradient },
   logoutText: { color: AppColors.textOnPrimary, fontSize: 14, fontWeight: '700' },
   pressed: { opacity: 0.75 },
 });

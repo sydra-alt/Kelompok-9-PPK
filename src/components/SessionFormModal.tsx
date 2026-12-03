@@ -21,7 +21,7 @@ import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AppIcon } from '@/components/AppIcon';
 import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
 
-import { AppColors, Radius } from '@/constants/app-theme';
+import { AppColors, HeroGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import type { Lab, PracticeClass, PracticeSession } from '@/types';
 import { formatDate } from '@/utils/format';
@@ -951,7 +951,7 @@ const styles = StyleSheet.create({
   calendarGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   weekday: { width: '14.2857%', textAlign: 'center', paddingVertical: 8, fontSize: 11, color: AppColors.textMuted, fontWeight: '700' },
   calendarDay: { width: '14.2857%', height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.pill },
-  calendarDaySelected: { backgroundColor: AppColors.primary },
+  calendarDaySelected: { backgroundColor: AppColors.primary, experimental_backgroundImage: HeroGradient },
   calendarDayDisabled: { opacity: 0.35 },
   calendarDayText: { color: AppColors.text, fontSize: 13, fontWeight: '600' },
   calendarDayTextSelected: { color: AppColors.textOnPrimary, fontWeight: '800' },
@@ -990,6 +990,7 @@ const styles = StyleSheet.create({
   },
   chipSelected: {
     backgroundColor: AppColors.primary,
+    experimental_backgroundImage: HeroGradient,
     borderColor: AppColors.primary,
   },
   chipText: {

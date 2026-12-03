@@ -19,7 +19,7 @@ import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
 import { LoadingState } from '@/components/LoadingState';
 import { SessionDetailsCard } from '@/components/SessionDetailsCard';
 import { SessionFormModal } from '@/components/SessionFormModal';
-import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
+import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAssistantData } from '@/context/AssistantDataContext';
 import { useAuth } from '@/context/AuthContext';
@@ -400,7 +400,8 @@ const styles = StyleSheet.create({
   qrAction: {
     minHeight: 48, borderRadius: Radius.pill, paddingHorizontal: Spacing.three,
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: AppColors.primaryDark,
+    backgroundColor: AppColors.primary,
+    experimental_backgroundImage: HeroGradient,
     borderWidth: 1.5,
     borderColor: AppColors.modalSurface,
     elevation: 8,

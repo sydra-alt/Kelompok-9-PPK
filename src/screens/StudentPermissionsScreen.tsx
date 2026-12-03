@@ -15,7 +15,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
 import { LoadingState } from '@/components/LoadingState';
 import { AiSentimentChip, PermissionStatusBadge } from '@/components/PermissionStatusBadge';
-import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
+import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useStudentData } from '@/context/StudentDataContext';
@@ -315,6 +315,7 @@ const styles = StyleSheet.create({
   },
   filterChipActive: {
     backgroundColor: AppColors.primary,
+    experimental_backgroundImage: HeroGradient,
     borderColor: AppColors.primary,
   },
   filterText: {

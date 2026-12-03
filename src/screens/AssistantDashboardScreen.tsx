@@ -14,7 +14,8 @@ import { EmptyState } from '@/components/EmptyState';
 import { RolePageHeader } from '@/components/RolePageHeader';
 import { SessionCard } from '@/components/SessionCard';
 import { AppIcon } from '@/components/AppIcon';
-import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
+import { CheckCircleBadge } from '@/components/CheckCircleBadge';
+import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAssistantData } from '@/context/AssistantDataContext';
 import { useAuth } from '@/context/AuthContext';
@@ -175,9 +176,13 @@ function SummaryCard({ icon, label, value, accent = false }: { icon: 'schedule' 
 function ActivityRow({ icon, title, subtitle, color }: { icon: 'check' | 'permission'; title: string; subtitle: string; color: string }) {
   return (
     <View style={styles.activityRow}>
-      <View style={[styles.activityIcon, { backgroundColor: color === AppColors.success ? AppColors.successSoft : AppColors.infoSoft }]}>
-        <AppIcon name={icon} size={16} color={color} />
-      </View>
+      {icon === 'check' ? (
+        <CheckCircleBadge size={34} iconSize={16} />
+      ) : (
+        <View style={[styles.activityIcon, { backgroundColor: AppColors.infoSoft }]}>
+          <AppIcon name={icon} size={16} color={color} />
+        </View>
+      )}
       <View style={styles.activityCopy}>
         <Text style={styles.activityTitle} numberOfLines={1}>{title}</Text>
         <Text style={styles.activitySubtitle} numberOfLines={1}>{subtitle}</Text>
@@ -189,7 +194,7 @@ function ActivityRow({ icon, title, subtitle, color }: { icon: 'check' | 'permis
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: 'transparent' },
   content: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three, paddingBottom: 32 },
-  greetingCard: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.lg, backgroundColor: AppColors.primary, ...CardShadow },
+  greetingCard: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.lg, backgroundColor: AppColors.primary, experimental_backgroundImage: HeroGradient, ...CardShadow },
   greetingCopy: { flex: 1 },
   eyebrow: { color: 'rgba(255,255,255,0.82)', fontSize: 10, fontWeight: '800', letterSpacing: 0.7 },
   title: { marginTop: 4, color: AppColors.textOnPrimary, fontSize: 21, fontWeight: '800' },

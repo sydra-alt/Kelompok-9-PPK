@@ -4,7 +4,7 @@ import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
-import { AppColors, Radius } from '@/constants/app-theme';
+import { AppColors, DangerGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 
 interface ConfirmDeleteModalProps {
@@ -129,5 +129,6 @@ const styles = StyleSheet.create({
   deleteButton: {
     flex: 1,
     backgroundColor: AppColors.danger,
+    experimental_backgroundImage: DangerGradient,
   },
 });

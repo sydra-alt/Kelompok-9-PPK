@@ -18,13 +18,14 @@ import { WebView } from 'react-native-webview';
 import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
+import { CheckCircleBadge } from '@/components/CheckCircleBadge';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { LoadingState } from '@/components/LoadingState';
 import { StatusBadge } from '@/components/StatusBadge';
-import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
+import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useStudentData } from '@/context/StudentDataContext';
@@ -318,7 +319,7 @@ export default function StudentAttendanceScreen() {
       <View style={styles.modalBackdrop}>
         <ModalMotion variant="popup" style={styles.successModal}>
         <View accessibilityViewIsModal>
-          <View style={styles.successIcon}><AppIcon name="success" size={30} color={AppColors.success} /></View>
+          <CheckCircleBadge size={58} iconSize={30} />
           <Text style={styles.successTitle}>Presensi Berhasil</Text>
           <Text style={styles.successMessage}>{successModalMessage}</Text>
           <AppButton
@@ -356,7 +357,7 @@ function Notice({ message, tone }: { message: string; tone: 'success' | 'warning
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: AppColors.background },
-  qrFab: { position: 'absolute', right: Spacing.three, bottom: Spacing.three, minHeight: 52, borderRadius: Radius.pill, paddingHorizontal: Spacing.four, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: AppColors.primaryDark, borderWidth: 1.5, borderColor: AppColors.modalSurface, elevation: 6, ...CardShadow },
+  qrFab: { position: 'absolute', right: Spacing.three, bottom: Spacing.three, minHeight: 52, borderRadius: Radius.pill, paddingHorizontal: Spacing.four, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: AppColors.primary, experimental_backgroundImage: HeroGradient, borderWidth: 1.5, borderColor: AppColors.modalSurface, elevation: 6, ...CardShadow },
   qrFabPressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
   qrFabIcon: { color: AppColors.textOnPrimary, fontSize: 22, fontWeight: '800' },
   qrFabText: { color: AppColors.textOnPrimary, fontSize: 14, fontWeight: '800' },

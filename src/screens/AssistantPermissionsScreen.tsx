@@ -16,7 +16,7 @@ import { LoadingState } from '@/components/LoadingState';
 import { PermissionDecisionModal } from '@/components/PermissionDecisionModal';
 import { AiSentimentChip, PermissionStatusBadge } from '@/components/PermissionStatusBadge';
 import { RolePageHeader } from '@/components/RolePageHeader';
-import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
+import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAssistantData } from '@/context/AssistantDataContext';
 import type { PermissionRequest, PermissionStatus } from '@/types';
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   pendingCount: { color: AppColors.warning, fontSize: 21, fontWeight: '800' },
   filterRow: { flexDirection: 'row', gap: Spacing.two },
   filter: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.pill, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.surface },
-  filterActive: { borderColor: AppColors.primary, backgroundColor: AppColors.primary },
+  filterActive: { borderColor: AppColors.primary, backgroundColor: AppColors.primary, experimental_backgroundImage: HeroGradient },
   filterText: { color: AppColors.neutral, fontSize: 12, fontWeight: '600' },
   filterTextActive: { color: AppColors.textOnPrimary },
   permissionCard: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.lg, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.surface, ...CardShadow },

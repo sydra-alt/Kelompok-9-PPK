@@ -25,7 +25,8 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText as Text } from '@/components/app-text';
-import { AppColors, Radius } from '@/constants/app-theme';
+import { CheckCircleBadge } from '@/components/CheckCircleBadge';
+import { AppColors, DangerGradient, Radius, SuccessGradient } from '@/constants/app-theme';
 import { AppIcon } from '@/components/AppIcon';
 import { Spacing } from '@/constants/theme';
 import type { FeedbackType } from '@/components/FeedbackBanner';
@@ -210,6 +211,7 @@ function FeedbackToastHost({
   if (!feedback) return null;
 
   const meta = META[feedback.type];
+  const isSuccess = feedback.type === 'success';
   return (
     <View pointerEvents="box-none" style={styles.overlay}>
       <Animated.View
@@ -221,7 +223,11 @@ function FeedbackToastHost({
           pointerEvents="box-none"
           style={[styles.banner, { backgroundColor: meta.background, borderColor: meta.color }]}>
           <View pointerEvents="none">
-            <AppIcon name={meta.icon} size={20} color={meta.color} />
+            {isSuccess ? (
+              <CheckCircleBadge size={22} />
+            ) : (
+              <AppIcon name={meta.icon} size={20} color={meta.color} />
+            )}
           </View>
           <View style={styles.content} pointerEvents="none">
             <Text style={[styles.title, { color: meta.color }]}>{feedback.title}</Text>
@@ -236,7 +242,15 @@ function FeedbackToastHost({
             <AppIcon name="close" size={18} color={meta.color} />
           </Pressable>
           <View pointerEvents="none" style={styles.progressTrack}>
-            <Animated.View style={[styles.progressFill, { backgroundColor: meta.color }, progressStyle]} />
+            <Animated.View
+              style={[
+                styles.progressFill,
+                { backgroundColor: meta.color },
+                feedback.type === 'success' && { experimental_backgroundImage: SuccessGradient },
+                feedback.type === 'error' && { experimental_backgroundImage: DangerGradient },
+                progressStyle,
+              ]}
+            />
           </View>
         </View>
       </Animated.View>

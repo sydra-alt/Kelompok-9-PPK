@@ -12,6 +12,7 @@ import { FlatList,
 import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
+import { CheckCircleBadge } from '@/components/CheckCircleBadge';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
@@ -152,7 +153,7 @@ export default function NotificationInboxScreen() {
       ) : null}
       {tokenRegistered === true ? (
         <View style={styles.statusRow}>
-          <AppIcon name="success" size={17} color={AppColors.success} />
+          <CheckCircleBadge size={20} iconSize={12} />
           <Text style={styles.statusText}>Notifikasi aktif di perangkat ini</Text>
         </View>
       ) : null}

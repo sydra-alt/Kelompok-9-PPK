@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText as Text } from '@/components/app-text';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
-import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
+import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 
 type Role = 'praktikan' | 'asisten';
@@ -151,7 +151,8 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.pill,
-    backgroundColor: AppColors.primaryDark,
+    backgroundColor: AppColors.primary,
+    experimental_backgroundImage: HeroGradient,
     borderWidth: 1.5,
     borderColor: AppColors.modalSurface,
     elevation: 6,

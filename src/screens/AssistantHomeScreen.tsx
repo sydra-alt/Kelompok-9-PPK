@@ -22,7 +22,7 @@ import { PermissionDecisionModal } from '@/components/PermissionDecisionModal';
 import { AiSentimentChip, PermissionStatusBadge } from '@/components/PermissionStatusBadge';
 import { SessionCard } from '@/components/SessionCard';
 import { SessionFormModal } from '@/components/SessionFormModal';
-import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
+import { AppColors, CardShadow, DangerGradient, HeroGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAssistantData } from '@/context/AssistantDataContext';
 import { useAuth } from '@/context/AuthContext';
@@ -700,6 +700,7 @@ const styles = StyleSheet.create({
   },
   tabItemActive: {
     backgroundColor: AppColors.primary,
+    experimental_backgroundImage: HeroGradient,
   },
   tabLabel: {
     fontSize: 11.5,
@@ -711,6 +712,7 @@ const styles = StyleSheet.create({
   },
   tabBadge: {
     backgroundColor: AppColors.danger,
+    experimental_backgroundImage: DangerGradient,
     borderRadius: Radius.pill,
     paddingHorizontal: 6,
     paddingVertical: 2,
@@ -748,6 +750,7 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: Radius.md,
     backgroundColor: AppColors.primary,
+    experimental_backgroundImage: HeroGradient,
   },
   addButtonText: {
     color: AppColors.textOnPrimary,
@@ -769,6 +772,7 @@ const styles = StyleSheet.create({
   },
   filterChipActive: {
     backgroundColor: AppColors.primary,
+    experimental_backgroundImage: HeroGradient,
     borderColor: AppColors.primary,
   },
   filterText: {
