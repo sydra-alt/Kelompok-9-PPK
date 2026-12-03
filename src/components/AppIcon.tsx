@@ -37,6 +37,7 @@ const ICONS = {
   folder: ['folder.fill', 'folder'],
   inbox: ['tray.fill', 'inbox'],
   add: ['plus', 'add'],
+  remove: ['minus', 'remove'],
   edit: ['pencil', 'edit'],
   logout: ['rectangle.portrait.and.arrow.right', 'logout'],
   login: ['arrow.right', 'login'],

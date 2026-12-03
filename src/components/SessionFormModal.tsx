@@ -446,35 +446,22 @@ function SessionFormContent({
               {canEditGrace ? (
                 <>
                   <Pressable
-                    onPress={() => adjustGraceBy(-5)}
+                    onPress={() => adjustGraceBy(-1)}
                     accessibilityRole="button"
-                    accessibilityLabel="Kurangi 5 menit"
+                    accessibilityLabel="Kurangi 1 menit"
                     style={styles.stepperButton}>
-                    <Text style={styles.stepperText}>-5</Text>
+                    <AppIcon name="remove" size={18} color={AppColors.primary} />
                   </Pressable>
                   <Pressable
-                    onPress={() => adjustGraceBy(5)}
+                    onPress={() => adjustGraceBy(1)}
                     accessibilityRole="button"
-                    accessibilityLabel="Tambah 5 menit"
+                    accessibilityLabel="Tambah 1 menit"
                     style={styles.stepperButton}>
-                    <Text style={styles.stepperText}>+5</Text>
+                    <AppIcon name="add" size={18} color={AppColors.primary} />
                   </Pressable>
                 </>
               ) : null}
             </View>
-            {canEditGrace ? (
-              <View style={styles.chipRow}>
-                {[0, 5, 10, 15, 20, 30].map((preset) => (
-                  <Pressable
-                    key={preset}
-                    onPress={() => setGraceValue(String(preset))}
-                    accessibilityRole="button"
-                    style={styles.presetChip}>
-                    <Text style={styles.presetChipText}>{preset} mnt</Text>
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
           </View>
 
           <View style={styles.field}>
@@ -924,24 +911,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.two,
-  },
-  stepperText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: AppColors.primary,
-  },
-  presetChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-    borderColor: AppColors.border,
-    backgroundColor: AppColors.background,
-  },
-  presetChipText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: AppColors.textMuted,
   },
   clearInputButton: {
     width: 44,
