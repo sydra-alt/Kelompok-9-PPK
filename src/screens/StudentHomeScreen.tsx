@@ -19,6 +19,7 @@ import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-the
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useStudentData } from '@/context/StudentDataContext';
+import { useStudentBillingData } from '@/hooks/use-student-billing-data';
 import { navigateTo } from '@/navigation/AppNavigator';
 import { formatActivityDateTime, getInitials } from '@/utils/format';
 import { getEffectiveSessionStatus, getTimeBasedGreeting } from '@/utils/session-time';
@@ -36,6 +37,12 @@ export default function StudentHomeScreen() {
     isOffline,
     retry,
   } = useStudentData();
+  const studentId = profile?.role === 'praktikan' ? profile.uid : undefined;
+  const { fines } = useStudentBillingData(studentId);
+  const unpaidFineCount = useMemo(
+    () => fines.filter((fine) => fine.status === 'pending').length,
+    [fines],
+  );
   const [clockNow, setClockNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -126,6 +133,31 @@ export default function StudentHomeScreen() {
             <Text style={styles.identity}>NIM {profile?.identifier ?? '-'}</Text>
           </View>
         </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Buka halaman tagihan denda"
+          onPress={navigateTo.studentFines}
+          style={[styles.billingCard, unpaidFineCount > 0 && styles.billingCardHighlight]}>
+          <View style={[styles.billingIcon, unpaidFineCount > 0 && styles.billingIconHighlight]}>
+            <AppIcon name="receipt" size={18} color={AppColors.primary} />
+          </View>
+          <View style={styles.billingCopy}>
+            <Text style={styles.billingTitle}>Tagihan Denda</Text>
+            <Text style={styles.sectionHint}>
+              {unpaidFineCount > 0
+                ? `${unpaidFineCount} tagihan belum dibayar.`
+                : 'Tidak ada tagihan yang belum dibayar.'}
+            </Text>
+          </View>
+          {unpaidFineCount > 0 ? (
+            <View style={styles.billingBadge}>
+              <Text style={styles.billingBadgeText}>{unpaidFineCount}</Text>
+            </View>
+          ) : (
+            <AppIcon name="arrowRight" size={18} color={AppColors.primary} />
+          )}
+        </Pressable>
 
         <View style={styles.summaryCard}>
           <SummaryItem icon="schedule" label="Total sesi" value={sessions.length} />
@@ -306,6 +338,44 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.45)',
   },
   avatarText: { color: AppColors.textOnPrimary, fontSize: 17, fontWeight: '800' },
+  billingCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    padding: Spacing.two + 4,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: AppColors.border,
+    backgroundColor: AppColors.surface,
+    ...CardShadow,
+  },
+  billingCardHighlight: {
+    borderColor: AppColors.danger,
+    backgroundColor: AppColors.dangerSoft,
+  },
+  billingIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.md,
+    backgroundColor: AppColors.primarySoft,
+  },
+  billingIconHighlight: {
+    backgroundColor: '#FFFFFF',
+  },
+  billingCopy: { flex: 1 },
+  billingTitle: { color: AppColors.text, fontSize: 13, fontWeight: '800' },
+  billingBadge: {
+    minWidth: 22,
+    height: 22,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.pill,
+    backgroundColor: AppColors.danger,
+  },
+  billingBadgeText: { color: AppColors.textOnPrimary, fontSize: 11, fontWeight: '800' },
   summaryCard: {
     flexDirection: 'row',
     alignItems: 'center',
