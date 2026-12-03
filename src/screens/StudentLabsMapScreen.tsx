@@ -310,7 +310,7 @@ export default function StudentLabsMapScreen() {
   if (!profile) {
     return (
       <EmptyState
-        icon="🗺️"
+        icon="map"
         title={authStatus === 'error' ? 'Profil akun gagal dimuat' : 'Profil akun belum tersedia'}
         message={authError ?? 'Akun belum memiliki dokumen users/{uid} yang valid di Firestore.'}
         actionLabel="Coba Lagi"
@@ -532,7 +532,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     borderRadius: Radius.pill,
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
+    borderWidth: 1,
+    borderColor: 'rgba(22, 39, 75, 0.12)',
     ...CardShadow,
   },
   statusPillText: { color: AppColors.text, fontSize: 12, fontWeight: '700' },
@@ -543,7 +545,9 @@ const styles = StyleSheet.create({
     bottom: Spacing.three,
     padding: Spacing.three,
     gap: Spacing.one,
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
+    borderWidth: 1,
+    borderColor: 'rgba(22, 39, 75, 0.12)',
     borderRadius: Radius.lg,
     ...CardShadow,
   },
@@ -554,7 +558,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     borderRadius: Radius.pill,
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
+    borderWidth: 1,
+    borderColor: 'rgba(22, 39, 75, 0.12)',
     ...CardShadow,
   },
   mapHintText: { color: AppColors.text, fontSize: 12, fontWeight: '700' },
@@ -565,7 +571,9 @@ const styles = StyleSheet.create({
     top: '40%',
     padding: Spacing.three,
     gap: Spacing.two,
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
+    borderWidth: 1,
+    borderColor: 'rgba(22, 39, 75, 0.12)',
     borderRadius: Radius.lg,
     ...CardShadow,
   },
@@ -581,7 +589,9 @@ const styles = StyleSheet.create({
   locationNotice: {
     gap: Spacing.two,
     padding: Spacing.three,
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
+    borderWidth: 1,
+    borderColor: 'rgba(22, 39, 75, 0.12)',
     borderRadius: Radius.md,
     ...CardShadow,
   },
@@ -594,6 +604,9 @@ const styles = StyleSheet.create({
     backgroundColor: AppColors.overlay,
   },
   sheet: {
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
     maxHeight: '78%',
     backgroundColor: AppColors.modalSurface,
     borderTopLeftRadius: Radius.xl,

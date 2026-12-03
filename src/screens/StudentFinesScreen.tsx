@@ -48,7 +48,7 @@ export default function StudentFinesScreen() {
   if (!studentId) {
     return (
       <EmptyState
-        icon="🔒"
+        icon="lock"
         title="Akses Praktikan Diperlukan"
         message="Masuk dengan akun praktikan untuk melihat tagihan denda."
         actionLabel="Kembali"
@@ -64,7 +64,7 @@ export default function StudentFinesScreen() {
   if (error && fines.length === 0) {
     return (
       <EmptyState
-        icon="⚠️"
+        icon="warning"
         title="Tagihan belum dapat dimuat"
         message={error}
         actionLabel="Coba Lagi"
@@ -139,7 +139,7 @@ export default function StudentFinesScreen() {
       renderItem={({ item }) => <FineCard fine={item} busy={payingFineId === item.id} onPay={() => void handleCheckout(item)} />}
       ListEmptyComponent={
         <EmptyState
-          icon="✅"
+          icon="success"
           title="Tidak ada tagihan"
           message="Tagihan denda yang dibuat backend akan muncul di halaman ini."
           actionLabel="Muat Ulang"

@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   count: { color: AppColors.primary, fontSize: 14, fontWeight: '800' },
   attendanceCount: { color: AppColors.textMuted, fontSize: 12, fontWeight: '600' },
   bottomActions: { position: 'absolute', right: 0, bottom: Spacing.three, left: 0, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
-  recapButton: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.one, borderRadius: Radius.md, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.surface },
+  recapButton: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.one, borderRadius: Radius.md, borderWidth: 1, borderColor: 'rgba(22, 39, 75, 0.14)', backgroundColor: AppColors.modalSurface, ...CardShadow },
   recapText: { color: AppColors.primary, fontSize: 12, fontWeight: '800' },
   addButton: { flex: 1 },
   pressed: { opacity: 0.78 },

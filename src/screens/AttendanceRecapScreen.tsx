@@ -98,7 +98,7 @@ export default function AttendanceRecapScreen() {
     return (
       <View style={styles.content}>
         <EmptyState
-          icon="📋"
+          icon="checklist"
           title="Sesi tidak ditemukan"
           message="Kembali ke daftar sesi dan buka rekap dari detail sesi yang dipilih."
           actionLabel="Kembali ke Dashboard"
@@ -279,7 +279,7 @@ export default function AttendanceRecapScreen() {
           ) : (
             <View style={styles.emptyCard}>
               <EmptyState
-                icon="◷"
+                icon="time"
                 title={filter === 'hadir' ? 'Belum ada praktikan hadir' : filter === 'izin' ? 'Belum ada izin disetujui' : 'Belum ada status lainnya'}
                 message={filter === 'hadir' ? 'Presensi praktikan pada sesi ini akan ditampilkan di sini.' : 'Belum ada praktikan dengan status ini pada sesi tersebut.'}
               />

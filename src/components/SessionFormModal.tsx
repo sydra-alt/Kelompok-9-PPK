@@ -595,7 +595,7 @@ function SessionDateCalendar({
           disabled={isCreating && isBeforeCurrentMonth}
           onPress={() => setMonth((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))}
           style={[styles.monthButton, isCreating && isBeforeCurrentMonth && styles.calendarDayDisabled]}>
-          <Text style={styles.monthButtonText}>‹</Text>
+          <AppIcon name="arrowLeft" size={20} color={AppColors.text} />
         </Pressable>
         <Text style={styles.monthTitle}>
           {month.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}
@@ -605,7 +605,7 @@ function SessionDateCalendar({
           accessibilityLabel="Bulan berikutnya"
           onPress={() => setMonth((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))}
           style={styles.monthButton}>
-          <Text style={styles.monthButtonText}>›</Text>
+          <AppIcon name="arrowRight" size={20} color={AppColors.text} />
         </Pressable>
       </View>
       <View style={styles.calendarGrid}>

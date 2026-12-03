@@ -199,7 +199,7 @@ export default function StudentAttendanceScreen() {
   if (!profile || profile.role !== 'praktikan') {
     return (
       <EmptyState
-        icon="📍"
+        icon="location"
         title="Akses Praktikan Diperlukan"
         message="Masuk dengan akun praktikan untuk melakukan presensi."
         actionLabel="Kembali"
@@ -356,7 +356,7 @@ function Notice({ message, tone }: { message: string; tone: 'success' | 'warning
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: AppColors.background },
-  qrFab: { position: 'absolute', right: Spacing.three, bottom: Spacing.three, minHeight: 54, borderRadius: Radius.pill, paddingHorizontal: Spacing.four, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: AppColors.primary, ...CardShadow },
+  qrFab: { position: 'absolute', right: Spacing.three, bottom: Spacing.three, minHeight: 52, borderRadius: Radius.pill, paddingHorizontal: Spacing.four, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: AppColors.primaryDark, borderWidth: 1.5, borderColor: AppColors.modalSurface, elevation: 6, ...CardShadow },
   qrFabPressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
   qrFabIcon: { color: AppColors.textOnPrimary, fontSize: 22, fontWeight: '800' },
   qrFabText: { color: AppColors.textOnPrimary, fontSize: 14, fontWeight: '800' },
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
   danger: { backgroundColor: AppColors.dangerSoft },
   noticeText: { color: AppColors.text, fontSize: 13, lineHeight: 19 },
   modalBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.four, backgroundColor: AppColors.overlay },
-  successModal: { width: '100%', maxWidth: 420, backgroundColor: AppColors.surface, borderRadius: Radius.xl, padding: Spacing.five, alignItems: 'center', gap: Spacing.three, ...CardShadow },
+  successModal: { width: '100%', maxWidth: 420, backgroundColor: AppColors.modalSurface, borderRadius: Radius.xl, padding: Spacing.five, alignItems: 'center', gap: Spacing.three, ...CardShadow },
   successIcon: { width: 58, height: 58, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: AppColors.successSoft },
   successIconText: { color: AppColors.success, fontSize: 30, fontWeight: '800' },
   successTitle: { color: AppColors.text, fontSize: 20, fontWeight: '800', textAlign: 'center' },

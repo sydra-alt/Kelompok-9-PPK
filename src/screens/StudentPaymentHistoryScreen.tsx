@@ -41,7 +41,7 @@ export default function StudentPaymentHistoryScreen() {
   if (!studentId) {
     return (
       <EmptyState
-        icon="🔒"
+        icon="lock"
         title="Akses Praktikan Diperlukan"
         message="Masuk dengan akun praktikan untuk melihat riwayat pembayaran."
         actionLabel="Kembali"
@@ -57,7 +57,7 @@ export default function StudentPaymentHistoryScreen() {
   if (error && transactions.length === 0) {
     return (
       <EmptyState
-        icon="⚠️"
+        icon="warning"
         title="Riwayat belum dapat dimuat"
         message={error}
         actionLabel="Coba Lagi"
@@ -84,7 +84,7 @@ export default function StudentPaymentHistoryScreen() {
       )}
       ListEmptyComponent={
         <EmptyState
-          icon="🧾"
+          icon="receipt"
           title="Belum ada transaksi"
           message="Riwayat akan muncul setelah kamu memulai checkout tagihan."
           actionLabel="Lihat Tagihan"

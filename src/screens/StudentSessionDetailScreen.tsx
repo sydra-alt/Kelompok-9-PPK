@@ -99,7 +99,7 @@ export default function StudentSessionDetailScreen() {
   if (!profile || profile.role !== 'praktikan') {
     return (
       <EmptyState
-        icon="🔍"
+        icon="search"
         title="Akses Praktikan Diperlukan"
         message="Silakan masuk menggunakan akun praktikan untuk mengakses sesi ini."
         actionLabel="Kembali ke Login"
@@ -120,7 +120,7 @@ export default function StudentSessionDetailScreen() {
   if (sessionError && !session) {
     return (
       <EmptyState
-        icon="⚠️"
+        icon="warning"
         title="Gagal memuat sesi"
         message={sessionError}
         actionLabel="Coba Lagi"
@@ -135,7 +135,7 @@ export default function StudentSessionDetailScreen() {
   if (!session) {
     return (
       <EmptyState
-        icon="🔍"
+        icon="search"
         title="Sesi tidak ditemukan"
         message="Sesi praktikum tidak ditemukan atau sudah dihapus oleh asisten."
         actionLabel="Kembali ke Beranda"

@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText as Text } from '@/components/app-text';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
-import { AppColors, Radius } from '@/constants/app-theme';
+import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 
 type Role = 'praktikan' | 'asisten';
@@ -105,9 +105,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     paddingTop: Spacing.two,
     paddingHorizontal: Spacing.two,
-    backgroundColor: AppColors.surface,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: AppColors.border,
+    backgroundColor: AppColors.modalSurface,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(22, 39, 75, 0.1)',
+    ...CardShadow,
   },
   tab: {
     minWidth: 68,
@@ -150,12 +151,14 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.pill,
-    backgroundColor: AppColors.primary,
-    elevation: 5,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
+    backgroundColor: AppColors.primaryDark,
+    borderWidth: 1.5,
+    borderColor: AppColors.modalSurface,
+    elevation: 6,
+    shadowColor: '#16274B',
+    shadowOpacity: 0.24,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
   },
   scanFabLabel: { color: AppColors.textOnPrimary, fontSize: 13, fontWeight: '800' },
 });

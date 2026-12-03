@@ -350,7 +350,7 @@ export default function AssistantHomeScreen() {
 
                 {filteredSessions.length === 0 ? (
                   <EmptyState
-                    icon="🗓️"
+                    icon="schedule"
                     title="Belum Ada Sesi Praktikum"
                     message="Belum ada sesi praktikum yang dijadwalkan. Klik '+ Sesi Baru' untuk membuat sesi."
                     actionLabel="+ Buat Sesi Baru"
@@ -423,7 +423,7 @@ export default function AssistantHomeScreen() {
 
                 {filteredPermissions.length === 0 ? (
                   <EmptyState
-                    icon="📋"
+                    icon="checklist"
                     title="Tidak Ada Pengajuan Izin"
                     message="Belum ada permohonan izin praktikan pada filter ini."
                   />

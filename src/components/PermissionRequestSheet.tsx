@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 5,
     borderRadius: Radius.pill,
-    backgroundColor: AppColors.border,
+    backgroundColor: '#B8C6D9',
     marginBottom: Spacing.one,
   },
   title: {

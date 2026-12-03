@@ -64,7 +64,7 @@ export default function StudentPermissionsScreen() {
   if (error && permissionRequests.length === 0) {
     return (
       <EmptyState
-        icon="⚠️"
+        icon="warning"
         title="Gagal memuat pengajuan izin"
         message={error}
         actionLabel="Coba Lagi"
@@ -149,7 +149,7 @@ export default function StudentPermissionsScreen() {
       ListEmptyComponent={
         permissionRequests.length === 0 ? (
           <EmptyState
-            icon="📝"
+            icon="permission"
             title="Belum ada pengajuan izin"
             message="Kamu dapat mengajukan izin melalui halaman Detail Sesi pada jadwal praktikum yang berhalangan dihadiri."
             actionLabel="Kembali ke Beranda"
@@ -157,7 +157,7 @@ export default function StudentPermissionsScreen() {
           />
         ) : (
           <EmptyState
-            icon="🔎"
+            icon="search"
             title="Tidak ada pengajuan"
             message="Tidak ada pengajuan izin dengan status ini."
             actionLabel="Tampilkan Semua"

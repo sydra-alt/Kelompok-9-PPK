@@ -186,7 +186,7 @@ export default function StudentAttendanceHistoryScreen() {
   if (!profile || profile.role !== 'praktikan') {
     return (
       <EmptyState
-        icon="🔍"
+        icon="search"
         title="Akses Praktikan Diperlukan"
         message="Silakan masuk menggunakan akun praktikan untuk melihat riwayat kehadiran."
         actionLabel="Kembali ke Login"
@@ -207,7 +207,7 @@ export default function StudentAttendanceHistoryScreen() {
   if (error && sessions.length === 0 && attendance.length === 0) {
     return (
       <EmptyState
-        icon="⚠️"
+        icon="warning"
         title="Gagal memuat riwayat"
         message={error}
         actionLabel="Coba Lagi"
