@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { AppText as Text } from '@/components/app-text';
-import { AppColors, DangerGradient, PrimaryGradient, Radius } from '@/constants/app-theme';
+import { GradientFill } from '@/components/GradientFill';
+import { AppColors, Radius } from '@/constants/app-theme';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -56,10 +57,7 @@ export function AppButton({
         style,
       ]}>
       {(variant === 'primary' || variant === 'danger') && !disabled ? (
-        <View
-          pointerEvents="none"
-          style={[styles.gradientBackground, variant === 'danger' && styles.dangerGradientBackground]}
-        />
+        <GradientFill variant={variant === 'danger' ? 'danger' : 'primary'} />
       ) : null}
       <View style={styles.content}>
         {resolvedIcon ? (
@@ -89,18 +87,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-  },
-  gradientBackground: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    borderRadius: Radius.pill,
-    experimental_backgroundImage: PrimaryGradient,
-  },
-  dangerGradientBackground: {
-    experimental_backgroundImage: DangerGradient,
   },
   disabled: {
     backgroundColor: AppColors.neutralSoft,

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
+import { GradientFill } from '@/components/GradientFill';
 import { AppColors, AppFonts } from '@/constants/app-theme';
 import { AppIcon } from '@/components/AppIcon';
 import { useAuth } from '@/context/AuthContext';
@@ -70,7 +71,6 @@ const PAGE_TRANSITION = {
   animationTypeForReplace: 'push',
   contentStyle: {
     backgroundColor: '#E2F1FF',
-    experimental_backgroundImage: 'linear-gradient(180deg, #BFE4FF 0%, #E2F1FF 50%, #C7E5FF 100%)',
   },
 } as const;
 
@@ -112,8 +112,8 @@ export default function AppNavigator() {
       style={{
         flex: 1,
         backgroundColor: '#E2F1FF',
-        experimental_backgroundImage: 'linear-gradient(180deg, #BFE4FF 0%, #E2F1FF 50%, #C7E5FF 100%)',
       }}>
+      <GradientFill variant="page" />
       <StatusBar style="dark" />
       <Stack
         screenOptions={{

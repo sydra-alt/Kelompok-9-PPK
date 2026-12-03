@@ -11,8 +11,9 @@ import { AppButton } from '@/components/AppButton';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
+import { GradientFill } from '@/components/GradientFill';
 import { LoadingState } from '@/components/LoadingState';
-import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
+import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useStudentBillingData } from '@/hooks/use-student-billing-data';
@@ -120,6 +121,7 @@ export default function StudentFinesScreen() {
             />
           ) : null}
           <View style={styles.summaryCard}>
+            <GradientFill variant="primary" />
             <Text style={styles.eyebrow}>TAGIHAN PRAKTIKUM</Text>
             <Text style={styles.summaryAmount}>{formatRupiah(pendingTotal)}</Text>
             <Text style={styles.summaryCaption}>
@@ -199,7 +201,7 @@ function Detail({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   listContent: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: Spacing.three, paddingBottom: Spacing.six },
   header: { gap: Spacing.three, marginBottom: Spacing.three },
-  summaryCard: { backgroundColor: AppColors.primary, experimental_backgroundImage: HeroGradient, borderRadius: Radius.xl, padding: Spacing.four, gap: Spacing.two, ...CardShadow },
+  summaryCard: { overflow: 'hidden', backgroundColor: AppColors.primary, borderRadius: Radius.xl, padding: Spacing.four, gap: Spacing.two, ...CardShadow },
   eyebrow: { color: 'rgba(255,255,255,0.75)', fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   summaryAmount: { color: AppColors.textOnPrimary, fontSize: 28, fontWeight: '800' },
   summaryCaption: { color: 'rgba(255,255,255,0.88)', fontSize: 13, lineHeight: 19 },

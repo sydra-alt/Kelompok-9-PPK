@@ -17,6 +17,7 @@ import { AppIcon } from '@/components/AppIcon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
+import { GradientFill } from '@/components/GradientFill';
 import { LoadingState } from '@/components/LoadingState';
 import { PermissionDecisionModal } from '@/components/PermissionDecisionModal';
 import { AiSentimentChip, PermissionStatusBadge } from '@/components/PermissionStatusBadge';
@@ -197,6 +198,7 @@ export default function AssistantHomeScreen() {
           <View style={styles.header}>
             {/* Profil Asisten */}
             <View style={styles.profileCard}>
+              <GradientFill variant="primary" />
               <View style={styles.profileRow}>
                 <View style={styles.avatar}>
                   <Text style={styles.avatarText}>{getInitials(assistantName)}</Text>
@@ -213,7 +215,7 @@ export default function AssistantHomeScreen() {
                   style={styles.logoutButton}
                   accessibilityRole="button"
                   accessibilityLabel="Keluar Akun">
-                  <View pointerEvents="none" style={styles.logoutGradient} />
+                  <GradientFill variant="danger" />
                   <AppIcon name="logout" size={14} color={AppColors.textOnPrimary} />
                   <Text style={styles.logoutText}>Keluar</Text>
                 </Pressable>
@@ -579,8 +581,8 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   profileCard: {
+    overflow: 'hidden',
     backgroundColor: AppColors.primary,
-    experimental_backgroundImage: HeroGradient,
     borderRadius: Radius.xl,
     padding: Spacing.four,
     gap: Spacing.four,
@@ -641,10 +643,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: Radius.pill,
-  },
-  logoutGradient: {
-    ...StyleSheet.absoluteFill,
-    experimental_backgroundImage: `linear-gradient(135deg, ${AppColors.dangerGradientStart} 0%, ${AppColors.dangerGradientEnd} 100%)`,
+    backgroundColor: AppColors.danger,
   },
   logoutText: {
     color: AppColors.textOnPrimary,

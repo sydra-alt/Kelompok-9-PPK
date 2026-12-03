@@ -6,7 +6,8 @@ import { AppText as Text } from '@/components/app-text';
 import { PERMISSION_STATUS_META } from '@/components/PermissionStatusBadge';
 import { AppIcon } from '@/components/AppIcon';
 import { StatusBadge } from '@/components/StatusBadge';
-import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
+import { GradientFill } from '@/components/GradientFill';
+import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import type { AttendanceStatus, PermissionStatus, PracticeSession } from '@/types';
 import { formatDate, formatTimeRange } from '@/utils/format';
@@ -64,7 +65,9 @@ export function SessionCard({
         (highlighted || effectiveStatus === 'open') && styles.cardHighlighted,
         pressStyle,
       ]}>
-      <View style={[styles.accentBar, (highlighted || effectiveStatus === 'open') && styles.accentBarOpen]} />
+      <View style={[styles.accentBar, (highlighted || effectiveStatus === 'open') && styles.accentBarOpen]}>
+        {(highlighted || effectiveStatus === 'open') ? <GradientFill variant="primary" /> : null}
+      </View>
       <View style={styles.body}>
         <View style={styles.headerRow}>
           <View style={styles.titleBlock}>
@@ -146,7 +149,6 @@ const styles = StyleSheet.create({
   },
   accentBarOpen: {
     backgroundColor: AppColors.primary,
-    experimental_backgroundImage: HeroGradient,
   },
   body: {
     flex: 1,

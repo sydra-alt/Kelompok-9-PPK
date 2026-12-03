@@ -29,6 +29,7 @@ import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
 import { FeedbackToastLayer } from '@/components/FeedbackToastProvider';
+import { GradientFill } from '@/components/GradientFill';
 import { LabFormModal } from '@/components/LabFormModal';
 import { LoadingState } from '@/components/LoadingState';
 import { SessionCard } from '@/components/SessionCard';
@@ -1019,6 +1020,7 @@ export default function AslabHomeScreen() {
               />
             ) : null}
             <View style={styles.profileCard}>
+              <GradientFill variant="primary" />
               <View style={styles.profileRow}>
                 <View style={styles.avatar}>
                   <Text style={styles.avatarText}>{getInitials(profile.name)}</Text>
@@ -1031,7 +1033,7 @@ export default function AslabHomeScreen() {
                   </Text>
                 </View>
                 <Pressable onPress={() => void logout()} style={styles.logout}>
-                  <View pointerEvents="none" style={styles.logoutGradient} />
+                  <GradientFill variant="danger" />
                   <AppIcon name="logout" size={14} color={AppColors.textOnPrimary} />
                   <Text style={styles.logoutText}>Keluar</Text>
                 </Pressable>
@@ -1795,15 +1797,14 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: AppColors.background },
   listContent: { width: '100%', maxWidth: 760, alignSelf: 'center', padding: Spacing.three, paddingBottom: Spacing.six },
   header: { gap: Spacing.three, marginBottom: Spacing.three },
-  profileCard: { backgroundColor: AppColors.primary, experimental_backgroundImage: HeroGradient, borderRadius: Radius.xl, padding: Spacing.four, gap: Spacing.four },
+  profileCard: { overflow: 'hidden', backgroundColor: AppColors.primary, borderRadius: Radius.xl, padding: Spacing.four, gap: Spacing.four },
   profileRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   avatar: { width: 52, height: 52, borderRadius: Radius.pill, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: AppColors.textOnPrimary, fontSize: 18, fontWeight: '800' },
   greeting: { color: 'rgba(255,255,255,.8)', fontSize: 12 },
   name: { color: AppColors.textOnPrimary, fontSize: 19, fontWeight: '800' },
   meta: { color: 'rgba(255,255,255,.85)', fontSize: 12 },
-  logout: { position: 'relative', overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 9, borderRadius: Radius.pill },
-  logoutGradient: { ...StyleSheet.absoluteFill, experimental_backgroundImage: `linear-gradient(135deg, ${AppColors.dangerGradientStart} 0%, ${AppColors.dangerGradientEnd} 100%)` },
+  logout: { position: 'relative', overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 9, borderRadius: Radius.pill, backgroundColor: AppColors.danger },
   logoutText: { color: AppColors.textOnPrimary, fontWeight: '700' },
   statsRow: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1, minHeight: 72, backgroundColor: 'rgba(255,255,255,.16)', borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', gap: 2 },

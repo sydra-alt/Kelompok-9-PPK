@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
+import { GradientFill } from '@/components/GradientFill';
 import { ConfirmActionModal } from '@/components/ConfirmActionModal';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { EmptyState } from '@/components/EmptyState';
@@ -19,7 +20,7 @@ import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
 import { LoadingState } from '@/components/LoadingState';
 import { SessionDetailsCard } from '@/components/SessionDetailsCard';
 import { SessionFormModal } from '@/components/SessionFormModal';
-import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
+import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAssistantData } from '@/context/AssistantDataContext';
 import { useAuth } from '@/context/AuthContext';
@@ -332,6 +333,7 @@ export default function AssistantSessionManagementScreen() {
             effectiveStatus !== 'open' && styles.qrActionDisabled,
             pressed && styles.qrFabPressed,
           ]}>
+          <GradientFill variant="primary" />
           <AppIcon name="qr" size={20} color={AppColors.textOnPrimary} />
           <Text style={styles.qrFabText}>QR</Text>
         </Pressable>
@@ -398,10 +400,9 @@ const styles = StyleSheet.create({
   statusActionShadow: { flex: 1, borderRadius: Radius.pill, elevation: 8, ...CardShadow },
   statusAction: { flex: 1 },
   qrAction: {
-    minHeight: 48, borderRadius: Radius.pill, paddingHorizontal: Spacing.three,
+    minHeight: 48, overflow: 'hidden', borderRadius: Radius.pill, paddingHorizontal: Spacing.three,
     flexDirection: 'row', alignItems: 'center', gap: 8,
     backgroundColor: AppColors.primary,
-    experimental_backgroundImage: HeroGradient,
     borderWidth: 1.5,
     borderColor: AppColors.modalSurface,
     elevation: 8,

@@ -45,6 +45,12 @@ export const Radius = {
   pill: 999,
 } as const;
 
+export const PrimaryGradientColors = ['#9B72FF', '#658EFF', '#51A7FF'] as const;
+export const SuccessGradientColors = ['#34D399', '#14B8A6'] as const;
+export const WarningGradientColors = ['#FBBF24', '#F59E0B'] as const;
+export const DangerGradientColors = ['#FF4D7A', '#FF2A61'] as const;
+export const PageGradientColors = ['#BFE4FF', '#E2F1FF', '#C7E5FF'] as const;
+
 export const HeroGradient = 'linear-gradient(135deg, #9B72FF 0%, #658EFF 55%, #51A7FF 100%)';
 export const PrimaryGradient = HeroGradient;
 export const SuccessGradient = 'linear-gradient(135deg, #34D399 0%, #14B8A6 100%)';

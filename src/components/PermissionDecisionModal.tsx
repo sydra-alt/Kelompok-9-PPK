@@ -14,7 +14,8 @@ import { AppText as Text, AppTextInput as TextInput } from '@/components/app-tex
 import { AiSentimentChip, PermissionStatusBadge } from '@/components/PermissionStatusBadge';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
-import { AppColors, DangerGradient, Radius, SuccessGradient } from '@/constants/app-theme';
+import { GradientFill } from '@/components/GradientFill';
+import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import type { PermissionRequest, PermissionStatus } from '@/types';
 import { formatDate } from '@/utils/format';
@@ -143,6 +144,7 @@ function PermissionDecisionContent({
                   disabled={submitting}
                   style={[styles.rejectButton, submitting && styles.disabled]}
                   accessibilityRole="button">
+                  <GradientFill variant="danger" />
                   <Text style={styles.rejectText}>{submitting ? 'Menyimpan...' : 'Tolak'}</Text>
                 </Pressable>
                 <Pressable
@@ -150,6 +152,7 @@ function PermissionDecisionContent({
                   disabled={submitting}
                   style={[styles.approveButton, submitting && styles.disabled]}
                   accessibilityRole="button">
+                  <GradientFill variant="success" />
                   <Text style={styles.approveText}>{submitting ? 'Menyimpan...' : 'Setujui'}</Text>
                 </Pressable>
               </>
@@ -190,9 +193,9 @@ const styles = StyleSheet.create({
   cancelButton: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, borderWidth: 1, borderColor: AppColors.border },
   closeButton: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, borderWidth: 1, borderColor: AppColors.border },
   cancelText: { color: AppColors.text, fontSize: 13, fontWeight: '700' },
-  rejectButton: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, backgroundColor: AppColors.danger, experimental_backgroundImage: DangerGradient },
+  rejectButton: { flex: 1, minHeight: 46, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, backgroundColor: AppColors.danger },
   rejectText: { color: AppColors.textOnPrimary, fontSize: 13, fontWeight: '800' },
-  approveButton: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, backgroundColor: AppColors.success, experimental_backgroundImage: SuccessGradient },
+  approveButton: { flex: 1, minHeight: 46, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, backgroundColor: AppColors.success },
   approveText: { color: AppColors.textOnPrimary, fontSize: 13, fontWeight: '800' },
   disabled: { opacity: 0.6 },
 });

@@ -1,7 +1,8 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { AppIcon } from '@/components/AppIcon';
-import { AppColors, Radius, SuccessGradient } from '@/constants/app-theme';
+import { GradientFill } from '@/components/GradientFill';
+import { AppColors, Radius } from '@/constants/app-theme';
 
 interface CheckCircleBadgeProps {
   size?: number;
@@ -27,6 +28,7 @@ export function CheckCircleBadge({
         },
         style,
       ]}>
+      <GradientFill variant="success" />
       <AppIcon name="check" size={resolvedIconSize} color={AppColors.textOnPrimary} />
     </View>
   );
@@ -34,9 +36,9 @@ export function CheckCircleBadge({
 
 const styles = StyleSheet.create({
   circle: {
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: AppColors.success,
-    experimental_backgroundImage: SuccessGradient,
   },
 });

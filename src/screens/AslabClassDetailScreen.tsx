@@ -35,6 +35,7 @@ import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
 import { FeedbackToastLayer } from '@/components/FeedbackToastProvider';
+import { GradientFill } from '@/components/GradientFill';
 import { LoadingState } from '@/components/LoadingState';
 import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
@@ -551,6 +552,7 @@ export default function AslabClassDetailScreen() {
       ) : null}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.classCard}>
+          <GradientFill variant="primary" />
           <Text style={styles.className}>{classItem.name}</Text>
           <Text style={styles.course}>{classItem.practicalName}</Text>
           <Text style={styles.meta}>Laboratorium: {classItem.labName ?? 'Belum ditentukan'}</Text>
@@ -885,7 +887,7 @@ function MemberCard({
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: AppColors.background },
   content: { width: '100%', maxWidth: 760, alignSelf: 'center', padding: Spacing.three, paddingBottom: Spacing.six, gap: Spacing.three },
-  classCard: { backgroundColor: AppColors.primary, experimental_backgroundImage: HeroGradient, borderRadius: Radius.xl, padding: Spacing.four, gap: Spacing.two, ...CardShadow },
+  classCard: { overflow: 'hidden', backgroundColor: AppColors.primary, borderRadius: Radius.xl, padding: Spacing.four, gap: Spacing.two, ...CardShadow },
   classActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.two },
   classActionButton: { flex: 1 },
   deleteClassButton: {

@@ -13,10 +13,11 @@ import { AppIcon } from '@/components/AppIcon';
 import { CheckCircleBadge } from '@/components/CheckCircleBadge';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
+import { GradientFill } from '@/components/GradientFill';
 import { LoadingState } from '@/components/LoadingState';
 import { RolePageHeader } from '@/components/RolePageHeader';
 import { SessionCard } from '@/components/SessionCard';
-import { AppColors, CardShadow, DangerGradient, HeroGradient, Radius, SuccessGradient } from '@/constants/app-theme';
+import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useStudentData } from '@/context/StudentDataContext';
@@ -125,6 +126,7 @@ export default function StudentHomeScreen() {
         />
 
         <View style={styles.greetingCard}>
+          <GradientFill variant="primary" />
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{getInitials(profile?.name ?? 'P')}</Text>
           </View>
@@ -153,6 +155,7 @@ export default function StudentHomeScreen() {
           </View>
           {unpaidFineCount > 0 ? (
             <View style={styles.billingBadge}>
+              <GradientFill variant="danger" />
               <Text style={styles.billingBadgeText}>{unpaidFineCount}</Text>
             </View>
           ) : (
@@ -178,7 +181,7 @@ export default function StudentHomeScreen() {
           </View>
           {upcomingSession?.status === 'open' ? (
             <View style={styles.openPill}>
-              <View style={styles.openDot} />
+              <View style={styles.openDot}><GradientFill variant="success" /></View>
               <Text style={styles.openText}>Berlangsung</Text>
             </View>
           ) : null}
@@ -318,6 +321,7 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   greetingCard: {
+    overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-start',
@@ -325,7 +329,6 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     borderRadius: Radius.lg,
     backgroundColor: AppColors.primary,
-    experimental_backgroundImage: HeroGradient,
     ...CardShadow,
   },
   greetingCopy: { flex: 1, gap: 3 },
@@ -372,6 +375,7 @@ const styles = StyleSheet.create({
   billingCopy: { flex: 1 },
   billingTitle: { color: AppColors.text, fontSize: 13, fontWeight: '800' },
   billingBadge: {
+    overflow: 'hidden',
     minWidth: 22,
     height: 22,
     paddingHorizontal: 6,
@@ -379,7 +383,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: Radius.pill,
     backgroundColor: AppColors.danger,
-    experimental_backgroundImage: DangerGradient,
   },
   billingBadgeText: { color: AppColors.textOnPrimary, fontSize: 11, fontWeight: '800' },
   summaryCard: {
@@ -413,7 +416,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     backgroundColor: AppColors.successSoft,
   },
-  openDot: { width: 6, height: 6, borderRadius: Radius.pill, backgroundColor: AppColors.success, experimental_backgroundImage: SuccessGradient },
+  openDot: { width: 6, height: 6, overflow: 'hidden', borderRadius: Radius.pill, backgroundColor: AppColors.success },
   openText: { color: AppColors.success, fontSize: 10, fontWeight: '800' },
   emptyCard: {
     padding: Spacing.two,

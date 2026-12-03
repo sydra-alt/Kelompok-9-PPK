@@ -26,7 +26,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText as Text } from '@/components/app-text';
 import { CheckCircleBadge } from '@/components/CheckCircleBadge';
-import { AppColors, DangerGradient, Radius, SuccessGradient } from '@/constants/app-theme';
+import { GradientFill } from '@/components/GradientFill';
+import { AppColors, Radius } from '@/constants/app-theme';
 import { AppIcon } from '@/components/AppIcon';
 import { Spacing } from '@/constants/theme';
 import type { FeedbackType } from '@/components/FeedbackBanner';
@@ -242,15 +243,12 @@ function FeedbackToastHost({
             <AppIcon name="close" size={18} color={meta.color} />
           </Pressable>
           <View pointerEvents="none" style={styles.progressTrack}>
-            <Animated.View
-              style={[
-                styles.progressFill,
-                { backgroundColor: meta.color },
-                feedback.type === 'success' && { experimental_backgroundImage: SuccessGradient },
-                feedback.type === 'error' && { experimental_backgroundImage: DangerGradient },
-                progressStyle,
-              ]}
-            />
+            <Animated.View style={[styles.progressFill, { backgroundColor: meta.color }, progressStyle]}>
+              {feedback.type === 'success' ? <GradientFill variant="success" /> : null}
+              {feedback.type === 'warning' ? <GradientFill variant="warning" /> : null}
+              {feedback.type === 'error' ? <GradientFill variant="danger" /> : null}
+              {feedback.type === 'info' ? <GradientFill variant="primary" /> : null}
+            </Animated.View>
           </View>
         </View>
       </Animated.View>
@@ -308,5 +306,5 @@ const styles = StyleSheet.create({
     height: 3,
     backgroundColor: 'rgba(0, 0, 0, 0.08)',
   },
-  progressFill: { height: '100%', alignSelf: 'flex-start' },
+  progressFill: { height: '100%', alignSelf: 'flex-start', overflow: 'hidden' },
 });

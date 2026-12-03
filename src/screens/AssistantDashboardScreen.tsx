@@ -15,7 +15,8 @@ import { RolePageHeader } from '@/components/RolePageHeader';
 import { SessionCard } from '@/components/SessionCard';
 import { AppIcon } from '@/components/AppIcon';
 import { CheckCircleBadge } from '@/components/CheckCircleBadge';
-import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
+import { GradientFill } from '@/components/GradientFill';
+import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAssistantData } from '@/context/AssistantDataContext';
 import { useAuth } from '@/context/AuthContext';
@@ -53,6 +54,7 @@ export default function AssistantDashboardScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <ConnectionBanner isOffline={isOffline} fromCache={fromCache} error={error} onRetry={retry} />
         <View style={styles.greetingCard}>
+          <GradientFill variant="primary" />
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{getInitials(profile?.name ?? 'Asisten')}</Text>
           </View>
@@ -194,7 +196,7 @@ function ActivityRow({ icon, title, subtitle, color }: { icon: 'check' | 'permis
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: 'transparent' },
   content: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three, paddingBottom: 32 },
-  greetingCard: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.lg, backgroundColor: AppColors.primary, experimental_backgroundImage: HeroGradient, ...CardShadow },
+  greetingCard: { overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.lg, backgroundColor: AppColors.primary, ...CardShadow },
   greetingCopy: { flex: 1 },
   eyebrow: { color: 'rgba(255,255,255,0.82)', fontSize: 10, fontWeight: '800', letterSpacing: 0.7 },
   title: { marginTop: 4, color: AppColors.textOnPrimary, fontSize: 21, fontWeight: '800' },

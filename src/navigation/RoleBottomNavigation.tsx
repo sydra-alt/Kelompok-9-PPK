@@ -8,7 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText as Text } from '@/components/app-text';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
-import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
+import { GradientFill } from '@/components/GradientFill';
+import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 
 type Role = 'praktikan' | 'asisten';
@@ -89,6 +90,7 @@ export function RoleBottomNavigation({
           accessibilityLabel="Scan QR presensi"
           onPress={() => router.push('/student/scan')}
           style={({ pressed }) => [styles.scanFab, pressed && styles.pressed]}>
+          <GradientFill variant="primary" />
           <AppIcon name="qr" size={19} color={AppColors.textOnPrimary} />
           <Text style={styles.scanFabLabel}>Scan QR</Text>
         </Pressable>
@@ -146,13 +148,13 @@ const styles = StyleSheet.create({
     right: Spacing.three,
     top: -62,
     minHeight: 48,
+    overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.pill,
     backgroundColor: AppColors.primary,
-    experimental_backgroundImage: HeroGradient,
     borderWidth: 1.5,
     borderColor: AppColors.modalSurface,
     elevation: 6,
