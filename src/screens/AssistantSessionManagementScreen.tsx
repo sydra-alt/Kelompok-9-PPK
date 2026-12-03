@@ -138,8 +138,8 @@ export default function AssistantSessionManagementScreen() {
       );
       const baseMessage =
         pendingAction === 'open'
-          ? 'Sesi berhasil dibuka. Praktikan sekarang dapat melakukan presensi secara real-time.'
-          : 'Sesi berhasil ditutup. Praktikan tidak dapat lagi melakukan presensi untuk sesi ini.';
+          ? 'Sesi dibuka. Praktikan sudah dapat melakukan presensi.'
+          : 'Sesi ditutup.';
       setFeedback(
         buildNotificationFeedback(
           pendingAction === 'open' ? 'Sesi Dibuka' : 'Sesi Ditutup',

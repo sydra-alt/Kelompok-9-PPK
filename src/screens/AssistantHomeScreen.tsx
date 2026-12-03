@@ -124,7 +124,7 @@ export default function AssistantHomeScreen() {
     try {
       await registerPushToken(profile.uid);
       setNotificationPermissionGranted(true);
-      setNotificationFeedback({ type: 'success', message: 'Token notifikasi asisten berhasil didaftarkan pada perangkat ini.' });
+      setNotificationFeedback({ type: 'success', message: 'Notifikasi berhasil diaktifkan di perangkat ini.' });
     } catch (error) {
       const message = getErrorMessage(error, 'Pendaftaran notifikasi gagal. Coba lagi.');
       setNotificationFeedback({ type: 'error', message });

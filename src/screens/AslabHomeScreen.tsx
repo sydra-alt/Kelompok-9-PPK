@@ -770,7 +770,7 @@ export default function AslabHomeScreen() {
       setFeedback({
         type: 'success',
         title: 'Berhasil',
-        message: `Laboratorium ${deleteConfirm.item.name}, ${deleteConfirm.classCount} kelas, dan ${deleteConfirm.sessionCount} sesi beserta data operasionalnya dihapus. Akun Firebase pengguna tetap dipertahankan.`,
+        message: `Laboratorium ${deleteConfirm.item.name} (${deleteConfirm.classCount} kelas, ${deleteConfirm.sessionCount} sesi) berhasil dihapus.`,
       });
       setDeleteConfirm(null);
     } catch (reason) {

@@ -107,9 +107,6 @@ export default function StudentPermissionsScreen() {
 
           <View style={styles.summaryCard}>
             <Text style={styles.summaryTitle}>Status Pengajuan Izin</Text>
-            <Text style={styles.summarySubtitle}>
-              Perubahan keputusan oleh asisten akan langsung tampil secara real-time.
-            </Text>
             <View style={styles.summaryRow}>
               <SummaryCell value={pendingCount} label="Menunggu" color={AppColors.warning} />
               <SummaryCell value={approvedCount} label="Disetujui" color={AppColors.success} />

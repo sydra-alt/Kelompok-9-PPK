@@ -115,7 +115,7 @@ export default function NotificationInboxScreen() {
       setFeedback({
         type: 'success',
         title: 'Notifikasi aktif',
-        message: 'Perangkat ini sudah terdaftar untuk menerima notifikasi TAKTIS.',
+        message: 'Notifikasi aktif di perangkat ini.',
       });
     } catch (error: unknown) {
       setFeedback({

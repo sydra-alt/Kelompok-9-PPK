@@ -174,7 +174,6 @@ export default function StudentHomeScreen() {
         <View style={styles.sectionHeading}>
           <View>
             <Text style={styles.sectionTitle}>Praktikum Berikutnya</Text>
-            <Text style={styles.sectionHint}>Jadwal terdekat dari kelas yang kamu ikuti.</Text>
           </View>
           {upcomingSession?.status === 'open' ? (
             <View style={styles.openPill}>
@@ -215,7 +214,6 @@ export default function StudentHomeScreen() {
           <View style={styles.activityHeader}>
             <View>
               <Text style={styles.sectionTitle}>Aktivitas Terbaru</Text>
-              <Text style={styles.sectionHint}>Catatan presensi dan izinmu.</Text>
             </View>
             <Pressable
               accessibilityRole="button"

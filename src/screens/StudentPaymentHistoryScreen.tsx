@@ -10,8 +10,8 @@ import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useStudentBillingData } from '@/hooks/use-student-billing-data';
 import { navigateTo } from '@/navigation/AppNavigator';
-import type { PaymentTransaction } from '@/types/payments';
-import { formatDateTime } from '@/utils/format';
+import type { FineRecord, PaymentTransaction } from '@/types/payments';
+import { formatDate, formatDateTime } from '@/utils/format';
 
 const formatRupiah = (amount: number) =>
   new Intl.NumberFormat('id-ID', {
@@ -35,7 +35,8 @@ const STATUS_COLORS: Record<PaymentTransaction['status'], { color: string; backg
 export default function StudentPaymentHistoryScreen() {
   const { profile } = useAuth();
   const studentId = profile?.role === 'praktikan' ? profile.uid : undefined;
-  const { transactions, loading, error, fromCache, isOffline, retry } = useStudentBillingData(studentId);
+  const { fines, transactions, loading, error, fromCache, isOffline, retry } = useStudentBillingData(studentId);
+  const fineById = new Map(fines.map((fine) => [fine.id, fine]));
 
   if (!studentId) {
     return (
@@ -74,17 +75,13 @@ export default function StudentPaymentHistoryScreen() {
       ListHeaderComponent={
         <View style={styles.header}>
           <ConnectionBanner isOffline={isOffline} fromCache={fromCache} error={error} onRetry={retry} />
-          <View style={styles.summaryCard}>
-            <Text style={styles.summaryTitle}>Riwayat Pembayaran</Text>
-            <Text style={styles.summaryText}>
-              Status pembayaran diperbarui setelah transaksi dikonfirmasi. Menutup halaman checkout tidak berarti pembayaran berhasil.
-            </Text>
-          </View>
           <AppButton title="Kembali ke Tagihan" variant="secondary" onPress={navigateTo.studentFines} />
           <Text style={styles.sectionTitle}>Semua Transaksi</Text>
         </View>
       }
-      renderItem={({ item }) => <TransactionCard transaction={item} />}
+      renderItem={({ item }) => (
+        <TransactionCard transaction={item} fine={fineById.get(item.fineId)} />
+      )}
       ListEmptyComponent={
         <EmptyState
           icon="🧾"
@@ -98,14 +95,16 @@ export default function StudentPaymentHistoryScreen() {
   );
 }
 
-function TransactionCard({ transaction }: { transaction: PaymentTransaction }) {
+function TransactionCard({ transaction, fine }: { transaction: PaymentTransaction; fine?: FineRecord }) {
   const status = STATUS_COLORS[transaction.status];
   return (
     <View style={styles.transactionCard}>
       <View style={styles.topRow}>
         <View style={styles.transactionHeading}>
-          <Text style={styles.transactionTitle}>{transaction.sessionId || 'Pembayaran denda'}</Text>
-          <Text style={styles.transactionMeta}>Order {transaction.orderId}</Text>
+          <Text style={styles.transactionTitle}>{fine?.practicalName || 'Pembayaran denda'}</Text>
+          <Text style={styles.transactionMeta}>
+            {fine?.sessionDate ? `${formatDate(fine.sessionDate)} • ` : ''}Order {transaction.orderId}
+          </Text>
         </View>
         <View style={[styles.badge, { backgroundColor: status.background }]}>
           <Text style={[styles.badgeText, { color: status.color }]}>{STATUS_LABELS[transaction.status]}</Text>

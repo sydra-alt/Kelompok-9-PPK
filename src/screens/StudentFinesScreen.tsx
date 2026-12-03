@@ -43,7 +43,6 @@ export default function StudentFinesScreen() {
   const { fines, loading, error, fromCache, isOffline, retry } = useStudentBillingData(studentId);
   const [payingFineId, setPayingFineId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
-  const [configNoticeDismissed, setConfigNoticeDismissed] = useState(false);
   const checkoutConfigured = isBackendApiConfigured();
 
   if (!studentId) {
@@ -76,16 +75,11 @@ export default function StudentFinesScreen() {
 
   const pendingFines = fines.filter((fine) => fine.status === 'pending');
   const pendingTotal = pendingFines.reduce((total, fine) => total + fine.amount, 0);
-  const visibleFeedback = feedback ?? (
-    !checkoutConfigured && !configNoticeDismissed
-      ? { type: 'info' as const, message: 'Daftar tagihan tetap tersedia. Pembayaran aktif setelah backend pembayaran dikonfigurasi.' }
-      : null
-  );
 
   const handleCheckout = async (fine: FineRecord) => {
     if (payingFineId) return;
     if (!checkoutConfigured) {
-      setFeedback({ type: 'info', message: 'Checkout belum tersedia sampai backend pembayaran dikonfigurasi.' });
+      setFeedback({ type: 'info', message: 'Pembayaran online sedang tidak tersedia.' });
       return;
     }
 
@@ -99,7 +93,7 @@ export default function StudentFinesScreen() {
       await WebBrowser.openBrowserAsync(checkout.redirectUrl);
       setFeedback({
         type: 'info',
-        message: 'Checkout ditutup. Status tagihan akan berubah setelah backend menerima dan memverifikasi webhook pembayaran.',
+        message: 'Halaman pembayaran ditutup. Status tagihan akan diperbarui otomatis setelah pembayaran terkonfirmasi.',
       });
     } catch (cause) {
       setFeedback({ type: 'error', message: getErrorMessage(cause, 'Checkout gagal dibuka. Coba lagi.') });
@@ -117,22 +111,21 @@ export default function StudentFinesScreen() {
       ListHeaderComponent={
         <View style={styles.header}>
           <ConnectionBanner isOffline={isOffline} fromCache={fromCache} error={error} onRetry={retry} />
-          {visibleFeedback ? (
+          {feedback ? (
             <FeedbackBanner
-              type={visibleFeedback.type}
-              title={visibleFeedback.type === 'error' ? 'Checkout gagal' : visibleFeedback.type === 'success' ? 'Berhasil' : 'Informasi'}
-              message={visibleFeedback.message}
-              onClose={() => {
-                if (feedback) setFeedback(null);
-                else setConfigNoticeDismissed(true);
-              }}
+              type={feedback.type}
+              title={feedback.type === 'error' ? 'Checkout gagal' : feedback.type === 'success' ? 'Berhasil' : 'Informasi'}
+              message={feedback.message}
+              onClose={() => setFeedback(null)}
             />
           ) : null}
           <View style={styles.summaryCard}>
             <Text style={styles.eyebrow}>TAGIHAN PRAKTIKUM</Text>
             <Text style={styles.summaryAmount}>{formatRupiah(pendingTotal)}</Text>
             <Text style={styles.summaryCaption}>
-              {pendingFines.length} tagihan belum dibayar • Status diperbarui dari backend.
+              {pendingFines.length > 0
+                ? `${pendingFines.length} tagihan belum dibayar`
+                : 'Semua tagihan sudah lunas'}
             </Text>
           </View>
           <AppButton

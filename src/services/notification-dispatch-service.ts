@@ -415,27 +415,19 @@ export function hasScheduleChanged(
   return false;
 }
 
-/** Menyusun umpan balik UI gabungan hasil tulis Firestore dan status pengiriman notifikasi. */
+/** Menyusun umpan balik UI dari hasil aksi utama dan error pengiriman notifikasi (jika ada). */
 export function buildNotificationFeedback(
   primaryTitle: string,
   primaryMessage: string,
   result: NotificationDispatchResult | null,
 ): { type: 'success' | 'info'; title: string; message: string } {
-  if (!result) {
-    return { type: 'success', title: primaryTitle, message: primaryMessage };
-  }
-
-  if (result.status === 'sent' || result.status === 'skipped-server-mode') {
+  if (result && (result.status === 'failed' || result.status === 'partial')) {
     return {
-      type: 'success',
+      type: 'info',
       title: primaryTitle,
-      message: `${primaryMessage}\nNotifikasi: ${result.message}`,
+      message: `${primaryMessage}\nCatatan notifikasi: ${result.message}`,
     };
   }
 
-  return {
-    type: 'info',
-    title: primaryTitle,
-    message: `${primaryMessage}\nCatatan notifikasi: ${result.message}`,
-  };
+  return { type: 'success', title: primaryTitle, message: primaryMessage };
 }
