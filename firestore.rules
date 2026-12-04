@@ -188,7 +188,7 @@ service cloud.firestore {
       allow create: if isLabAssistant()
         && request.resource.data.keys().hasAll([
           'name', 'practicalName', 'labId', 'labName', 'gracePeriodMinutes',
-          'assistantIds', 'createdAt', 'updatedAt'
+          'assistantIds'
         ])
         && request.resource.data.keys().hasOnly([
           'name', 'practicalName', 'labId', 'labName', 'gracePeriodMinutes',
@@ -198,8 +198,15 @@ service cloud.firestore {
         && request.resource.data.name.size() > 0
         && request.resource.data.practicalName is string
         && request.resource.data.practicalName.size() > 0
-        && exists(labPath(request.resource.data.labId))
-        && request.resource.data.labName == get(labPath(request.resource.data.labId)).data.name
+        && request.resource.data.labId is string
+        && request.resource.data.labName is string
+        && (
+          request.resource.data.labId == ''
+          || (
+            exists(labPath(request.resource.data.labId))
+            && request.resource.data.labName == get(labPath(request.resource.data.labId)).data.name
+          )
+        )
         && request.resource.data.gracePeriodMinutes is int
         && request.resource.data.gracePeriodMinutes >= 0
         && request.resource.data.gracePeriodMinutes <= 1440
@@ -207,8 +214,10 @@ service cloud.firestore {
           || (request.resource.data.lateFineAmount is int
             && request.resource.data.lateFineAmount >= 0))
         && request.resource.data.assistantIds is list
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time;
+        && (!('createdAt' in request.resource.data)
+          || request.resource.data.createdAt == request.time)
+        && (!('updatedAt' in request.resource.data)
+          || request.resource.data.updatedAt == request.time);
 
       allow update: if isLabAssistant()
         && request.resource.data.diff(resource.data).affectedKeys()
@@ -218,8 +227,15 @@ service cloud.firestore {
         && request.resource.data.name.size() > 0
         && request.resource.data.practicalName is string
         && request.resource.data.practicalName.size() > 0
-        && exists(labPath(request.resource.data.labId))
-        && request.resource.data.labName == get(labPath(request.resource.data.labId)).data.name
+        && request.resource.data.labId is string
+        && request.resource.data.labName is string
+        && (
+          request.resource.data.labId == ''
+          || (
+            exists(labPath(request.resource.data.labId))
+            && request.resource.data.labName == get(labPath(request.resource.data.labId)).data.name
+          )
+        )
         && request.resource.data.gracePeriodMinutes is int
         && request.resource.data.gracePeriodMinutes >= 0
         && request.resource.data.gracePeriodMinutes <= 1440
@@ -227,7 +243,7 @@ service cloud.firestore {
           || (request.resource.data.lateFineAmount is int
             && request.resource.data.lateFineAmount >= 0))
         && request.resource.data.assistantIds is list
-        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null)
         && request.resource.data.updatedAt == request.time;
 
       allow delete: if isLabAssistant();
