@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three, paddingBottom: 36 },
   profileCard: { alignItems: 'center', padding: Spacing.four, borderRadius: Radius.lg, backgroundColor: AppColors.surface, borderWidth: 1, borderColor: AppColors.border, ...CardShadow },
   avatar: { width: 76, height: 76, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: AppColors.primarySoft },
-  avatarText: { color: AppColors.primary, fontSize: 26, fontWeight: '800' },
+  avatarText: { color: AppColors.primary, fontSize: 26, fontWeight: '800', textAlign: 'center', includeFontPadding: false },
   name: { marginTop: Spacing.two, color: AppColors.text, fontSize: 20, fontWeight: '800' },
   role: { marginTop: 4, paddingHorizontal: 12, paddingVertical: 5, borderRadius: Radius.pill, color: AppColors.primaryDark, backgroundColor: AppColors.primarySoft, fontSize: 12, fontWeight: '700' },
   identifier: { marginTop: Spacing.two, color: AppColors.textMuted, fontSize: 13 },

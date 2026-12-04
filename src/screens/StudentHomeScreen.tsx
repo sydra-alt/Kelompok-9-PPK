@@ -153,19 +153,17 @@ export default function StudentHomeScreen() {
             <Text style={styles.billingTitle}>Tagihan Denda</Text>
             <Text style={styles.sectionHint}>
               {unpaidFineCount > 0
-                ? `${unpaidFineCount} tagihan belum dibayar · Ketuk untuk lihat`
-                : 'Tidak ada tagihan · Ketuk untuk lihat'}
+                ? `${unpaidFineCount} tagihan belum dibayar`
+                : 'Tidak ada tagihan yang belum dibayar'}
             </Text>
+            <Text style={styles.billingActionHint}>Ketuk untuk lihat</Text>
           </View>
-          <View style={styles.billingTrail}>
-            {unpaidFineCount > 0 ? (
-              <View style={styles.billingBadge}>
-                <GradientFill variant="danger" />
-                <Text style={styles.billingBadgeText}>{unpaidFineCount}</Text>
-              </View>
-            ) : null}
-            <AppIcon name="arrowRight" size={18} color={AppColors.primary} />
-          </View>
+          {unpaidFineCount > 0 ? (
+            <View style={styles.billingBadge}>
+              <GradientFill variant="danger" />
+              <Text style={styles.billingBadgeText}>{unpaidFineCount}</Text>
+            </View>
+          ) : null}
         </Pressable>
 
         <View style={styles.summaryCard}>
@@ -186,7 +184,6 @@ export default function StudentHomeScreen() {
           </View>
           {upcomingSession?.status === 'open' ? (
             <View style={styles.openPill}>
-              <View style={styles.openDot}><GradientFill variant="success" /></View>
               <Text style={styles.openText}>Berlangsung</Text>
             </View>
           ) : null}
@@ -358,7 +355,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.45)',
   },
-  avatarText: { color: AppColors.textOnPrimary, fontSize: 17, fontWeight: '800' },
+  avatarText: { color: AppColors.textOnPrimary, fontSize: 17, fontWeight: '800', textAlign: 'center', includeFontPadding: false },
   billingCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -378,10 +375,11 @@ const styles = StyleSheet.create({
     opacity: 0.85,
     transform: [{ scale: 0.99 }],
   },
-  billingTrail: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one + 2,
+  billingActionHint: {
+    marginTop: 2,
+    color: AppColors.primary,
+    fontSize: 11,
+    fontWeight: '700',
   },
   billingIcon: {
     width: 40,
@@ -406,7 +404,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     backgroundColor: AppColors.danger,
   },
-  billingBadgeText: { color: AppColors.textOnPrimary, fontSize: 11, fontWeight: '800' },
+  billingBadgeText: { color: AppColors.textOnPrimary, fontSize: 11, fontWeight: '800', textAlign: 'center', includeFontPadding: false },
   summaryCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -432,13 +430,11 @@ const styles = StyleSheet.create({
   openPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
     paddingHorizontal: 9,
     paddingVertical: 6,
     borderRadius: Radius.pill,
     backgroundColor: AppColors.successSoft,
   },
-  openDot: { width: 6, height: 6, overflow: 'hidden', borderRadius: Radius.pill, backgroundColor: AppColors.success },
   openText: { color: AppColors.success, fontSize: 10, fontWeight: '800' },
   emptyCard: {
     padding: Spacing.two,

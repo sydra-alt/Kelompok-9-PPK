@@ -122,6 +122,7 @@ export default function AppNavigator() {
           animationTypeForReplace: tabReplacementAnimation,
           headerStyle: { backgroundColor: '#E2F1FF' },
           headerTintColor: AppColors.primary,
+          headerTitleAlign: 'center',
           headerTitleStyle: { color: AppColors.text, fontFamily: AppFonts.bold, fontWeight: '700' },
           headerShadowVisible: false,
           contentStyle: PAGE_TRANSITION.contentStyle,

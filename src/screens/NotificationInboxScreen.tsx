@@ -10,9 +10,8 @@ import { FlatList,
 } from 'react-native';
 
 import { AppText as Text } from '@/components/app-text';
-import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
-import { CheckCircleBadge } from '@/components/CheckCircleBadge';
+import { DevicePromptModal } from '@/components/DevicePromptModal';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
@@ -31,6 +30,7 @@ export default function NotificationInboxScreen() {
   const [notifications, setNotifications] = useState<InboxNotification[]>([]);
   const [tokenRegistered, setTokenRegistered] = useState<boolean | null>(null);
   const [checkingRegistration, setCheckingRegistration] = useState(true);
+  const [promptDismissed, setPromptDismissed] = useState(false);
   const [activating, setActivating] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: FeedbackType;
@@ -132,31 +132,17 @@ export default function NotificationInboxScreen() {
   return (
     <View style={styles.root}>
       {feedback ? <FeedbackBanner {...feedback} onClose={() => setFeedback(null)} /> : null}
-      {tokenRegistered === false ? (
-        <View style={styles.activationCard}>
-          <View style={styles.activationCopy}>
-            <AppIcon name="notifications" size={20} color={AppColors.primary} />
-            <View style={styles.activationText}>
-              <Text style={styles.activationTitle}>Aktifkan notifikasi</Text>
-              <Text style={styles.activationMessage}>
-                Dapatkan kabar sesi, perubahan jadwal, dan keputusan izin di perangkat ini.
-              </Text>
-            </View>
-          </View>
-          <AppButton
-            title={activating ? 'Mengaktifkan...' : 'Aktifkan Notifikasi'}
-            icon="notifications"
-            disabled={activating || checkingRegistration}
-            onPress={() => void handleEnable()}
-          />
-        </View>
-      ) : null}
-      {tokenRegistered === true ? (
-        <View style={styles.statusRow}>
-          <CheckCircleBadge size={20} iconSize={12} />
-          <Text style={styles.statusText}>Notifikasi aktif di perangkat ini</Text>
-        </View>
-      ) : null}
+      <DevicePromptModal
+        visible={tokenRegistered === false && !promptDismissed}
+        icon="notifications"
+        title="Aktifkan Notifikasi"
+        message="Dapatkan kabar sesi, perubahan jadwal, tagihan, dan keputusan izin langsung di perangkat ini."
+        primaryLabel={activating ? 'Mengaktifkan...' : 'Aktifkan Notifikasi'}
+        primaryDisabled={activating || checkingRegistration}
+        onPrimaryPress={() => void handleEnable()}
+        secondaryLabel="Nanti Saja"
+        onDismiss={() => setPromptDismissed(true)}
+      />
 
       <FlatList
         data={notifications}
@@ -166,7 +152,7 @@ export default function NotificationInboxScreen() {
           notifications.length === 0 && styles.emptyContent,
         ]}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
-        ListHeaderComponent={
+        ListFooterComponent={
           notifications.length > 0 ? () => (
             <Text style={styles.retentionNote}>Notifikasi disimpan selama 7 hari.</Text>
           ) : undefined
@@ -209,32 +195,9 @@ function NotificationCard({ notification }: { notification: InboxNotification })
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: AppColors.background },
-  activationCard: {
-    gap: Spacing.two,
-    marginHorizontal: Spacing.three,
-    marginTop: Spacing.three,
-    padding: Spacing.three,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: AppColors.border,
-    backgroundColor: AppColors.surface,
-    ...CardShadow,
-  },
-  activationCopy: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two },
-  activationText: { flex: 1, gap: 3 },
-  activationTitle: { color: AppColors.text, fontSize: 15, fontWeight: '800' },
-  activationMessage: { color: AppColors.textMuted, fontSize: 12, lineHeight: 18 },
-  statusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one,
-    paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.three,
-  },
-  statusText: { color: AppColors.success, fontSize: 12, fontWeight: '700' },
-  listContent: { padding: Spacing.three, paddingTop: Spacing.two },
+  listContent: { padding: Spacing.three, paddingTop: Spacing.two, paddingBottom: Spacing.five },
   emptyContent: { flexGrow: 1, justifyContent: 'center' },
-  retentionNote: { color: AppColors.textMuted, fontSize: 12, marginBottom: Spacing.two },
+  retentionNote: { color: AppColors.textMuted, fontSize: 12, textAlign: 'center', marginTop: Spacing.three },
   separator: { height: Spacing.two },
   notificationCard: {
     flexDirection: 'row',

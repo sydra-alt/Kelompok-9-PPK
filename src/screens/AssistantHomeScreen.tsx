@@ -15,6 +15,7 @@ import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { DevicePromptModal } from '@/components/DevicePromptModal';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
 import { GradientFill } from '@/components/GradientFill';
@@ -99,6 +100,7 @@ export default function AssistantHomeScreen() {
   const [notificationFeedback, setNotificationFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [notificationSettingsAvailable, setNotificationSettingsAvailable] = useState(false);
   const [notificationPermissionGranted, setNotificationPermissionGranted] = useState<boolean | null>(null);
+  const [notificationPromptDismissed, setNotificationPromptDismissed] = useState(false);
   const visibleFeedback = feedback ?? (notificationFeedback
     ? {
         type: notificationFeedback.type,
@@ -261,29 +263,30 @@ export default function AssistantHomeScreen() {
               onPress={navigateTo.labsMap}
             />
 
-            <View style={styles.notificationCard}>
-              <Text style={styles.notificationTitle}>Notifikasi Asisten</Text>
-              <Text style={styles.notificationHint}>
-                {notificationPermissionGranted === true
-                  ? 'Notifikasi aktif di perangkat ini dan token akan terdaftar otomatis setiap login.'
-                  : 'Notifikasi akan aktif otomatis setelah izin perangkat diberikan.'}
-              </Text>
-              {notificationPermissionGranted === false ? (
-                <AppButton
-                  title={registeringNotifications ? 'Mendaftarkan...' : 'Aktifkan Notifikasi Asisten'}
-                  variant="secondary"
-                  disabled={registeringNotifications}
-                  onPress={() => void handleRegisterNotifications()}
-                />
-              ) : null}
-              {notificationSettingsAvailable ? (
-                <AppButton
-                  title="Buka Pengaturan Aplikasi"
-                  variant="ghost"
-                  onPress={() => void Linking.openSettings()}
-                />
-              ) : null}
-            </View>
+            <DevicePromptModal
+              visible={notificationPermissionGranted === false && !notificationPromptDismissed}
+              icon="notifications"
+              title="Aktifkan Notifikasi Asisten"
+              message="Aktifkan notifikasi agar pembaruan sesi, presensi, dan pengajuan izin praktikan diterima tepat waktu."
+              primaryLabel={
+                notificationSettingsAvailable
+                  ? 'Buka Pengaturan'
+                  : registeringNotifications
+                    ? 'Mendaftarkan...'
+                    : 'Aktifkan Notifikasi'
+              }
+              primaryDisabled={registeringNotifications}
+              onPrimaryPress={() => {
+                if (notificationSettingsAvailable) {
+                  setNotificationPromptDismissed(true);
+                  void Linking.openSettings();
+                } else {
+                  void handleRegisterNotifications();
+                }
+              }}
+              secondaryLabel="Nanti Saja"
+              onDismiss={() => setNotificationPromptDismissed(true)}
+            />
 
             {/* Tab Navigation */}
             <View style={styles.tabBar}>
@@ -720,6 +723,8 @@ const styles = StyleSheet.create({
     color: AppColors.textOnPrimary,
     fontSize: 10,
     fontWeight: '800',
+    textAlign: 'center',
+    includeFontPadding: false,
   },
   section: {
     gap: Spacing.three,

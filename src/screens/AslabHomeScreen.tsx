@@ -1322,9 +1322,6 @@ export default function AslabHomeScreen() {
                     <Text style={styles.muted}>{item.practicalName}</Text>
                   </View>
                   <View style={[styles.activityStatus, { backgroundColor: activity.background }]}>
-                    <View
-                      style={[styles.activityStatusDot, { backgroundColor: activity.color }]}
-                    />
                     <Text style={[styles.activityStatusText, { color: activity.color }]}>
                       {activity.label}
                     </Text>
@@ -1823,8 +1820,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   classCardHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: Spacing.two },
   itemTitle: { color: AppColors.text, fontSize: 15, fontWeight: '800' },
-  activityStatus: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.pill },
-  activityStatusDot: { width: 7, height: 7, borderRadius: Radius.pill },
+  activityStatus: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.pill },
   activityStatusText: { fontSize: 12, fontWeight: '700' },
   periodCountsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
   periodPill: { fontSize: 11, fontWeight: '700', color: AppColors.primaryDark, backgroundColor: AppColors.primarySoft, paddingHorizontal: 8, paddingVertical: 3, borderRadius: Radius.pill },

@@ -82,12 +82,13 @@ export function AppIcon({ name, size = 20, color, style }: AppIconProps) {
   if (!key) return <View style={[styles.iconBox, { width: responsiveSize, height: responsiveSize }, style]} />;
   const [ios, material] = ICONS[key];
   return (
-    <SymbolView
-      name={{ ios, android: material as never, web: material as never }}
-      size={responsiveSize}
-      tintColor={color}
-      style={style}
-    />
+    <View style={[styles.iconBox, { width: responsiveSize, height: responsiveSize }, style]}>
+      <SymbolView
+        name={{ ios, android: material as never, web: material as never }}
+        size={responsiveSize}
+        tintColor={color}
+      />
+    </View>
   );
 }
 

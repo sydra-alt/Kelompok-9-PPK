@@ -19,6 +19,7 @@ import { useNetInfo } from '@react-native-community/netinfo';
 
 import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
+import { DevicePromptModal } from '@/components/DevicePromptModal';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
@@ -186,6 +187,7 @@ export default function StudentLabsMapScreen() {
   const [selectedLabId, setSelectedLabId] = useState<string | null>(null);
   const [deviceLocation, setDeviceLocation] = useState<Coordinates | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
+  const [dismissedLocationError, setDismissedLocationError] = useState<string | null>(null);
   const [locationRetryKey, setLocationRetryKey] = useState(0);
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
@@ -354,24 +356,35 @@ export default function StudentLabsMapScreen() {
             <Text style={styles.statusPillText}>Memuat laboratorium...</Text>
           </View>
         ) : null}
-        {locationError ? (
-          <View style={styles.locationNotice}>
-            <Text style={styles.noticeText}>{locationError}</Text>
-            <View style={styles.noticeActions}>
-              <AppButton
-                title="Coba Lagi"
-                variant="secondary"
-                onPress={() => setLocationRetryKey((key) => key + 1)}
-              />
-              <AppButton
-                title="Pengaturan"
-                variant="ghost"
-                onPress={() => void Linking.openSettings()}
-              />
-            </View>
-          </View>
-        ) : null}
       </View>
+
+      <DevicePromptModal
+        visible={Boolean(locationError) && dismissedLocationError !== locationError}
+        icon="location"
+        tone="warning"
+        title="Lokasi Belum Aktif"
+        message={locationError ?? ''}
+        primaryLabel={locationError?.includes('Pengaturan') ? 'Buka Pengaturan' : 'Coba Lagi'}
+        onPrimaryPress={() => {
+          if (locationError?.includes('Pengaturan')) {
+            setDismissedLocationError(locationError);
+            void Linking.openSettings();
+          } else {
+            setDismissedLocationError(null);
+            setLocationRetryKey((key) => key + 1);
+          }
+        }}
+        secondaryLabel={locationError?.includes('Pengaturan') ? 'Coba Lagi' : 'Tutup'}
+        onSecondaryPress={() => {
+          if (locationError?.includes('Pengaturan')) {
+            setDismissedLocationError(null);
+            setLocationRetryKey((key) => key + 1);
+          } else {
+            setDismissedLocationError(locationError);
+          }
+        }}
+        onDismiss={() => setDismissedLocationError(locationError)}
+      />
 
       {!labsLoading && labs.length === 0 ? (
         <View style={styles.emptyLabs}>

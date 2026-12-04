@@ -15,6 +15,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
 import { LoadingState } from '@/components/LoadingState';
 import { AiSentimentChip, PermissionStatusBadge } from '@/components/PermissionStatusBadge';
+import { RolePageHeader } from '@/components/RolePageHeader';
 import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
@@ -90,8 +91,10 @@ export default function StudentPermissionsScreen() {
   };
 
   return (
-    <FlatList
-      data={filtered}
+    <View style={styles.root}>
+      <RolePageHeader title="Pengajuan Izin" />
+      <FlatList
+        data={filtered}
       keyExtractor={(item) => item.id}
       contentContainerStyle={styles.listContent}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -165,7 +168,8 @@ export default function StudentPermissionsScreen() {
           />
         )
       }
-    />
+      />
+    </View>
   );
 }
 
@@ -247,6 +251,10 @@ function PermissionRequestCard({
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: 'transparent',
+  },
   listContent: {
     width: '100%',
     maxWidth: 720,

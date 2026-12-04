@@ -8,7 +8,7 @@ import { navigateTo } from "@/navigation/AppNavigator";
 
 export function RolePageHeader({
   title,
-  brand = false,
+  brand = true,
 }: {
   title: string;
   brand?: boolean;

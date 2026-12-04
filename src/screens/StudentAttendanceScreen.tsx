@@ -20,6 +20,7 @@ import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
 import { CheckCircleBadge } from '@/components/CheckCircleBadge';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { DevicePromptModal } from '@/components/DevicePromptModal';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
@@ -63,6 +64,7 @@ export default function StudentAttendanceScreen() {
   } | null>(null);
   const [deviceLocation, setDeviceLocation] = useState<Coordinates | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
+  const [dismissedLocationError, setDismissedLocationError] = useState<string | null>(null);
   const [checkingLocation, setCheckingLocation] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -234,7 +236,21 @@ export default function StudentAttendanceScreen() {
     <ScrollView contentContainerStyle={styles.content}>
       <ConnectionBanner isOffline={isOffline} fromCache={fromCache} error={null} />
       {activeError ? <FeedbackBanner type="error" {...activeError} /> : null}
-      {locationError?.includes('Pengaturan') ? <AppButton title="Buka Pengaturan Aplikasi" variant="ghost" onPress={() => void Linking.openSettings()} /> : null}
+      {locationError?.includes('Pengaturan') ? (
+        <DevicePromptModal
+          visible={dismissedLocationError !== locationError}
+          icon="location"
+          tone="warning"
+          title="Lokasi Belum Aktif"
+          message={locationError}
+          primaryLabel="Buka Pengaturan"
+          onPrimaryPress={() => {
+            setDismissedLocationError(locationError);
+            void Linking.openSettings();
+          }}
+          onDismiss={() => setDismissedLocationError(locationError)}
+        />
+      ) : null}
 
       <View style={styles.card}>
         <View style={styles.titleRow}>
