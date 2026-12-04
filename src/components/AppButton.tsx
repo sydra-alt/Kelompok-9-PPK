@@ -17,7 +17,7 @@ interface AppButtonProps {
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
-  icon?: AppIconName;
+  icon?: AppIconName | null;
 }
 
 /** Tombol standar aplikasi. */
@@ -34,7 +34,7 @@ export function AppButton({
   const pressStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
-  const resolvedIcon = icon ?? getActionIcon(title);
+  const resolvedIcon = icon === null ? undefined : (icon ?? getActionIcon(title));
 
   return (
     <AnimatedPressable

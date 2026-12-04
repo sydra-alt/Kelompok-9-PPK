@@ -68,17 +68,21 @@ export default function StudentHomeScreen() {
     () => [
       ...attendance.filter((record) => sessionIds.has(record.sessionId)).map((record) => {
         const session = sessions.find((item) => item.id === record.sessionId);
+        const fine = fines.find((item) => item.sessionId === record.sessionId);
+        const isUnpaidLate = record.attendanceStatus === 'late' && fine && fine.status !== 'paid';
         return {
           id: `attendance-${record.id}`,
           kind: 'attendance' as const,
           title: session?.className ?? 'Sesi praktikum',
           detail: formatActivityDateTime(record.attendanceTime, { shortMonth: true }),
           timestamp: record.attendanceTime ?? '',
-          status: record.attendanceStatus === 'late'
-            ? 'Terlambat'
-            : record.attendanceStatus === 'excused_absence'
-              ? 'Izin'
-              : 'Hadir',
+          status: isUnpaidLate
+            ? 'Belum Lunas'
+            : record.attendanceStatus === 'late'
+              ? 'Terlambat'
+              : record.attendanceStatus === 'excused_absence'
+                ? 'Izin'
+                : 'Hadir',
         };
       }),
       ...permissionRequests.map((request) => ({
@@ -96,7 +100,7 @@ export default function StudentHomeScreen() {
     ]
       .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
       .slice(0, 3),
-    [attendance, permissionRequests, sessions, sessionIds],
+    [attendance, fines, permissionRequests, sessions, sessionIds],
   );
   const presentCount = attendance.filter((record) =>
     sessionIds.has(record.sessionId) &&
@@ -189,20 +193,28 @@ export default function StudentHomeScreen() {
           ) : null}
         </View>
 
-        {upcomingSession && profile ? (
-          <SessionCard
-            session={upcomingSession}
-            highlighted
-            attendanceStatus={attendance.find((record) => record.sessionId === upcomingSession.id)?.attendanceStatus}
-            attended={attendance.some((record) =>
-              record.sessionId === upcomingSession.id &&
-              record.attendanceStatus !== 'late' &&
-              record.attendanceStatus !== 'excused_absence',
-            )}
-            permissionStatus={permissionRequests.find((request) => request.sessionId === upcomingSession.id)?.status}
-            onPress={() => navigateTo.studentSessionDetail(profile.uid, upcomingSession.id)}
-          />
-        ) : (
+        {upcomingSession && profile ? (() => {
+          const upcomingRecord = attendance.find((record) => record.sessionId === upcomingSession.id);
+          const upcomingFine = fines.find((fine) => fine.sessionId === upcomingSession.id);
+          const upcomingAttendanceStatus =
+            upcomingRecord?.attendanceStatus === 'late' && upcomingFine && upcomingFine.status !== 'paid'
+              ? undefined
+              : upcomingRecord?.attendanceStatus;
+          return (
+            <SessionCard
+              session={upcomingSession}
+              highlighted
+              attendanceStatus={upcomingAttendanceStatus}
+              attended={attendance.some((record) =>
+                record.sessionId === upcomingSession.id &&
+                record.attendanceStatus !== 'late' &&
+                record.attendanceStatus !== 'excused_absence',
+              )}
+              permissionStatus={permissionRequests.find((request) => request.sessionId === upcomingSession.id)?.status}
+              onPress={() => navigateTo.studentSessionDetail(profile.uid, upcomingSession.id)}
+            />
+          );
+        })() : (
           <View style={styles.emptyCard}>
             <EmptyState
               icon="schedule"
@@ -234,9 +246,10 @@ export default function StudentHomeScreen() {
               const isPresentCheck =
                 activity.kind !== 'permission' &&
                 activity.status !== 'Terlambat' &&
+                activity.status !== 'Belum Lunas' &&
                 activity.status !== 'Izin';
               const iconVariant =
-                activity.status === 'Terlambat'
+                activity.status === 'Terlambat' || activity.status === 'Belum Lunas'
                   ? 'warning'
                   : activity.status === 'Ditolak'
                     ? 'danger'
@@ -246,7 +259,7 @@ export default function StudentHomeScreen() {
               const iconName =
                 activity.kind === 'permission'
                   ? 'permission'
-                  : activity.status === 'Terlambat'
+                  : activity.status === 'Terlambat' || activity.status === 'Belum Lunas'
                     ? 'time'
                     : activity.status === 'Izin'
                       ? 'permission'
@@ -267,7 +280,7 @@ export default function StudentHomeScreen() {
                   </View>
                   <Text style={[
                     styles.attendedLabel,
-                    activity.status === 'Terlambat' && styles.lateActivityLabel,
+                    (activity.status === 'Terlambat' || activity.status === 'Belum Lunas') && styles.lateActivityLabel,
                     activity.status === 'Izin' && styles.excusedActivityLabel,
                     activity.kind === 'permission' && styles.permissionActivityLabel,
                     activity.status === 'Ditolak' && styles.rejectedActivityLabel,

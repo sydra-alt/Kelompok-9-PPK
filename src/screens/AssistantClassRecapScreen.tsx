@@ -8,7 +8,6 @@ import { Pressable,
 } from 'react-native';
 
 import { AppText as Text } from '@/components/app-text';
-import { AppIcon } from '@/components/AppIcon';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
@@ -36,7 +35,7 @@ export default function AssistantClassRecapScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
       <View style={styles.heading}>
         <Text style={styles.title}>{classInfo.name}</Text>
         <Text style={styles.subtitle}>{classInfo.practicalName} · {classSessions.length} pertemuan</Text>
@@ -49,7 +48,11 @@ export default function AssistantClassRecapScreen() {
         const lateCount = records.filter((record) => record.attendanceStatus === 'late').length;
         const excusedCount = records.filter((record) => record.attendanceStatus === 'excused_absence').length;
         return (
-          <View key={session.id} style={styles.sessionCard}>
+          <Pressable
+            key={session.id}
+            accessibilityRole="button"
+            onPress={() => profile && navigateTo.assistantRecap(profile.uid, session.id)}
+            style={({ pressed }) => [styles.sessionCard, pressed && styles.pressed]}>
             <View style={styles.sessionHeader}>
               <View style={styles.sessionCopy}>
                 <Text style={styles.meetingLabel}>Pertemuan {meetingNumbers.get(session.id) ?? '-'}</Text>
@@ -62,14 +65,7 @@ export default function AssistantClassRecapScreen() {
               <CountChip label="Terlambat" value={lateCount} color={AppColors.warning} />
               <CountChip label="Izin" value={excusedCount} color={AppColors.info} />
             </View>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => profile && navigateTo.assistantRecap(profile.uid, session.id)}
-              style={({ pressed }) => [styles.detailLink, pressed && styles.pressed]}>
-              <Text style={styles.detailText}>Lihat daftar praktikan</Text>
-              <AppIcon name="arrowRight" size={16} color={AppColors.primary} />
-            </Pressable>
-          </View>
+          </Pressable>
         );
       }) : (
         <EmptyState icon="schedule" title="Belum ada rekap" message="Rekap akan tampil setelah kelas memiliki pertemuan." />
@@ -88,7 +84,8 @@ function CountChip({ label, value, color }: { label: string; value: number; colo
 }
 
 const styles = StyleSheet.create({
-  content: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three },
+  root: { flex: 1, backgroundColor: 'transparent' },
+  content: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: Spacing.three, paddingBottom: Spacing.six + 24, gap: Spacing.three },
   heading: { gap: 4 },
   title: { color: AppColors.text, fontSize: 20, fontWeight: '800' },
   subtitle: { color: AppColors.textMuted, fontSize: 12 },

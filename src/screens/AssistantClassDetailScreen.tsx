@@ -10,7 +10,6 @@ import { Pressable,
 
 import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
-import { AppIcon } from '@/components/AppIcon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
@@ -107,7 +106,6 @@ export default function AssistantClassDetailScreen() {
           accessibilityRole="button"
           onPress={() => navigateTo.assistantClassRecap(classId)}
           style={({ pressed }) => [styles.recapButton, pressed && styles.pressed]}>
-          <AppIcon name="history" size={18} color={AppColors.primary} />
           <Text style={styles.recapText}>Rekap Kehadiran</Text>
         </Pressable>
         <AppButton title="Tambah Sesi" onPress={() => setFormVisible(true)} style={styles.addButton} />
@@ -148,8 +146,8 @@ const styles = StyleSheet.create({
   count: { color: AppColors.primary, fontSize: 14, fontWeight: '800' },
   attendanceCount: { color: AppColors.textMuted, fontSize: 12, fontWeight: '600' },
   bottomActions: { position: 'absolute', right: 0, bottom: Spacing.three, left: 0, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
-  recapButton: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.one, borderRadius: Radius.md, borderWidth: 1, borderColor: 'rgba(22, 39, 75, 0.14)', backgroundColor: AppColors.modalSurface, ...CardShadow },
-  recapText: { color: AppColors.primary, fontSize: 12, fontWeight: '800' },
+  recapButton: { flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: Radius.pill, backgroundColor: AppColors.modalSurface, ...CardShadow },
+  recapText: { color: AppColors.primary, fontSize: 14, fontWeight: '700' },
   addButton: { flex: 1 },
   pressed: { opacity: 0.78 },
 });

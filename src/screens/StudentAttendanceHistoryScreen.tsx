@@ -21,8 +21,10 @@ import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useStudentData } from '@/context/StudentDataContext';
+import { useStudentBillingData } from '@/hooks/use-student-billing-data';
 import { navigateTo } from '@/navigation/AppNavigator';
 import type { AttendanceRecord, PermissionRequest, PracticeSession } from '@/types';
+import type { FineRecord } from '@/types/payments';
 import { formatClock, formatDate } from '@/utils/format';
 import { getJakartaNowParts } from '@/utils/session-time';
 
@@ -39,9 +41,12 @@ function getHistoryStatus(
   record: AttendanceRecord | undefined,
   permission: PermissionRequest | undefined,
   session: PracticeSession,
+  fine?: FineRecord,
 ): HistoryStatus {
   if (record?.attendanceStatus === 'excused_absence') return 'excused';
-  if (record?.attendanceStatus === 'late') return 'late';
+  if (record?.attendanceStatus === 'late') {
+    return fine && fine.status !== 'paid' ? 'pending' : 'late';
+  }
   if (record) return 'present';
   if (permission?.status === 'approved') return 'excused';
   return session.status === 'closed' ? 'absent' : 'pending';
@@ -120,6 +125,7 @@ export default function StudentAttendanceHistoryScreen() {
     isOffline,
     retry,
   } = useStudentData();
+  const { fines } = useStudentBillingData(profile?.role === 'praktikan' ? profile.uid : undefined);
   const [classFilterState, setClassFilterState] = useState(() => ({
     routeClassId,
     value: routeClassId ?? 'all',
@@ -137,6 +143,7 @@ export default function StudentAttendanceHistoryScreen() {
     if (!profile || profile.role !== 'praktikan') return [];
     const recordBySession = new Map(attendance.map((r) => [r.sessionId, r]));
     const permissionBySession = new Map(permissionRequests.map((p) => [p.sessionId, p]));
+    const fineBySession = new Map(fines.map((f) => [f.sessionId, f]));
 
     return sessions
       .filter(
@@ -148,7 +155,8 @@ export default function StudentAttendanceHistoryScreen() {
       .map((session) => {
         const record = recordBySession.get(session.id);
         const permission = permissionBySession.get(session.id);
-        const status = getHistoryStatus(record, permission, session);
+        const fine = fineBySession.get(session.id);
+        const status = getHistoryStatus(record, permission, session, fine);
         return { session, record, permission, status };
       })
       .sort((a, b) => {
@@ -156,7 +164,7 @@ export default function StudentAttendanceHistoryScreen() {
         const bTime = b.record?.attendanceTime ?? `${b.session.date}T${b.session.startTime}:00`;
         return bTime.localeCompare(aTime);
       });
-  }, [profile, sessions, attendance, permissionRequests]);
+  }, [profile, sessions, attendance, permissionRequests, fines]);
 
   const classOptions = useMemo(
     () => memberships.filter(

@@ -13,6 +13,7 @@ import { Linking,
 
 import { AppText as Text } from '@/components/app-text';
 import { AppIcon } from '@/components/AppIcon';
+import { CheckCircleBadge } from '@/components/CheckCircleBadge';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { AppButton } from '@/components/AppButton';
 import { Spacing } from '@/constants/theme';
@@ -107,21 +108,20 @@ export default function StudentQrScannerScreen() {
       />
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Tutup pemindai" onPress={() => router.back()} style={styles.close}>
-          <Text style={styles.closeText}>×</Text>
+          <AppIcon name="close" size={20} color="#FFFFFF" />
         </Pressable>
-        <Text style={styles.headerTitle}>Arahkan kamera ke QR sesi</Text>
-      </View>
-      <View pointerEvents="none" style={styles.frameWrap}><View style={styles.frame} /></View>
-      <View style={styles.bottom}>
+        <Text style={styles.headerTitle} numberOfLines={1}>Arahkan kamera ke QR sesi</Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={torchEnabled ? 'Matikan senter' : 'Nyalakan senter'}
           accessibilityState={{ selected: torchEnabled }}
           onPress={() => setTorchEnabled((enabled) => !enabled)}
-          style={({ pressed }) => [styles.torchButton, pressed && styles.torchPressed]}>
-          <Text style={styles.torchIcon}>⚡</Text>
-          <Text style={styles.torchText}>{torchEnabled ? 'Matikan Senter' : 'Nyalakan Senter'}</Text>
+          style={({ pressed }) => [styles.close, torchEnabled && styles.torchActive, pressed && styles.torchPressed]}>
+          <AppIcon name={torchEnabled ? 'flashOn' : 'flashOff'} size={20} color="#FFFFFF" />
         </Pressable>
+      </View>
+      <View pointerEvents="none" style={styles.frameWrap}><View style={styles.frame} /></View>
+      <View style={styles.bottom}>
         <Text style={styles.hint}>Setelah QR sesi terbaca, aplikasi akan memeriksa lokasi dan langsung mengirim presensi.</Text>
       </View>
       <Modal
@@ -134,9 +134,7 @@ export default function StudentQrScannerScreen() {
             accessibilityViewIsModal
             accessibilityRole="alert"
             style={styles.successPopup}>
-            <View style={styles.successIcon}>
-              <AppIcon name="success" size={38} color={AppColors.success} />
-            </View>
+            <CheckCircleBadge size={64} iconSize={34} />
             <Text style={styles.successTitle}>Presensi Berhasil</Text>
             <Text style={styles.successMessage}>{successMessage}</Text>
             <AppButton
@@ -156,8 +154,9 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', gap: Spacing.three, padding: Spacing.four, backgroundColor: AppColors.background },
   title: { fontSize: 21, fontWeight: '800', color: AppColors.text, textAlign: 'center' },
   message: { fontSize: 14, lineHeight: 21, color: AppColors.textMuted, textAlign: 'center' },
-  header: { position: 'absolute', top: 56, left: Spacing.three, right: Spacing.three, flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  header: { position: 'absolute', top: 56, left: Spacing.three, right: Spacing.three, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   close: { width: 44, height: 44, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)' },
+  torchActive: { backgroundColor: AppColors.warning },
   closeText: { color: '#fff', fontSize: 30, lineHeight: 34 },
   headerTitle: { color: '#fff', fontSize: 16, fontWeight: '700', flex: 1 },
   frameWrap: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },

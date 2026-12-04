@@ -209,7 +209,7 @@ export default function AssistantHomeScreen() {
                   <Text style={styles.greeting}>Halo, Asisten</Text>
                   <Text style={styles.name}>{assistantName}</Text>
                   <Text style={styles.meta}>
-                    {assistantIdentifier} • {assistantEmail}
+                    NIM {assistantIdentifier} • {assistantEmail}
                   </Text>
                 </View>
                 <Pressable

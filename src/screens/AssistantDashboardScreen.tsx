@@ -61,7 +61,7 @@ export default function AssistantDashboardScreen() {
           <View style={styles.greetingCopy}>
             <Text style={styles.eyebrow}>{getTimeBasedGreeting(clockNow)}</Text>
             <Text style={styles.title}>{profile?.name ?? 'Asisten'}</Text>
-            <Text style={styles.greetingSubtitle}>ID {profile?.identifier ?? '-'}</Text>
+            <Text style={styles.greetingSubtitle}>NIM {profile?.identifier ?? '-'}</Text>
           </View>
         </View>
 
@@ -119,9 +119,9 @@ export default function AssistantDashboardScreen() {
               {recentAttendance.map((record) => (
                 <ActivityRow
                   key={`attendance-${record.id}`}
-                  icon="check"
-                  title={`${record.studentName} melakukan presensi${record.attendanceStatus === 'late' ? ' terlambat' : ''}`}
-                  subtitle={`${record.studentIdentifier ?? 'Praktikan'} · ${formatActivityDateTime(record.attendanceTime)}`}
+                  icon={record.attendanceStatus === 'late' ? 'time' : 'check'}
+                  title={`${record.studentName} ${record.attendanceStatus === 'late' ? 'terlambat' : 'hadir'}`}
+                  subtitle={formatActivityDateTime(record.attendanceTime, { shortMonth: true })}
                   color={record.attendanceStatus === 'late' ? AppColors.warning : AppColors.success}
                 />
               ))}
@@ -130,7 +130,7 @@ export default function AssistantDashboardScreen() {
                   key={`permission-${request.id}`}
                   icon="permission"
                   title={`${request.studentName} mengajukan izin`}
-                  subtitle={`${formatActivityDateTime(request.createdAt)} · ${
+                  subtitle={`${formatActivityDateTime(request.createdAt, { shortMonth: true })} · ${
                     request.status === 'pending'
                       ? 'Menunggu keputusan'
                       : request.status === 'approved'
@@ -175,14 +175,15 @@ function SummaryCard({ icon, label, value, accent = false }: { icon: 'schedule' 
   );
 }
 
-function ActivityRow({ icon, title, subtitle, color }: { icon: 'check' | 'permission'; title: string; subtitle: string; color: string }) {
+function ActivityRow({ icon, title, subtitle, color }: { icon: 'check' | 'time' | 'permission'; title: string; subtitle: string; color: string }) {
   return (
     <View style={styles.activityRow}>
       {icon === 'check' ? (
         <CheckCircleBadge size={34} iconSize={16} />
       ) : (
-        <View style={[styles.activityIcon, { backgroundColor: AppColors.infoSoft }]}>
-          <AppIcon name={icon} size={16} color={color} />
+        <View style={[styles.activityIcon, { backgroundColor: color }]}>
+          <GradientFill variant={icon === 'time' ? 'warning' : 'primary'} />
+          <AppIcon name={icon} size={16} color={AppColors.textOnPrimary} />
         </View>
       )}
       <View style={styles.activityCopy}>
@@ -216,7 +217,7 @@ const styles = StyleSheet.create({
   attendanceCount: { color: AppColors.textMuted, fontSize: 12, fontWeight: '600' },
   activityCard: { padding: Spacing.three, gap: Spacing.three, borderRadius: Radius.lg, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.surface },
   activityRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  activityIcon: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.pill },
+  activityIcon: { width: 34, height: 34, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderRadius: Radius.pill },
   activityCopy: { flex: 1, gap: 3 },
   activityTitle: { color: AppColors.text, fontSize: 12, fontWeight: '700' },
   activitySubtitle: { color: AppColors.textMuted, fontSize: 11 },

@@ -1029,7 +1029,7 @@ export default function AslabHomeScreen() {
                   <Text style={styles.greeting}>Halo, Aslab</Text>
                   <Text style={styles.name}>{profile.name}</Text>
                   <Text style={styles.meta}>
-                    {profile.identifier} · Pengelola lab & operasional
+                    NIM {profile.identifier} · Pengelola lab & operasional
                   </Text>
                 </View>
                 <Pressable onPress={() => void logout()} style={styles.logout}>

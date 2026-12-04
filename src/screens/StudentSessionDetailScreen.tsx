@@ -24,6 +24,7 @@ import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useStudentData } from '@/context/StudentDataContext';
+import { useStudentBillingData } from '@/hooks/use-student-billing-data';
 import { navigateTo } from '@/navigation/AppNavigator';
 import { getAttendanceBlockReason } from '@/services/attendance-service';
 import { getErrorMessage } from '@/services/errors';
@@ -55,6 +56,8 @@ export default function StudentSessionDetailScreen() {
     isOffline,
     retry,
   } = useStudentData();
+  const { fines } = useStudentBillingData(profile?.role === 'praktikan' ? profile.uid : undefined);
+  const myFine = fines.find((fine) => fine.sessionId === sessionId);
 
   const cachedSession = sessions.find((s) => s.id === sessionId) ?? null;
   const [retryKey, setRetryKey] = useState(0);
@@ -257,25 +260,45 @@ export default function StudentSessionDetailScreen() {
           <Text style={styles.sectionTitle}>Presensi Kehadiran</Text>
 
           {myRecord ? (
-            <View style={[styles.statusBox, styles.statusBoxSuccess]}>
-              <CheckCircleBadge size={22} iconSize={13} />
-              <View style={styles.statusTextBlock}>
-                <Text style={[styles.statusTitle, { color: AppColors.success }]}>
-                  {myRecord.attendanceStatus === 'excused_absence'
-                    ? 'Izin ketidakhadiran disetujui'
-                    : myRecord.attendanceStatus === 'late'
-                      ? `Kehadiran terlambat (${myRecord.lateMinutes ?? 0} menit)`
-                      : 'Kamu sudah hadir'}
-                </Text>
-                <Text style={styles.statusMessage}>
-                  {myRecord.attendanceStatus === 'excused_absence'
-                    ? 'Izin disetujui setelah sesi ditutup. Kamu tidak dikenai denda.'
-                    : myRecord.attendanceTime
-                      ? `Tercatat pada ${formatDateTime(myRecord.attendanceTime)}. Presensi hanya dapat dilakukan satu kali per sesi.`
-                      : 'Informasi waktu presensi tidak tersedia.'}
-                </Text>
+            myRecord.attendanceStatus === 'late' ? (
+              <View style={[styles.statusBox, styles.statusBoxWarning]}>
+                <View style={styles.lateCircleIcon}>
+                  <AppIcon name="time" size={13} color={AppColors.textOnPrimary} />
+                </View>
+                <View style={styles.statusTextBlock}>
+                  <Text style={[styles.statusTitle, { color: AppColors.warning }]}>
+                    {myFine && myFine.status !== 'paid'
+                      ? 'Menunggu pembayaran denda'
+                      : `Kehadiran terlambat (${myRecord.lateMinutes ?? 0} menit)`}
+                  </Text>
+                  <Text style={styles.statusMessage}>
+                    {myFine && myFine.status !== 'paid'
+                      ? `Presensi terlambat (${myRecord.lateMinutes ?? 0} menit) belum dianggap selesai sebelum denda dibayar.`
+                      : myRecord.attendanceTime
+                        ? `Tercatat pada ${formatDateTime(myRecord.attendanceTime)}. Presensi hanya dapat dilakukan satu kali per sesi.`
+                        : 'Informasi waktu presensi tidak tersedia.'}
+                  </Text>
+                </View>
               </View>
-            </View>
+            ) : (
+              <View style={[styles.statusBox, styles.statusBoxSuccess]}>
+                <CheckCircleBadge size={22} iconSize={13} />
+                <View style={styles.statusTextBlock}>
+                  <Text style={[styles.statusTitle, { color: AppColors.success }]}>
+                    {myRecord.attendanceStatus === 'excused_absence'
+                      ? 'Izin ketidakhadiran disetujui'
+                      : 'Kamu sudah hadir'}
+                  </Text>
+                  <Text style={styles.statusMessage}>
+                    {myRecord.attendanceStatus === 'excused_absence'
+                      ? 'Izin disetujui setelah sesi ditutup. Kamu tidak dikenai denda.'
+                      : myRecord.attendanceTime
+                        ? `Tercatat pada ${formatDateTime(myRecord.attendanceTime)}. Presensi hanya dapat dilakukan satu kali per sesi.`
+                        : 'Informasi waktu presensi tidak tersedia.'}
+                  </Text>
+                </View>
+              </View>
+            )
           ) : blockReason ? (
             <View
               style={[
@@ -350,7 +373,11 @@ export default function StudentSessionDetailScreen() {
                       ? styles.statusBoxSuccess
                       : styles.statusBoxDanger,
                   ]}>
-                  <AppIcon name={myPermission.status === 'approved' ? 'success' : 'error'} size={18} color={myPermission.status === 'approved' ? AppColors.success : AppColors.danger} />
+                  {myPermission.status === 'approved' ? (
+                    <CheckCircleBadge size={22} iconSize={13} />
+                  ) : (
+                    <AppIcon name="error" size={18} color={AppColors.danger} />
+                  )}
                   <View style={styles.statusTextBlock}>
                     <Text style={styles.statusTitle}>
                       Keputusan Asisten:{' '}
@@ -444,6 +471,14 @@ const styles = StyleSheet.create({
   },
   statusBoxWarning: {
     backgroundColor: AppColors.warningSoft,
+  },
+  lateCircleIcon: {
+    width: 22,
+    height: 22,
+    borderRadius: Radius.pill,
+    backgroundColor: AppColors.warning,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   statusBoxNeutral: {
     backgroundColor: AppColors.neutralSoft,

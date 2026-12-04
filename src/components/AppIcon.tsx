@@ -44,6 +44,8 @@ const ICONS = {
   login: ['arrow.right', 'login'],
   eye: ['eye.fill', 'visibility'],
   eyeOff: ['eye.slash.fill', 'visibility_off'],
+  flashOn: ['bolt.fill', 'flash_on'],
+  flashOff: ['bolt.slash.fill', 'flash_off'],
   refresh: ['arrow.clockwise', 'refresh'],
   arrowRight: ['chevron.right', 'chevron_right'],
   arrowLeft: ['chevron.left', 'chevron_left'],

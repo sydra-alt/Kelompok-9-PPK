@@ -105,7 +105,7 @@ export function SessionCard({
           </View>
         ) : attended ? (
           <View style={styles.attendedPill}>
-            <Text style={styles.attendedText}>✓ Sudah presensi</Text>
+            <Text style={styles.attendedText}>Sudah presensi</Text>
           </View>
         ) : permissionMeta ? (
           <View style={[styles.attendedPill, { backgroundColor: permissionMeta.background }]}>

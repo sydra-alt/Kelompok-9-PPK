@@ -1,12 +1,13 @@
 import {
-  useMemo } from 'react';
+  useMemo,
+  useState } from 'react';
 import { FlatList,
   Pressable,
   StyleSheet,
   View
 } from 'react-native';
 
-import { AppText as Text } from '@/components/app-text';
+import { AppText as Text, AppTextInput as TextInput } from '@/components/app-text';
 import { AppIcon } from '@/components/AppIcon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
@@ -32,25 +33,36 @@ export default function StudentPraktikumScreen() {
     retry,
   } = useStudentData();
 
+  const [search, setSearch] = useState('');
+
   const classesWithDetails = useMemo(
-    () => memberships.map((membership) => {
-      const classInfo = classes.find((item) => item.id === membership.classId);
-      const classSessions = sortSessionsByLatestMeeting(
-        sessions.filter((session) => session.classId === membership.classId),
-      );
-      const place = classInfo?.labName
-        ?? labs.find((lab) => lab.id === classInfo?.labId)?.name
-        ?? classSessions[0]?.labName
-        ?? 'Lokasi belum ditentukan';
-      return {
-        membership,
-        classInfo,
-        classSessions,
-        place,
-        assistantName: classSessions.find((session) => session.assistantName)?.assistantName ?? 'Belum ditentukan',
-      };
-    }),
-    [memberships, classes, sessions, labs],
+    () => memberships
+      .map((membership) => {
+        const classInfo = classes.find((item) => item.id === membership.classId);
+        const classSessions = sortSessionsByLatestMeeting(
+          sessions.filter((session) => session.classId === membership.classId),
+        );
+        const place = classInfo?.labName
+          ?? labs.find((lab) => lab.id === classInfo?.labId)?.name
+          ?? classSessions[0]?.labName
+          ?? 'Lokasi belum ditentukan';
+        return {
+          membership,
+          classInfo,
+          classSessions,
+          place,
+          assistantName: classSessions.find((session) => session.assistantName)?.assistantName ?? 'Belum ditentukan',
+        };
+      })
+      .filter((item) => {
+        const q = search.trim().toLowerCase();
+        if (!q) return true;
+        return (
+          item.membership.className.toLowerCase().includes(q) ||
+          (item.classInfo?.practicalName ?? '').toLowerCase().includes(q)
+        );
+      }),
+    [memberships, classes, sessions, labs, search],
   );
   const sessionIds = new Set(sessions.map((session) => session.id));
   const presentCount = attendance.filter((record) =>
@@ -75,9 +87,20 @@ export default function StudentPraktikumScreen() {
               <SummaryItem label="Total pertemuan" value={sessions.length} />
               <SummaryItem label="Hadir" value={presentCount} />
             </View>
+            <View style={styles.searchWrap}>
+              <AppIcon name="search" size={18} color={AppColors.textMuted} />
+              <TextInput
+                accessibilityLabel="Cari kelas praktikum"
+                placeholder="Cari nama kelas atau praktikum"
+                placeholderTextColor={AppColors.textMuted}
+                value={search}
+                onChangeText={setSearch}
+                style={styles.searchInput}
+              />
+            </View>
             <View style={styles.sectionHeading}>
               <Text style={styles.sectionTitle}>Kelas Saya</Text>
-              <Text style={styles.muted}>{memberships.length} kelas</Text>
+              <Text style={styles.muted}>{classesWithDetails.length} kelas</Text>
             </View>
           </View>
         }
@@ -153,6 +176,22 @@ const styles = StyleSheet.create({
   summaryItem: { flex: 1, alignItems: 'center', gap: 3 },
   summaryValue: { color: AppColors.primary, fontSize: 20, fontWeight: '800' },
   summaryLabel: { color: AppColors.textMuted, fontSize: 11, textAlign: 'center' },
+  searchWrap: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: AppColors.border,
+    backgroundColor: AppColors.surface,
+  },
+  searchInput: {
+    flex: 1,
+    minHeight: 46,
+    color: AppColors.text,
+  },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { color: AppColors.text, fontSize: 17, fontWeight: '800' },
   muted: { color: AppColors.textMuted, fontSize: 12 },

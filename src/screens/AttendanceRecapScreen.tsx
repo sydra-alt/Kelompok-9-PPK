@@ -9,16 +9,17 @@ import { Pressable,
 } from 'react-native';
 
 import { AppText as Text, AppTextInput as TextInput } from '@/components/app-text';
+import { AppIcon } from '@/components/AppIcon';
+import { CheckCircleBadge } from '@/components/CheckCircleBadge';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
+import { GradientFill } from '@/components/GradientFill';
 import { LoadingState } from '@/components/LoadingState';
-import { StatusBadge } from '@/components/StatusBadge';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAssistantData } from '@/context/AssistantDataContext';
 import { navigateTo } from '@/navigation/AppNavigator';
-import { formatClock, formatDate, formatTimeRange } from '@/utils/format';
-import { getEffectiveSessionStatus } from '@/utils/session-time';
+import { formatClock, formatDate } from '@/utils/format';
 
 /**
  * FR-06 & Sprint 2 — Rekap presensi mandiri asisten berbasis Cloud Firestore real-time.
@@ -33,7 +34,6 @@ export default function AttendanceRecapScreen() {
   const [search, setSearch] = useState('');
 
   const {
-    labs,
     sessions,
     attendance,
     permissionRequests,
@@ -46,9 +46,6 @@ export default function AttendanceRecapScreen() {
   } = useAssistantData();
 
   const selectedSession = useMemo(() => sessions.find((session) => session.id === sessionId), [sessions, sessionId]);
-  const selectedLab = selectedSession?.labId
-    ? labs.find((lab) => lab.id === selectedSession.labId)
-    : undefined;
   const sessionRecords = attendance.filter((record) => record.sessionId === sessionId);
   const sessionPermissions = permissionRequests.filter((request) => request.sessionId === sessionId);
   const records = sessionRecords.filter((record) =>
@@ -108,11 +105,21 @@ export default function AttendanceRecapScreen() {
     );
   }
 
+  const filteredTotal = visibleRecords.length + visiblePermissionRecords.length + visibleOtherRequests.length + visibleAbsentMembers.length;
+  const filterTitle =
+    filter === 'hadir'
+      ? 'Total praktikan hadir'
+      : filter === 'terlambat'
+        ? 'Total praktikan terlambat'
+        : filter === 'izin'
+          ? 'Total praktikan izin'
+          : 'Total status lainnya';
+
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.heading}>
-        <Text style={styles.title}>Rekap Presensi Praktikum</Text>
-        <Text style={styles.subtitle}>{selectedSession.className} · {selectedSession.practicalName}</Text>
+        <Text style={styles.title}>{selectedSession.className}</Text>
+        <Text style={styles.subtitle}>{selectedSession.practicalName} · {formatDate(selectedSession.date)}</Text>
       </View>
 
       <ConnectionBanner
@@ -127,6 +134,7 @@ export default function AttendanceRecapScreen() {
         {(['hadir', 'terlambat', 'izin', 'lainnya'] as const).map((value) => (
           <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: filter === value }}
             onPress={() => setFilter(value)} style={[styles.filterChip, filter === value && styles.filterChipSelected]}>
+            {filter === value ? <GradientFill variant="primary" /> : null}
             <Text style={[styles.filterText, filter === value && styles.filterTextSelected]}>
               {value === 'hadir' ? 'Hadir' : value === 'terlambat' ? 'Terlambat' : value === 'izin' ? 'Izin' : 'Lainnya'}
             </Text>
@@ -134,65 +142,44 @@ export default function AttendanceRecapScreen() {
         ))}
         </View>
       </ScrollView>
-      <TextInput
-        accessibilityLabel="Cari nama atau NIM praktikan"
-        placeholder="Cari nama atau NIM"
-        placeholderTextColor={AppColors.textMuted}
-        value={search}
-        onChangeText={setSearch}
-        style={styles.search}
-      />
+      <View style={styles.searchWrap}>
+        <AppIcon name="search" size={18} color={AppColors.textMuted} />
+        <TextInput
+          accessibilityLabel="Cari nama atau NIM praktikan"
+          placeholder="Cari nama atau NIM"
+          placeholderTextColor={AppColors.textMuted}
+          value={search}
+          onChangeText={setSearch}
+          style={styles.searchInput}
+        />
+      </View>
 
       {selectedSession ? (
         <>
-          <View style={styles.sessionCard}>
-            <View style={styles.sessionHeader}>
-              <View style={styles.sessionText}>
-                <Text style={styles.sessionName}>{selectedSession.className}</Text>
-                <Text style={styles.sessionMeta}>
-                  {selectedSession.practicalName} • {formatDate(selectedSession.date)}
-                </Text>
-                <Text style={styles.sessionMeta}>
-                  {formatTimeRange(selectedSession.startTime, selectedSession.endTime)} •{' '}
-                  {selectedLab?.name ?? selectedSession.labName ?? 'Lokasi belum ditentukan'}
-                  {selectedLab?.building ? ` (${selectedLab.building})` : ''}
-                </Text>
-                {selectedSession.topic ? (
-                  <Text style={styles.sessionTopic}>Topik: {selectedSession.topic}</Text>
-                ) : null}
-              </View>
-              <StatusBadge status={getEffectiveSessionStatus(selectedSession)} />
+          <View style={styles.totalRow}>
+            <View>
+              <Text style={styles.totalLabel}>{filterTitle}</Text>
+              <Text style={styles.totalValue}>
+                {filteredTotal} <Text style={styles.totalUnit}>orang</Text>
+              </Text>
             </View>
-
-            <View style={styles.totalRow}>
-              <View>
-                <Text style={styles.totalLabel}>Total praktikan hadir</Text>
-                <Text style={styles.totalValue}>
-                  {sessionRecords.filter((record) =>
-                    record.attendanceStatus !== 'late' && record.attendanceStatus !== 'excused_absence',
-                  ).length} <Text style={styles.totalUnit}>orang</Text>
-                </Text>
+            {filter === 'hadir' ? (
+              <CheckCircleBadge size={40} iconSize={20} />
+            ) : (
+              <View style={[styles.totalIcon, filter === 'terlambat' && styles.totalIconWarning]}>
+                <GradientFill variant={filter === 'terlambat' ? 'warning' : 'primary'} />
+                <AppIcon
+                  name={filter === 'terlambat' ? 'time' : filter === 'izin' ? 'permission' : 'person'}
+                  size={20}
+                  color={AppColors.textOnPrimary}
+                />
               </View>
-              <View style={styles.totalIcon}>
-                <Text style={styles.totalIconText}>✓</Text>
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.listHeading}>
-            <Text style={styles.listTitle}>{filter === 'hadir' ? 'Praktikan Hadir' : filter === 'izin' ? 'Praktikan Izin' : 'Status Lainnya'}</Text>
-            <Text style={styles.listCount}>{visibleRecords.length + visiblePermissionRecords.length + visibleOtherRequests.length + visibleAbsentMembers.length} praktikan</Text>
+            )}
           </View>
 
           {visibleRecords.length > 0 ? (
             <View style={styles.recordsCard}>
               {visibleRecords.map((record, index) => {
-                const hasLocation =
-                  record.latitude !== undefined &&
-                  record.longitude !== undefined &&
-                  record.distanceMeters !== undefined;
-                const isWithinCurrentRadius =
-                  hasLocation && selectedLab ? record.distanceMeters! <= selectedLab.radiusMeters : true;
                 const datePart = record.attendanceTime?.split('T')[0] ?? '';
                 const formattedDate = /^\d{4}-\d{2}-\d{2}$/.test(datePart)
                   ? formatDate(datePart)
@@ -215,42 +202,11 @@ export default function AttendanceRecapScreen() {
                           ? `NIM ${record.studentIdentifier}`
                           : `UID: ${record.studentId}`}
                       </Text>
-                      <Text style={styles.statusLabel}>
+                      <Text style={[styles.statusLabel, record.attendanceStatus === 'late' && styles.statusLabelLate]}>
                         {record.attendanceStatus === 'late'
                           ? `Terlambat ${record.lateMinutes ?? 0} menit`
                           : 'Tepat waktu'}
                       </Text>
-
-                      {hasLocation ? (
-                        <View style={styles.recordLocationBox}>
-                          <View style={styles.recordLocationBadges}>
-                            <View style={styles.distanceBadge}>
-                              <Text style={styles.distanceBadgeText}>
-                                📍 Jarak {Math.round(record.distanceMeters!)} m
-                              </Text>
-                            </View>
-                            <View
-                              style={[
-                                styles.validBadge,
-                                !isWithinCurrentRadius && styles.validBadgeWarning,
-                              ]}>
-                              <Text
-                                style={[
-                                  styles.validBadgeText,
-                                  !isWithinCurrentRadius && styles.validBadgeTextWarning,
-                                ]}>
-                                {selectedLab
-                                  ? isWithinCurrentRadius
-                                    ? `✓ Valid ≤ ${selectedLab.radiusMeters} m`
-                                    : '⚠️ Melebihi radius lab saat ini'
-                                  : '✓ Lokasi tercatat'}
-                              </Text>
-                            </View>
-                          </View>
-                        </View>
-                      ) : (
-                        <Text style={styles.noLocationText}>Metadata lokasi tidak tersedia</Text>
-                      )}
                     </View>
                     <View style={styles.timeColumn}>
                       <Text style={styles.timeValue}>
@@ -326,18 +282,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.two,
   },
-  search: {
+  searchWrap: {
     minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.md,
     borderWidth: 1,
     borderColor: AppColors.border,
     backgroundColor: AppColors.surface,
+  },
+  searchInput: {
+    flex: 1,
+    minHeight: 46,
     color: AppColors.text,
   },
   filterChip: {
+    overflow: 'hidden',
     alignItems: 'center',
-    paddingVertical: Spacing.two + 2,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: Radius.pill,
     borderWidth: 1,
     borderColor: AppColors.border,
@@ -348,12 +314,13 @@ const styles = StyleSheet.create({
     borderColor: AppColors.primary,
   },
   filterText: {
-    color: AppColors.textMuted,
+    color: AppColors.neutral,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   filterTextSelected: {
     color: AppColors.textOnPrimary,
+    fontWeight: '700',
   },
   sectionLabel: {
     color: AppColors.text,
@@ -456,10 +423,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: AppColors.border,
-    marginTop: Spacing.three,
-    paddingTop: Spacing.three,
+    padding: Spacing.three,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: AppColors.border,
+    backgroundColor: AppColors.surface,
+    ...CardShadow,
   },
   totalLabel: {
     color: AppColors.textMuted,
@@ -483,12 +452,16 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   totalIcon: {
-    width: 36,
-    height: 36,
+    width: 40,
+    height: 40,
+    overflow: 'hidden',
     borderRadius: Radius.pill,
-    backgroundColor: AppColors.successSoft,
+    backgroundColor: AppColors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  totalIconWarning: {
+    backgroundColor: AppColors.warning,
   },
   totalIconText: {
     color: AppColors.success,
@@ -562,6 +535,9 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     marginTop: 4,
+  },
+  statusLabelLate: {
+    color: AppColors.warning,
   },
   recordLocationBox: {
     marginTop: 6,

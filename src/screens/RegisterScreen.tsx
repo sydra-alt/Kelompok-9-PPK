@@ -231,17 +231,18 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
           <AppButton
             testID="register-submit-button"
             title={submitting ? 'Mendaftarkan...' : 'Daftar Sekarang'}
-            icon="arrowRight"
+            icon={null}
             disabled={submitting}
             onPress={() => void handleRegister()}
           />
 
-          <AppButton
-            title="Sudah punya akun? Masuk"
-            variant="primary"
+          <Pressable
+            accessibilityRole="button"
             disabled={submitting}
             onPress={() => router.back()}
-          />
+            style={({ pressed }) => [styles.loginLinkButton, pressed && styles.pressed]}>
+            <Text style={styles.loginLinkText}>Sudah punya akun? Masuk</Text>
+          </Pressable>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -324,5 +325,18 @@ const styles = StyleSheet.create({
   inputError: {
     borderColor: AppColors.danger,
     backgroundColor: AppColors.dangerSoft,
+  },
+  loginLinkButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: Spacing.two,
+  },
+  loginLinkText: {
+    color: AppColors.primary,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  pressed: {
+    opacity: 0.72,
   },
 });

@@ -215,15 +215,7 @@ export default function AssistantSessionManagementScreen() {
           </View>
 
           {records.length > 0 ? (
-            records.map((record) => {
-              const hasCoords =
-                record.latitude !== undefined &&
-                record.longitude !== undefined &&
-                record.distanceMeters !== undefined;
-              const isInsideRadius =
-                hasCoords && (!linkedLab || record.distanceMeters! <= linkedLab.radiusMeters);
-
-              return (
+            records.map((record) => (
                 <View key={record.id} style={styles.attendanceRow}>
                   <View style={styles.studentAvatar}>
                     <Text style={styles.studentInitial}>
@@ -244,28 +236,12 @@ export default function AssistantSessionManagementScreen() {
                     ) : record.attendanceStatus === 'excused_absence' ? (
                       <Text style={styles.excusedStatus}>Izin disetujui</Text>
                     ) : null}
-                    {hasCoords ? (
-                      <Text
-                        style={[
-                          styles.locationMeta,
-                          !isInsideRadius && styles.locationMetaWarning,
-                        ]}>
-                        📍 {Math.round(record.distanceMeters!)} m (
-                        {isInsideRadius ? '✓ Dalam radius' : '⚠️ Di luar radius saat ini'}) •{' '}
-                        {record.latitude!.toFixed(5)}, {record.longitude!.toFixed(5)}
-                      </Text>
-                    ) : (
-                      <Text style={styles.locationMetaMuted}>
-                        Lokasi tidak tercatat (data sebelum Sprint 3)
-                      </Text>
-                    )}
                   </View>
                   <Text style={styles.time}>
                     {record.attendanceTime ? `${formatClock(record.attendanceTime)} WIB` : '—'}
                   </Text>
                 </View>
-              );
-            })
+            ))
           ) : (
             <Text style={styles.emptyAttendance}>
               Belum ada praktikan yang tercatat hadir pada sesi ini.
