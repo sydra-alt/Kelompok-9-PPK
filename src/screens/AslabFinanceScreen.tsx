@@ -62,19 +62,8 @@ export default function AslabFinanceScreen() {
     [fines, period],
   );
 
-  const failedAmount = useMemo(
-    () =>
-      payments
-        .filter((item) => {
-          const refDate = item.paidAt ?? item.createdAt;
-          return item.status === 'failed' && refDate && matchesAslabPeriod(aslabDateKey(refDate), period);
-        })
-        .reduce((total, item) => total + item.amount, 0),
-    [payments, period],
-  );
-
   if (loading && financeItems.length === 0) {
-    return <LoadingState title="Memuat keuangan denda..." />;
+    return <LoadingState title="Memuat riwayat keuangan..." />;
   }
 
   return (
@@ -109,7 +98,6 @@ export default function AslabFinanceScreen() {
           <View style={styles.financeGrid}>
             <FinanceStat label="Terbayar" value={formatRupiah(paidAmount)} color={AppColors.success} />
             <FinanceStat label="Tertunda" value={formatRupiah(unpaidAmount)} color={AppColors.warning} />
-            <FinanceStat label="Gagal" value={formatRupiah(failedAmount)} color={AppColors.danger} />
           </View>
         </View>
       }

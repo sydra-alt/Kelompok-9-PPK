@@ -55,8 +55,8 @@ export default function AslabHomeScreen() {
     [payments],
   );
 
-  const pendingFineCount = useMemo(
-    () => fines.filter((item) => item.status === 'pending').length,
+  const pendingAmount = useMemo(
+    () => fines.filter((item) => item.status === 'pending').reduce((sum, item) => sum + item.amount, 0),
     [fines],
   );
 
@@ -109,30 +109,20 @@ export default function AslabHomeScreen() {
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Buka detail riwayat keuangan denda"
+          accessibilityLabel="Buka detail riwayat keuangan"
           onPress={navigateTo.aslabFinance}
-          style={({ pressed }) => [
-            styles.financeCard,
-            pendingFineCount > 0 && styles.financeCardHighlight,
-            pressed && styles.pressed,
-          ]}>
-          <View style={[styles.financeIcon, pendingFineCount > 0 && styles.financeIconHighlight]}>
+          style={({ pressed }) => [styles.financeCard, pressed && styles.pressed]}>
+          <View style={styles.financeIcon}>
             <AppIcon name="receipt" size={18} color={AppColors.primary} />
           </View>
           <View style={styles.financeCopy}>
-            <Text style={styles.financeTitle}>Riwayat Keuangan Denda</Text>
+            <Text style={styles.financeTitle}>Riwayat Keuangan</Text>
             <Text style={styles.financeMeta}>
-              Terbayar {formatRupiah(totalPaid)}
-              {pendingFineCount > 0 ? ` (${pendingFineCount} tertunda)` : ''}
+              Terbayar {formatRupiah(totalPaid)} | Tertunda {formatRupiah(pendingAmount)}
             </Text>
             <Text style={styles.financeActionHint}>Ketuk untuk lihat detail</Text>
           </View>
-          {pendingFineCount > 0 ? (
-            <View style={styles.financeBadge}>
-              <GradientFill variant="danger" />
-              <Text style={styles.financeBadgeText}>{pendingFineCount}</Text>
-            </View>
-          ) : null}
+          <AppIcon name="arrowRight" size={16} color={AppColors.textMuted} />
         </Pressable>
 
         <View style={styles.sectionHeading}>
@@ -330,11 +320,8 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: AppColors.border,
-    backgroundColor: AppColors.modalSurface,
+    backgroundColor: AppColors.surface,
     ...CardShadow,
-  },
-  financeCardHighlight: {
-    borderColor: 'rgba(255, 42, 97, 0.35)',
   },
   financeIcon: {
     width: 40,
@@ -344,30 +331,10 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     backgroundColor: AppColors.primarySoft,
   },
-  financeIconHighlight: {
-    backgroundColor: AppColors.primarySoft,
-  },
   financeCopy: { flex: 1, gap: 2 },
   financeTitle: { color: AppColors.text, fontSize: 14, fontWeight: '800' },
   financeMeta: { color: AppColors.textMuted, fontSize: 12, fontWeight: '600' },
   financeActionHint: { color: AppColors.primary, fontSize: 11, fontWeight: '700', marginTop: 2 },
-  financeBadge: {
-    overflow: 'hidden',
-    minWidth: 24,
-    height: 24,
-    paddingHorizontal: 6,
-    borderRadius: Radius.pill,
-    backgroundColor: AppColors.danger,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  financeBadgeText: {
-    color: AppColors.textOnPrimary,
-    fontSize: 11,
-    fontWeight: '800',
-    textAlign: 'center',
-    includeFontPadding: false,
-  },
   sectionHeading: {
     flexDirection: 'row',
     alignItems: 'center',

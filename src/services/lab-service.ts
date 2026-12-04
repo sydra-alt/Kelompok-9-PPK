@@ -50,6 +50,7 @@ export interface LabInput {
 
 export type LabInputField =
   | 'name'
+  | 'building'
   | 'latitude'
   | 'longitude'
   | 'radiusMeters'
@@ -102,6 +103,9 @@ export function getLabInputValidationError(input: LabInput): LabInputValidationE
       field: 'name',
       message: `Nama laboratorium maksimal ${MAX_LAB_NAME_LENGTH} karakter.`,
     };
+  }
+  if (!input.building?.trim()) {
+    return { field: 'building', message: 'Gedung / lokasi wajib diisi.' };
   }
   if (!Number.isFinite(input.latitude) || input.latitude < -90 || input.latitude > 90) {
     return { field: 'latitude', message: 'Latitude harus berupa angka valid antara -90 sampai 90.' };

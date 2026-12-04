@@ -214,7 +214,7 @@ export default function AppNavigator() {
           name="aslab/profile"
           options={{ headerShown: false, animation: 'slide_from_right', animationDuration: 560, contentStyle: MAIN_NAVIGATION_CONTENT }}
         />
-        <Stack.Screen name="aslab/finance" options={{ title: 'Riwayat Keuangan Denda', ...PAGE_TRANSITION }} />
+        <Stack.Screen name="aslab/finance" options={{ title: 'Riwayat Keuangan', ...PAGE_TRANSITION }} />
         <Stack.Screen name="aslab/history" options={{ title: 'Riwayat Aktivitas', ...PAGE_TRANSITION }} />
         <Stack.Screen name="aslab/class/[classId]" options={{ title: 'Detail Kelas', ...PAGE_TRANSITION }} />
         <Stack.Screen name="aslab/session/[sessionId]" options={{ title: 'Detail Sesi', ...PAGE_TRANSITION }} />

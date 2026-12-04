@@ -15,9 +15,9 @@ import { CheckCircleBadge } from '@/components/CheckCircleBadge';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
+import { ExtendableFab } from '@/components/ExtendableFab';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
 import { FeedbackToastLayer } from '@/components/FeedbackToastProvider';
-import { GradientFill } from '@/components/GradientFill';
 import { LabFormModal } from '@/components/LabFormModal';
 import { LoadingState } from '@/components/LoadingState';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
@@ -385,45 +385,12 @@ export default function AslabLabsScreen() {
         />
       )}
 
-      {fabOpen ? (
-        <Pressable style={styles.fabBackdrop} onPress={() => setFabOpen(false)} />
-      ) : null}
-
-      <View style={styles.fabContainer} pointerEvents="box-none">
-        {fabOpen ? (
-          <View style={styles.fabMenu}>
-            <Pressable
-              onPress={handleOpenManual}
-              style={({ pressed }) => [styles.fabMenuItem, pressed && styles.fabMenuItemPressed]}
-            >
-              <View style={styles.fabMenuIconCircle}>
-                <AppIcon name="edit" size={16} color={AppColors.primary} />
-              </View>
-              <Text style={styles.fabMenuText}>Input Manual</Text>
-            </Pressable>
-
-            <View style={styles.fabMenuDivider} />
-
-            <Pressable
-              onPress={handlePickCsv}
-              style={({ pressed }) => [styles.fabMenuItem, pressed && styles.fabMenuItemPressed]}
-            >
-              <View style={styles.fabMenuIconCircle}>
-                <AppIcon name="upload" size={16} color={AppColors.primary} />
-              </View>
-              <Text style={styles.fabMenuText}>Impor CSV</Text>
-            </Pressable>
-          </View>
-        ) : null}
-
-        <Pressable
-          onPress={() => setFabOpen((prev) => !prev)}
-          style={({ pressed }) => [styles.fabButton, pressed && styles.fabPressed]}
-        >
-          <GradientFill variant="primary" />
-          <AppIcon name={fabOpen ? 'close' : 'add'} size={26} color="#FFFFFF" />
-        </Pressable>
-      </View>
+      <ExtendableFab
+        open={fabOpen}
+        onToggle={() => setFabOpen((prev) => !prev)}
+        onManual={handleOpenManual}
+        onImportCsv={handlePickCsv}
+      />
 
       <LabFormModal
         visible={formOpen}
@@ -676,72 +643,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: AppColors.primary,
-  },
-  fabBackdrop: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    backgroundColor: AppColors.overlay,
-    zIndex: 10,
-  },
-  fabContainer: {
-    position: 'absolute',
-    right: Spacing.three,
-    bottom: Spacing.three,
-    alignItems: 'flex-end',
-    gap: Spacing.two,
-    zIndex: 20,
-  },
-  fabMenu: {
-    backgroundColor: AppColors.modalSurface,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: AppColors.border,
-    paddingVertical: Spacing.one,
-    minWidth: 185,
-    ...CardShadow,
-  },
-  fabMenuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-  },
-  fabMenuItemPressed: {
-    backgroundColor: AppColors.neutralSoft,
-  },
-  fabMenuIconCircle: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: AppColors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fabMenuText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: AppColors.text,
-  },
-  fabMenuDivider: {
-    height: 1,
-    backgroundColor: AppColors.border,
-    marginHorizontal: Spacing.two,
-  },
-  fabButton: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...CardShadow,
-  },
-  fabPressed: {
-    transform: [{ scale: 0.96 }],
   },
   sheetBackdrop: {
     flex: 1,

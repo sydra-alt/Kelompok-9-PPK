@@ -49,6 +49,7 @@ const ICONS = {
   refresh: ['arrow.clockwise', 'refresh'],
   arrowRight: ['chevron.right', 'chevron_right'],
   arrowLeft: ['chevron.left', 'chevron_left'],
+  swap: ['arrow.left.arrow.right', 'swap_horiz'],
   check: ['checkmark', 'check'],
 } as const satisfies Record<string, readonly [SFSymbol, string]>;
 

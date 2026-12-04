@@ -25,6 +25,8 @@ export interface FineSummaryItem {
   id: string;
   studentName: string;
   studentIdentifier: string;
+  classId?: string;
+  className?: string;
   practicalName: string;
   sessionDate: string;
   amount: number;
@@ -173,6 +175,8 @@ export function AslabDataProvider({ children }: PropsWithChildren) {
                 id: item.id,
                 studentName: String(d.studentName ?? 'Praktikan'),
                 studentIdentifier: String(d.studentIdentifier ?? ''),
+                classId: typeof d.classId === 'string' ? d.classId : undefined,
+                className: typeof d.className === 'string' ? d.className : undefined,
                 practicalName: String(d.practicalName ?? 'Denda Praktikum'),
                 sessionDate: String(d.sessionDate ?? ''),
                 amount: Number(d.amount) || 0,
@@ -221,23 +225,32 @@ export function AslabDataProvider({ children }: PropsWithChildren) {
 
   const financeItems = useMemo<FinanceHistoryItem[]>(() => {
     const fineById = new Map(fines.map((item) => [item.id, item]));
+    const classById = new Map(classes.map((item) => [item.id, item.name]));
+    const classByStudentIdentifier = new Map(
+      members.map((item) => [item.studentIdentifier, item.className]),
+    );
+    const resolveFineClassName = (fine: FineSummaryItem) =>
+      fine.className ||
+      (fine.classId ? classById.get(fine.classId) : undefined) ||
+      classByStudentIdentifier.get(fine.studentIdentifier) ||
+      fine.practicalName;
+
     const items: FinanceHistoryItem[] = [];
     const paymentFineIds = new Set<string>();
 
     for (const payment of payments) {
+      if (payment.status === 'failed') continue;
       paymentFineIds.add(payment.fineId);
       const fine = fineById.get(payment.fineId);
       const status: FinanceHistoryItem['status'] =
-        payment.status === 'success'
-          ? 'success'
-          : payment.status === 'failed'
-            ? 'failed'
-            : 'pending';
+        payment.status === 'success' ? 'success' : 'pending';
       const timestamp = payment.paidAt ?? payment.createdAt;
       if (!timestamp) continue;
       items.push({
         key: `tx-${payment.id}`,
-        title: fine ? `${fine.studentName} (${fine.practicalName})` : `Order ${payment.orderId}`,
+        title: fine
+          ? `${fine.studentName} (${resolveFineClassName(fine)})`
+          : `Order ${payment.orderId}`,
         subtitle: fine
           ? `Order ${payment.orderId}${payment.paymentType ? ` (${payment.paymentType})` : ''}`
           : payment.paymentType ?? 'Transaksi Midtrans',
@@ -251,8 +264,8 @@ export function AslabDataProvider({ children }: PropsWithChildren) {
       if (fine.status !== 'pending' || paymentFineIds.has(fine.id) || !fine.createdAt) continue;
       items.push({
         key: `fine-${fine.id}`,
-        title: `${fine.studentName} (${fine.practicalName})`,
-        subtitle: `Terlambat ${fine.lateMinutes} menit (Belum dibayar)`,
+        title: `${fine.studentName} (${resolveFineClassName(fine)})`,
+        subtitle: `Terlambat ${fine.lateMinutes} menit`,
         amount: fine.amount,
         status: 'pending',
         timestamp: fine.createdAt,
@@ -260,7 +273,7 @@ export function AslabDataProvider({ children }: PropsWithChildren) {
     }
 
     return items.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
-  }, [fines, payments]);
+  }, [classes, fines, members, payments]);
 
   const value = useMemo<AslabDataContextValue>(
     () =>

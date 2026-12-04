@@ -553,27 +553,23 @@ export default function AslabClassDetailScreen() {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.classCard}>
           <GradientFill variant="primary" />
-          <Text style={styles.className}>{classItem.name}</Text>
-          <Text style={styles.course}>{classItem.practicalName}</Text>
-          <Text style={styles.meta}>Laboratorium: {classItem.labName ?? 'Belum ditentukan'}</Text>
-          <Text style={styles.meta}>Batas keterlambatan: {classItem.gracePeriodMinutes ?? 15} menit</Text>
-          <View style={styles.classActions}>
-            <AppButton
-              title="Edit informasi kelas"
-              variant="secondary"
-              onPress={openClassEditor}
-              style={styles.classActionButton}
-            />
+          <View style={styles.classCardHeader}>
+            <Text style={styles.className}>{classItem.name}</Text>
             <Pressable
-              onPress={() => setClassDeleteStep(1)}
-              disabled={busy}
+              onPress={openClassEditor}
+              hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={`Hapus kelas ${classItem.name}`}
-              style={styles.deleteClassButton}>
-              <AppIcon name="delete" color={AppColors.danger} />
-              <Text style={styles.deleteClassText}>Hapus kelas</Text>
+              accessibilityLabel={`Edit informasi kelas ${classItem.name}`}
+              style={styles.classEditIconBtn}>
+              <AppIcon name="edit" size={18} color={AppColors.textOnPrimary} />
             </Pressable>
           </View>
+          <Text style={styles.course}>{classItem.practicalName}</Text>
+          <Text style={styles.meta}>Tempat: {classItem.labName ?? 'Belum ditentukan'}</Text>
+          <Text style={styles.meta}>Batas keterlambatan: {classItem.gracePeriodMinutes ?? 15} menit</Text>
+          <Text style={styles.meta}>
+            Nominal denda: Rp {Number(classItem.lateFineAmount ?? DEFAULT_LATE_FINE_AMOUNT).toLocaleString('id-ID')}
+          </Text>
         </View>
 
         <View style={styles.sectionHeader}>
@@ -651,6 +647,17 @@ export default function AslabClassDetailScreen() {
         {(activeType === 'praktikan' ? displayedMembers.length : assistants.length) === 0 ? (
           <EmptyState icon="person" title={`Belum ada ${activeType}`} message={`Tambahkan ${activeType} satu per satu atau melalui template CSV.`} />
         ) : null}
+
+        <View style={styles.deleteClassFooter}>
+          <Pressable
+            onPress={() => setClassDeleteStep(1)}
+            disabled={busy}
+            accessibilityRole="button"
+            accessibilityLabel={`Hapus kelas ${classItem.name}`}
+            style={({ pressed }) => [styles.deleteClassTextOnlyButton, pressed && { opacity: 0.7 }]}>
+            <Text style={styles.deleteClassText}>Hapus Kelas</Text>
+          </Pressable>
+        </View>
       </ScrollView>
 
       <Modal
@@ -665,9 +672,20 @@ export default function AslabClassDetailScreen() {
             <ScrollView
               contentContainerStyle={styles.classEditCard}
               keyboardShouldPersistTaps="handled">
-              <Text style={styles.sectionTitle}>Edit informasi kelas</Text>
+              <View style={styles.cardHeader}>
+                <Text style={styles.sectionTitle}>Edit informasi kelas</Text>
+                <Pressable
+                  onPress={() => setEditClassVisible(false)}
+                  disabled={busy}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel="Tutup"
+                  style={styles.modalCloseButton}>
+                  <AppIcon name="close" size={20} color={AppColors.textMuted} />
+                </Pressable>
+              </View>
               <Text style={styles.helper}>
-                Perubahan laboratorium dan batas toleransi akan berlaku untuk penggunaan kelas
+                Perubahan tempat, batas toleransi, dan nominal denda akan berlaku untuk penggunaan kelas
                 selanjutnya.
               </Text>
               <Text style={styles.fieldLabel}>Nama kelas</Text>
@@ -686,7 +704,7 @@ export default function AslabClassDetailScreen() {
                 placeholderTextColor={AppColors.textMuted}
                 style={styles.input}
               />
-              <Text style={styles.fieldLabel}>Laboratorium / tempat</Text>
+              <Text style={styles.fieldLabel}>Tempat</Text>
               <View style={styles.labOptions}>
                 {labs.map((lab) => {
                   const selected = lab.id === labId;
@@ -707,34 +725,34 @@ export default function AslabClassDetailScreen() {
                   <Text style={styles.helper}>Tambahkan laboratorium sebelum mengedit kelas.</Text>
                 ) : null}
               </View>
-              <Text style={styles.fieldLabel}>Batas toleransi keterlambatan (menit)</Text>
-              <TextInput
-                value={gracePeriod}
-                onChangeText={setGracePeriod}
-                keyboardType="number-pad"
-                placeholder="15"
-                placeholderTextColor={AppColors.textMuted}
-                style={styles.input}
-              />
-              <Text style={styles.fieldLabel}>Nominal denda keterlambatan (Rp)</Text>
-              <TextInput
-                value={lateFineAmount}
-                onChangeText={setLateFineAmount}
-                keyboardType="number-pad"
-                placeholder="10000"
-                placeholderTextColor={AppColors.textMuted}
-                style={styles.input}
-              />
+              <View style={styles.twoColumnRow}>
+                <View style={styles.twoColumnField}>
+                  <Text style={styles.fieldLabel}>Batas toleransi (menit)</Text>
+                  <TextInput
+                    value={gracePeriod}
+                    onChangeText={setGracePeriod}
+                    keyboardType="number-pad"
+                    placeholder="15"
+                    placeholderTextColor={AppColors.textMuted}
+                    style={styles.input}
+                  />
+                </View>
+                <View style={styles.twoColumnField}>
+                  <Text style={styles.fieldLabel}>Nominal denda (Rp)</Text>
+                  <TextInput
+                    value={lateFineAmount}
+                    onChangeText={setLateFineAmount}
+                    keyboardType="number-pad"
+                    placeholder="10000"
+                    placeholderTextColor={AppColors.textMuted}
+                    style={styles.input}
+                  />
+                </View>
+              </View>
               <View style={styles.classEditActions}>
                 <AppButton
-                  title="Batal"
-                  variant="secondary"
-                  disabled={busy}
-                  onPress={() => setEditClassVisible(false)}
-                  style={styles.classActionButton}
-                />
-                <AppButton
-                  title={busy ? 'Menyimpan...' : 'Simpan perubahan'}
+                  title={busy ? 'Menyimpan...' : 'Simpan Perubahan'}
+                  icon={null}
                   disabled={busy}
                   onPress={() => void saveClassDetails()}
                   style={styles.classActionButton}
@@ -875,7 +893,7 @@ function MemberCard({
         <Text style={styles.helper}>NIM {identifier}</Text>
       </View>
       <Pressable onPress={onMove} accessibilityRole="button" accessibilityLabel={`Pindahkan ${name}`} style={styles.iconButton}>
-        <AppIcon name="arrowRight" color={AppColors.primary} />
+        <AppIcon name="swap" color={AppColors.primary} />
       </Pressable>
       <Pressable onPress={onDelete} accessibilityRole="button" accessibilityLabel={`Hapus ${name}`} style={styles.iconButton}>
         <AppIcon name="delete" color={AppColors.danger} />
@@ -888,22 +906,28 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: AppColors.background },
   content: { width: '100%', maxWidth: 760, alignSelf: 'center', padding: Spacing.three, paddingBottom: Spacing.six, gap: Spacing.three },
   classCard: { overflow: 'hidden', backgroundColor: AppColors.primary, borderRadius: Radius.xl, padding: Spacing.four, gap: Spacing.two, ...CardShadow },
-  classActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.two },
-  classActionButton: { flex: 1 },
-  deleteClassButton: {
-    minHeight: 48,
-    flexDirection: 'row',
+  classCardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
+  classEditIconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: Spacing.one,
-    paddingHorizontal: Spacing.two,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.5)',
-    backgroundColor: AppColors.surface,
   },
-  deleteClassText: { color: AppColors.danger, fontSize: 13, fontWeight: '700' },
-  className: { color: AppColors.textOnPrimary, fontSize: 24, fontWeight: '800' },
+  classActionButton: { flex: 1 },
+  deleteClassFooter: {
+    alignItems: 'center',
+    paddingTop: Spacing.two,
+    paddingBottom: Spacing.two,
+  },
+  deleteClassTextOnlyButton: {
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    backgroundColor: 'transparent',
+  },
+  deleteClassText: { color: AppColors.danger, fontSize: 14, fontWeight: '700' },
+  className: { flex: 1, color: AppColors.textOnPrimary, fontSize: 24, fontWeight: '800' },
   course: { color: AppColors.textOnPrimary, fontSize: 16, fontWeight: '700' },
   meta: { color: 'rgba(255,255,255,.85)', fontSize: 13 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -919,7 +943,17 @@ const styles = StyleSheet.create({
   input: { minHeight: 46, paddingHorizontal: 12, borderRadius: Radius.md, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.background, color: AppColors.text, fontSize: 14 },
   fieldLabel: { color: AppColors.text, fontSize: 13, fontWeight: '700', marginTop: Spacing.one },
   classEditCard: { padding: Spacing.four, gap: Spacing.two, backgroundColor: AppColors.modalSurface, borderRadius: Radius.xl },
-  classEditActions: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.two },
+  modalCloseButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: AppColors.neutralSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  twoColumnRow: { flexDirection: 'row', gap: Spacing.two },
+  twoColumnField: { flex: 1, gap: 4 },
+  classEditActions: { marginTop: Spacing.two },
   labOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   labOption: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderRadius: Radius.pill, borderWidth: 1, borderColor: AppColors.border },
   labOptionSelected: { borderColor: AppColors.primary, backgroundColor: AppColors.primarySoft },

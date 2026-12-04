@@ -17,9 +17,9 @@ import { AppIcon } from '@/components/AppIcon';
 import { CheckCircleBadge } from '@/components/CheckCircleBadge';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
+import { ExtendableFab } from '@/components/ExtendableFab';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
 import { FeedbackToastLayer } from '@/components/FeedbackToastProvider';
-import { GradientFill } from '@/components/GradientFill';
 import { LoadingState } from '@/components/LoadingState';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { RolePageHeader } from '@/components/RolePageHeader';
@@ -323,30 +323,33 @@ export default function AslabClassesScreen() {
         style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
       >
         <View style={styles.cardHeader}>
-          <View style={styles.cardTitleBlock}>
-            <Text style={styles.className}>{item.name}</Text>
-            <Text style={styles.practicalName}>{item.practicalName}</Text>
-          </View>
-          <View style={styles.placeBadge}>
-            <AppIcon name="location" size={14} color={AppColors.primary} />
-            <Text style={styles.placeText} numberOfLines={1}>
-              {placeLabel}
-            </Text>
+          <Text style={styles.className} numberOfLines={1}>
+            {item.name}
+          </Text>
+          <View style={styles.meetingBadge}>
+            <AppIcon name="calendar" size={13} color={AppColors.primary} />
+            <Text style={styles.meetingBadgeText}>{meetingCount} Pertemuan</Text>
           </View>
         </View>
 
-        <View style={styles.metricsRow}>
-          <View style={styles.metricPill}>
-            <AppIcon name="calendar" size={14} color={AppColors.primary} />
-            <Text style={styles.metricText}>{meetingCount} Pertemuan</Text>
+        <Text style={styles.practicalName} numberOfLines={2}>
+          {item.practicalName}
+        </Text>
+
+        <View style={styles.infoGrid}>
+          <View style={styles.infoItem}>
+            <AppIcon name="location" size={14} color={AppColors.primary} />
+            <Text style={styles.infoText} numberOfLines={1}>
+              {placeLabel}
+            </Text>
           </View>
-          <View style={styles.metricPill}>
+          <View style={styles.infoItem}>
             <AppIcon name="person" size={14} color={AppColors.primary} />
-            <Text style={styles.metricText}>{assistantCount} Asisten</Text>
+            <Text style={styles.infoText}>{assistantCount} Asisten</Text>
           </View>
-          <View style={styles.metricPill}>
+          <View style={styles.infoItem}>
             <AppIcon name="group" size={14} color={AppColors.success} />
-            <Text style={styles.metricText}>{studentCount} Praktikan</Text>
+            <Text style={styles.infoText}>{studentCount} Praktikan</Text>
           </View>
         </View>
       </Pressable>
@@ -419,45 +422,12 @@ export default function AslabClassesScreen() {
         />
       )}
 
-      {fabOpen ? (
-        <Pressable style={styles.fabBackdrop} onPress={() => setFabOpen(false)} />
-      ) : null}
-
-      <View style={styles.fabContainer} pointerEvents="box-none">
-        {fabOpen ? (
-          <View style={styles.fabMenu}>
-            <Pressable
-              onPress={handleOpenManual}
-              style={({ pressed }) => [styles.fabMenuItem, pressed && styles.fabMenuItemPressed]}
-            >
-              <View style={styles.fabMenuIconCircle}>
-                <AppIcon name="edit" size={16} color={AppColors.primary} />
-              </View>
-              <Text style={styles.fabMenuText}>Input Manual</Text>
-            </Pressable>
-
-            <View style={styles.fabMenuDivider} />
-
-            <Pressable
-              onPress={handlePickCsv}
-              style={({ pressed }) => [styles.fabMenuItem, pressed && styles.fabMenuItemPressed]}
-            >
-              <View style={styles.fabMenuIconCircle}>
-                <AppIcon name="upload" size={16} color={AppColors.primary} />
-              </View>
-              <Text style={styles.fabMenuText}>Impor CSV</Text>
-            </Pressable>
-          </View>
-        ) : null}
-
-        <Pressable
-          onPress={() => setFabOpen((prev) => !prev)}
-          style={({ pressed }) => [styles.fabButton, pressed && styles.fabPressed]}
-        >
-          <GradientFill variant="primary" />
-          <AppIcon name={fabOpen ? 'close' : 'add'} size={26} color="#FFFFFF" />
-        </Pressable>
-      </View>
+      <ExtendableFab
+        open={fabOpen}
+        onToggle={() => setFabOpen((prev) => !prev)}
+        onManual={handleOpenManual}
+        onImportCsv={handlePickCsv}
+      />
 
       {/* Manual Class Input Modal */}
       <AnimatedModal
@@ -721,15 +691,12 @@ const styles = StyleSheet.create({
   },
   cardHeader: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.two,
   },
-  cardTitleBlock: {
-    flex: 1,
-    gap: 2,
-  },
   className: {
+    flex: 1,
     fontSize: 16,
     fontWeight: '700',
     color: AppColors.text,
@@ -738,27 +705,27 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: AppColors.textMuted,
   },
-  placeBadge: {
+  meetingBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
     backgroundColor: AppColors.primarySoft,
     paddingHorizontal: Spacing.two,
     paddingVertical: 4,
     borderRadius: Radius.pill,
-    maxWidth: 150,
   },
-  placeText: {
+  meetingBadgeText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
     color: AppColors.primary,
   },
-  metricsRow: {
+  infoGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: Spacing.one,
+    gap: Spacing.two,
+    paddingTop: 4,
   },
-  metricPill: {
+  infoItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -767,7 +734,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: Radius.md,
   },
-  metricText: {
+  infoText: {
     fontSize: 12,
     fontWeight: '600',
     color: AppColors.text,
@@ -785,72 +752,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: AppColors.primary,
-  },
-  fabBackdrop: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    backgroundColor: AppColors.overlay,
-    zIndex: 10,
-  },
-  fabContainer: {
-    position: 'absolute',
-    right: Spacing.three,
-    bottom: Spacing.three,
-    alignItems: 'flex-end',
-    gap: Spacing.two,
-    zIndex: 20,
-  },
-  fabMenu: {
-    backgroundColor: AppColors.modalSurface,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: AppColors.border,
-    paddingVertical: Spacing.one,
-    minWidth: 185,
-    ...CardShadow,
-  },
-  fabMenuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-  },
-  fabMenuItemPressed: {
-    backgroundColor: AppColors.neutralSoft,
-  },
-  fabMenuIconCircle: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: AppColors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fabMenuText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: AppColors.text,
-  },
-  fabMenuDivider: {
-    height: 1,
-    backgroundColor: AppColors.border,
-    marginHorizontal: Spacing.two,
-  },
-  fabButton: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...CardShadow,
-  },
-  fabPressed: {
-    transform: [{ scale: 0.96 }],
   },
   modalBackdrop: {
     flex: 1,
