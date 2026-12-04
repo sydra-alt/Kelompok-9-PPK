@@ -112,17 +112,30 @@ export default function AslabHomeScreen() {
           accessibilityLabel="Buka detail riwayat keuangan"
           onPress={navigateTo.aslabFinance}
           style={({ pressed }) => [styles.financeCard, pressed && styles.pressed]}>
-          <View style={styles.financeIcon}>
-            <AppIcon name="receipt" size={18} color={AppColors.primary} />
+          <View style={styles.financeTopRow}>
+            <View style={styles.financeIcon}>
+              <AppIcon name="receipt" size={18} color={AppColors.primary} />
+            </View>
+            <View style={styles.financeCopy}>
+              <Text style={styles.financeTitle}>Riwayat Keuangan</Text>
+              <Text style={styles.financeActionHint}>Ketuk untuk lihat detail</Text>
+            </View>
+            <AppIcon name="arrowRight" size={16} color={AppColors.textMuted} />
           </View>
-          <View style={styles.financeCopy}>
-            <Text style={styles.financeTitle}>Riwayat Keuangan</Text>
-            <Text style={styles.financeMeta}>
-              Terbayar {formatRupiah(totalPaid)} | Tertunda {formatRupiah(pendingAmount)}
-            </Text>
-            <Text style={styles.financeActionHint}>Ketuk untuk lihat detail</Text>
+          <View style={styles.financeSubGrid}>
+            <View style={styles.financeSubCard}>
+              <Text style={styles.financeSubLabel}>Terbayar</Text>
+              <Text style={[styles.financeSubValue, { color: AppColors.success }]} numberOfLines={1}>
+                {formatRupiah(totalPaid)}
+              </Text>
+            </View>
+            <View style={styles.financeSubCard}>
+              <Text style={styles.financeSubLabel}>Tertunda</Text>
+              <Text style={[styles.financeSubValue, { color: AppColors.warning }]} numberOfLines={1}>
+                {formatRupiah(pendingAmount)}
+              </Text>
+            </View>
           </View>
-          <AppIcon name="arrowRight" size={16} color={AppColors.textMuted} />
         </Pressable>
 
         <View style={styles.sectionHeading}>
@@ -313,8 +326,6 @@ const styles = StyleSheet.create({
   summaryLabel: { color: AppColors.textMuted, fontSize: 10, fontWeight: '600', textAlign: 'center' },
   divider: { width: StyleSheet.hairlineWidth, height: 42, backgroundColor: AppColors.border },
   financeCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: Spacing.two + 2,
     padding: Spacing.three,
     borderRadius: Radius.lg,
@@ -322,6 +333,11 @@ const styles = StyleSheet.create({
     borderColor: AppColors.border,
     backgroundColor: AppColors.surface,
     ...CardShadow,
+  },
+  financeTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two + 2,
   },
   financeIcon: {
     width: 40,
@@ -333,8 +349,23 @@ const styles = StyleSheet.create({
   },
   financeCopy: { flex: 1, gap: 2 },
   financeTitle: { color: AppColors.text, fontSize: 14, fontWeight: '800' },
-  financeMeta: { color: AppColors.textMuted, fontSize: 12, fontWeight: '600' },
-  financeActionHint: { color: AppColors.primary, fontSize: 11, fontWeight: '700', marginTop: 2 },
+  financeActionHint: { color: AppColors.primary, fontSize: 11, fontWeight: '700' },
+  financeSubGrid: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  financeSubCard: {
+    flex: 1,
+    paddingHorizontal: Spacing.two + 2,
+    paddingVertical: Spacing.two,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: AppColors.border,
+    backgroundColor: AppColors.modalSurface,
+    gap: 2,
+  },
+  financeSubLabel: { color: AppColors.textMuted, fontSize: 11, fontWeight: '700' },
+  financeSubValue: { fontSize: 14, fontWeight: '800' },
   sectionHeading: {
     flexDirection: 'row',
     alignItems: 'center',
