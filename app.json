@@ -19,7 +19,7 @@
       "icon": "./assets/images/icon-TAKTIS.png",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
-        "foregroundImage": "./assets/images/icon-TAKTIS.png"
+        "foregroundImage": "./assets/images/android-icon-foreground-taktis.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.sirielfahri.ppkrnexpo58",
