@@ -73,10 +73,11 @@ export function RoleBottomNavigation({
             }}
             style={({ pressed }) => [styles.tab, pressed && styles.pressed]}>
             <View style={[styles.iconWrap, selected && styles.iconWrapSelected]}>
+              {selected ? <GradientFill variant="primary" /> : null}
               <AppIcon
                 name={tab.icon}
                 size={20}
-                color={selected ? AppColors.primary : AppColors.textMuted}
+                color={selected ? AppColors.textOnPrimary : AppColors.textMuted}
               />
             </View>
             <Text style={[styles.label, selected && styles.labelSelected]}>{tab.label}</Text>
@@ -122,14 +123,15 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
   },
   iconWrap: {
+    overflow: 'hidden',
     minWidth: 54,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: Radius.pill,
   },
   iconWrapSelected: {
-    backgroundColor: AppColors.primarySoft,
+    backgroundColor: AppColors.primary,
   },
   label: {
     color: AppColors.textMuted,

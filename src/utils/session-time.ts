@@ -21,10 +21,10 @@ export function getJakartaNowParts(date = new Date()) {
 
 export function getTimeBasedGreeting(date = new Date()): string {
   const hour = Number(getJakartaNowParts(date).time.slice(0, 2));
-  if (hour < 11) return 'Selamat Pagi';
-  if (hour < 15) return 'Selamat Siang';
-  if (hour < 18) return 'Selamat Sore';
-  return 'Selamat Malam';
+  if (hour < 11) return 'Selamat Pagi!';
+  if (hour < 15) return 'Selamat Siang!';
+  if (hour < 18) return 'Selamat Sore!';
+  return 'Selamat Malam!';
 }
 
 export function getSessionMeetingNumbers(sessions: PracticeSession[]): Map<string, number> {

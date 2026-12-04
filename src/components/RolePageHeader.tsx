@@ -15,7 +15,7 @@ export function RolePageHeader({
 }) {
   return (
     <View style={styles.container}>
-      <View style={styles.titleGroup}>
+      <View style={styles.sideLeft}>
         {brand ? (
           <Image
             source={require("@/assets/images/logo-TAKTIS.png")}
@@ -23,20 +23,23 @@ export function RolePageHeader({
             resizeMode="contain"
             accessibilityLabel="Logo TAKTIS"
           />
-        ) : null}
-        <View>
-          {!brand ? <Text style={styles.eyebrow}>TAKTIS</Text> : null}
-          <Text style={styles.title}>{title}</Text>
-        </View>
+        ) : (
+          <Text style={styles.eyebrow}>TAKTIS</Text>
+        )}
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Kotak masuk notifikasi"
-        onPress={navigateTo.notificationInbox}
-        style={styles.notificationButton}
-      >
-        <AppIcon name="notifications" size={20} color={AppColors.text} />
-      </Pressable>
+      <View style={styles.centerTitle}>
+        <Text style={styles.title} numberOfLines={1}>{title}</Text>
+      </View>
+      <View style={styles.sideRight}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Kotak masuk notifikasi"
+          onPress={navigateTo.notificationInbox}
+          style={styles.notificationButton}
+        >
+          <AppIcon name="notifications" size={20} color={AppColors.text} />
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -51,23 +54,34 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.two,
     backgroundColor: AppColors.background,
   },
-  titleGroup: {
-    flexDirection: "row",
+  sideLeft: {
+    minWidth: 76,
+    alignItems: "flex-start",
+    justifyContent: "center",
+  },
+  centerTitle: {
+    flex: 1,
     alignItems: "center",
-    gap: Spacing.two,
+    justifyContent: "center",
+    paddingHorizontal: Spacing.one,
+  },
+  sideRight: {
+    minWidth: 76,
+    alignItems: "flex-end",
+    justifyContent: "center",
   },
   brandLogo: { width: 76, height: 42 },
   eyebrow: {
     color: AppColors.textMuted,
-    fontSize: 9,
+    fontSize: 10,
     fontWeight: "800",
     letterSpacing: 0.8,
   },
   title: {
-    marginTop: 1,
     color: AppColors.text,
     fontSize: 18,
     fontWeight: "800",
+    textAlign: "center",
   },
   notificationButton: {
     position: "relative",

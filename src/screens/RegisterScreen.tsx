@@ -112,9 +112,9 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
 
         <View style={styles.card}>
           <View style={styles.rolePill}>
-            <AppIcon name="person" size={18} color={AppColors.primary} />
+            <AppIcon name={isAssistant ? 'assistant' : 'person'} size={18} color={AppColors.primary} />
             <Text style={styles.rolePillText}>
-              {isAssistant ? 'Peran Akun: Asisten (Otomatis)' : 'Peran Akun: Praktikan (Terkunci)'}
+              {isAssistant ? 'Role: Asisten' : 'Role: Praktikan'}
             </Text>
           </View>
 
@@ -173,60 +173,72 @@ export default function RegisterScreen({ role = 'praktikan' }: RegisterScreenPro
           </View>
 
           <View style={styles.field}>
-            <View style={styles.labelRow}>
-              <Text style={styles.label}>Kata Sandi</Text>
+            <Text style={styles.label}>Kata Sandi</Text>
+            <View style={[styles.passwordWrap, fieldErrors.password && styles.inputError]}>
+              <TextInput
+                testID="register-password-input"
+                value={password}
+                editable={!submitting}
+                onChangeText={(text) => {
+                  setPassword(text);
+                  clearFieldError('password');
+                }}
+                placeholder="Minimal 6 karakter"
+                placeholderTextColor={AppColors.textMuted}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                style={styles.passwordInput}
+              />
               <Pressable
                 onPress={() => setShowPassword((prev) => !prev)}
+                hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                 accessibilityState={{ selected: showPassword }}>
                 <AppIcon name={showPassword ? 'eyeOff' : 'eye'} size={20} color={AppColors.primary} />
               </Pressable>
             </View>
-            <TextInput
-              testID="register-password-input"
-              value={password}
-              editable={!submitting}
-              onChangeText={(text) => {
-                setPassword(text);
-                clearFieldError('password');
-              }}
-              placeholder="Minimal 6 karakter"
-              placeholderTextColor={AppColors.textMuted}
-              secureTextEntry={!showPassword}
-              autoCapitalize="none"
-              style={[styles.input, fieldErrors.password && styles.inputError]}
-            />
           </View>
 
           <View style={styles.field}>
             <Text style={styles.label}>Konfirmasi Kata Sandi</Text>
-            <TextInput
-              testID="register-confirm-password-input"
-              value={confirmPassword}
-              editable={!submitting}
-              onChangeText={(text) => {
-                setConfirmPassword(text);
-                clearFieldError('confirmPassword');
-              }}
-              placeholder="Ulangi kata sandi"
-              placeholderTextColor={AppColors.textMuted}
-              secureTextEntry={!showPassword}
-              autoCapitalize="none"
-              style={[styles.input, fieldErrors.confirmPassword && styles.inputError]}
-            />
+            <View style={[styles.passwordWrap, fieldErrors.confirmPassword && styles.inputError]}>
+              <TextInput
+                testID="register-confirm-password-input"
+                value={confirmPassword}
+                editable={!submitting}
+                onChangeText={(text) => {
+                  setConfirmPassword(text);
+                  clearFieldError('confirmPassword');
+                }}
+                placeholder="Ulangi kata sandi"
+                placeholderTextColor={AppColors.textMuted}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                style={styles.passwordInput}
+              />
+              <Pressable
+                onPress={() => setShowPassword((prev) => !prev)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                accessibilityState={{ selected: showPassword }}>
+                <AppIcon name={showPassword ? 'eyeOff' : 'eye'} size={20} color={AppColors.primary} />
+              </Pressable>
+            </View>
           </View>
 
           <AppButton
             testID="register-submit-button"
             title={submitting ? 'Mendaftarkan...' : 'Daftar Sekarang'}
+            icon="arrowRight"
             disabled={submitting}
             onPress={() => void handleRegister()}
           />
 
           <AppButton
             title="Sudah punya akun? Masuk"
-            variant="ghost"
+            variant="primary"
             disabled={submitting}
             onPress={() => router.back()}
           />
@@ -278,11 +290,6 @@ const styles = StyleSheet.create({
   field: {
     gap: 6,
   },
-  labelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
   label: {
     fontSize: 13,
     fontWeight: '700',
@@ -297,6 +304,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: AppColors.text,
     backgroundColor: AppColors.background,
+  },
+  passwordWrap: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: AppColors.border,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.three,
+    backgroundColor: AppColors.background,
+  },
+  passwordInput: {
+    flex: 1,
+    fontSize: 14,
+    color: AppColors.text,
+    paddingVertical: 10,
   },
   inputError: {
     borderColor: AppColors.danger,

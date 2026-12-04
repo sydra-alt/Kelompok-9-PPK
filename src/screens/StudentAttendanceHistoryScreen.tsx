@@ -13,7 +13,9 @@ import { FlatList,
 import { AppText as Text } from '@/components/app-text';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { AppIcon } from '@/components/AppIcon';
+import { CheckCircleBadge } from '@/components/CheckCircleBadge';
 import { EmptyState } from '@/components/EmptyState';
+import { GradientFill, type GradientVariant } from '@/components/GradientFill';
 import { LoadingState } from '@/components/LoadingState';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
@@ -47,37 +49,42 @@ function getHistoryStatus(
 
 const HISTORY_META: Record<
   HistoryStatus,
-  { label: string; color: string; background: string; icon: string }
+  { label: string; color: string; background: string; icon: string; gradient?: GradientVariant }
 > = {
   present: {
     label: 'Hadir',
     color: AppColors.success,
     background: AppColors.successSoft,
     icon: 'success',
+    gradient: 'success',
   },
   late: {
     label: 'Terlambat',
     color: AppColors.warning,
     background: AppColors.warningSoft,
     icon: 'time',
+    gradient: 'warning',
   },
   excused: {
     label: 'Izin Disetujui',
     color: AppColors.primaryDark,
     background: AppColors.primarySoft,
     icon: 'permission',
+    gradient: 'primary',
   },
   absent: {
     label: 'Tidak Hadir',
     color: AppColors.danger,
     background: AppColors.dangerSoft,
     icon: 'close',
+    gradient: 'danger',
   },
   pending: {
     label: 'Belum Presensi',
     color: AppColors.warning,
     background: AppColors.warningSoft,
     icon: 'pending',
+    gradient: 'warning',
   },
 };
 
@@ -107,7 +114,6 @@ export default function StudentAttendanceHistoryScreen() {
     sessions,
     attendance,
     permissionRequests,
-    classNamesLabel,
     loading,
     error,
     fromCache,
@@ -159,9 +165,6 @@ export default function StudentAttendanceHistoryScreen() {
     ),
     [memberships],
   );
-  const summaryClassName = selectedClassId === 'all'
-    ? classNamesLabel
-    : classOptions.find((item) => item.classId === selectedClassId)?.className ?? classNamesLabel;
   const today = getJakartaNowParts().date;
   const [year, month, day] = today.split('-').map(Number);
   const todayDate = new Date(Date.UTC(year, month - 1, day));
@@ -242,9 +245,6 @@ export default function StudentAttendanceHistoryScreen() {
           {entries.length > 0 ? (
             <View style={styles.summaryCard}>
               <Text style={styles.summaryTitle}>Ringkasan Kehadiran</Text>
-              <Text style={styles.summarySubtitle}>
-                {profile.name} ({profile.identifier}) • {summaryClassName}
-              </Text>
               <View style={styles.summaryRow}>
                 <SummaryItem value={String(presentCount)} label="Hadir" color={AppColors.success} />
                 <SummaryItem
@@ -385,13 +385,18 @@ function HistoryItem({ entry, onPress }: { entry: HistoryEntry; onPress: () => v
       testID={`history-item-${entry.session.id}`}
       onPress={onPress}
       style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
-      <View style={[styles.itemIcon, { backgroundColor: meta.background }]}>
-        <AppIcon name={meta.icon} size={18} color={meta.color} />
-      </View>
+      {entry.status === 'present' ? (
+        <CheckCircleBadge size={40} iconSize={18} />
+      ) : (
+        <View style={[styles.itemIcon, { backgroundColor: meta.color }]}>
+          {meta.gradient ? <GradientFill variant={meta.gradient} /> : null}
+          <AppIcon name={meta.icon} size={18} color={AppColors.textOnPrimary} />
+        </View>
+      )}
       <View style={styles.itemBody}>
         <Text style={styles.itemTitle}>{entry.session.className}</Text>
         <Text style={styles.itemMeta}>
-          {formatDate(entry.session.date)}
+          {formatDate(entry.session.date, { shortMonth: true })}
         </Text>
         <Text style={styles.itemTime}>{detailText}</Text>
       </View>
@@ -518,6 +523,7 @@ const styles = StyleSheet.create({
     opacity: 0.88,
   },
   itemIcon: {
+    overflow: 'hidden',
     width: 40,
     height: 40,
     borderRadius: Radius.pill,

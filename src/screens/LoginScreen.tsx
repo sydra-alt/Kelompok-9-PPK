@@ -472,6 +472,7 @@ export default function LoginScreen() {
                   testID="go-to-register-button"
                   title="Daftar sebagai Praktikan"
                   variant="secondary"
+                  icon="person"
                   disabled={submitting}
                   onPress={navigateTo.register}
                 />
@@ -480,6 +481,7 @@ export default function LoginScreen() {
                   testID="go-to-register-assistant-button"
                   title="Daftar sebagai Asisten"
                   variant="secondary"
+                  icon="assistant"
                   disabled={submitting}
                   onPress={navigateTo.registerAssistant}
                 />

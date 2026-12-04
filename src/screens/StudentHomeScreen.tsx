@@ -72,7 +72,7 @@ export default function StudentHomeScreen() {
           id: `attendance-${record.id}`,
           kind: 'attendance' as const,
           title: session?.className ?? 'Sesi praktikum',
-          detail: formatActivityDateTime(record.attendanceTime),
+          detail: formatActivityDateTime(record.attendanceTime, { shortMonth: true }),
           timestamp: record.attendanceTime ?? '',
           status: record.attendanceStatus === 'late'
             ? 'Terlambat'
@@ -85,7 +85,7 @@ export default function StudentHomeScreen() {
         id: `permission-${request.id}`,
         kind: 'permission' as const,
         title: request.className,
-        detail: formatActivityDateTime(request.createdAt),
+        detail: formatActivityDateTime(request.createdAt, { shortMonth: true }),
         timestamp: request.createdAt ?? '',
         status: request.status === 'pending'
           ? 'Menunggu'
@@ -141,7 +141,11 @@ export default function StudentHomeScreen() {
           accessibilityRole="button"
           accessibilityLabel="Buka halaman tagihan denda"
           onPress={navigateTo.studentFines}
-          style={[styles.billingCard, unpaidFineCount > 0 && styles.billingCardHighlight]}>
+          style={({ pressed }) => [
+            styles.billingCard,
+            unpaidFineCount > 0 && styles.billingCardHighlight,
+            pressed && styles.billingCardPressed,
+          ]}>
           <View style={[styles.billingIcon, unpaidFineCount > 0 && styles.billingIconHighlight]}>
             <AppIcon name="receipt" size={18} color={AppColors.primary} />
           </View>
@@ -149,18 +153,19 @@ export default function StudentHomeScreen() {
             <Text style={styles.billingTitle}>Tagihan Denda</Text>
             <Text style={styles.sectionHint}>
               {unpaidFineCount > 0
-                ? `${unpaidFineCount} tagihan belum dibayar.`
-                : 'Tidak ada tagihan yang belum dibayar.'}
+                ? `${unpaidFineCount} tagihan belum dibayar · Ketuk untuk lihat`
+                : 'Tidak ada tagihan · Ketuk untuk lihat'}
             </Text>
           </View>
-          {unpaidFineCount > 0 ? (
-            <View style={styles.billingBadge}>
-              <GradientFill variant="danger" />
-              <Text style={styles.billingBadgeText}>{unpaidFineCount}</Text>
-            </View>
-          ) : (
+          <View style={styles.billingTrail}>
+            {unpaidFineCount > 0 ? (
+              <View style={styles.billingBadge}>
+                <GradientFill variant="danger" />
+                <Text style={styles.billingBadgeText}>{unpaidFineCount}</Text>
+              </View>
+            ) : null}
             <AppIcon name="arrowRight" size={18} color={AppColors.primary} />
-          )}
+          </View>
         </Pressable>
 
         <View style={styles.summaryCard}>
@@ -233,22 +238,30 @@ export default function StudentHomeScreen() {
                 activity.kind !== 'permission' &&
                 activity.status !== 'Terlambat' &&
                 activity.status !== 'Izin';
+              const iconVariant =
+                activity.status === 'Terlambat'
+                  ? 'warning'
+                  : activity.status === 'Ditolak'
+                    ? 'danger'
+                    : activity.kind === 'permission' || activity.status === 'Izin'
+                      ? 'primary'
+                      : 'success';
+              const iconName =
+                activity.kind === 'permission'
+                  ? 'permission'
+                  : activity.status === 'Terlambat'
+                    ? 'time'
+                    : activity.status === 'Izin'
+                      ? 'permission'
+                      : 'check';
               return (
                 <View key={activity.id} style={styles.activityRow}>
                   {isPresentCheck ? (
                     <CheckCircleBadge size={34} iconSize={16} />
                   ) : (
-                    <View style={[
-                      styles.activityIcon,
-                      activity.kind === 'permission' && styles.permissionActivityIcon,
-                      activity.status === 'Terlambat' && styles.lateActivityIcon,
-                      activity.status === 'Izin' && styles.excusedActivityIcon,
-                    ]}>
-                      <AppIcon
-                        name={activity.kind === 'permission' ? 'permission' : 'time'}
-                        size={15}
-                        color={activity.status === 'Terlambat' ? AppColors.warning : AppColors.info}
-                      />
+                    <View style={styles.activityIcon}>
+                      <GradientFill variant={iconVariant} />
+                      <AppIcon name={iconName} size={16} color={AppColors.textOnPrimary} />
                     </View>
                   )}
                   <View style={styles.activityCopy}>
@@ -354,12 +367,21 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: AppColors.border,
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
     ...CardShadow,
   },
   billingCardHighlight: {
-    borderColor: AppColors.danger,
-    backgroundColor: AppColors.dangerSoft,
+    borderColor: 'rgba(255, 42, 97, 0.35)',
+    backgroundColor: AppColors.modalSurface,
+  },
+  billingCardPressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.99 }],
+  },
+  billingTrail: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one + 2,
   },
   billingIcon: {
     width: 40,
@@ -443,12 +465,13 @@ const styles = StyleSheet.create({
   historyLinkText: { color: AppColors.primary, fontSize: 12, fontWeight: '700' },
   activityRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   activityIcon: {
-    width: 32,
-    height: 32,
+    overflow: 'hidden',
+    width: 34,
+    height: 34,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Radius.pill,
-    backgroundColor: AppColors.successSoft,
+    backgroundColor: AppColors.primary,
   },
   activityCopy: { flex: 1, gap: 3 },
   activityTitle: { color: AppColors.text, fontSize: 12, fontWeight: '700' },

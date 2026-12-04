@@ -16,6 +16,7 @@ import { LoadingState } from '@/components/LoadingState';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
+import { useStudentData } from '@/context/StudentDataContext';
 import { useStudentBillingData } from '@/hooks/use-student-billing-data';
 import { navigateTo } from '@/navigation/AppNavigator';
 import { AppError, getErrorMessage } from '@/services/errors';
@@ -40,11 +41,26 @@ function isSecurePaymentUrl(value: string): boolean {
 
 export default function StudentFinesScreen() {
   const { profile } = useAuth();
+  const { sessions, memberships } = useStudentData();
   const studentId = profile?.role === 'praktikan' ? profile.uid : undefined;
   const { fines, loading, error, fromCache, isOffline, retry } = useStudentBillingData(studentId);
   const [payingFineId, setPayingFineId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
   const checkoutConfigured = isBackendApiConfigured();
+
+  const sortedFines = [...fines].sort((a, b) => {
+    const aPending = a.status === 'pending' ? 0 : 1;
+    const bPending = b.status === 'pending' ? 0 : 1;
+    if (aPending !== bPending) return aPending - bPending;
+    const aTime = a.createdAt ?? `${a.sessionDate}T00:00:00`;
+    const bTime = b.createdAt ?? `${b.sessionDate}T00:00:00`;
+    return bTime.localeCompare(aTime);
+  });
+
+  const getClassName = (fine: FineRecord) =>
+    sessions.find((session) => session.id === fine.sessionId)?.className ??
+    memberships.find((membership) => membership.classId === fine.classId)?.className ??
+    fine.practicalName;
 
   if (!studentId) {
     return (
@@ -105,7 +121,7 @@ export default function StudentFinesScreen() {
 
   return (
     <FlatList
-      data={fines}
+      data={sortedFines}
       keyExtractor={(item) => item.id}
       contentContainerStyle={styles.listContent}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -138,7 +154,14 @@ export default function StudentFinesScreen() {
           <Text style={styles.sectionTitle}>Semua Tagihan</Text>
         </View>
       }
-      renderItem={({ item }) => <FineCard fine={item} busy={payingFineId === item.id} onPay={() => void handleCheckout(item)} />}
+      renderItem={({ item }) => (
+        <FineCard
+          fine={item}
+          className={getClassName(item)}
+          busy={payingFineId === item.id}
+          onPay={() => void handleCheckout(item)}
+        />
+      )}
       ListEmptyComponent={
         <EmptyState
           icon="success"
@@ -152,14 +175,24 @@ export default function StudentFinesScreen() {
   );
 }
 
-function FineCard({ fine, busy, onPay }: { fine: FineRecord; busy: boolean; onPay: () => void }) {
+function FineCard({
+  fine,
+  className,
+  busy,
+  onPay,
+}: {
+  fine: FineRecord;
+  className: string;
+  busy: boolean;
+  onPay: () => void;
+}) {
   const isPending = fine.status === 'pending';
   return (
     <View style={styles.fineCard}>
       <View style={styles.cardTopRow}>
         <View style={styles.cardHeading}>
           <Text style={styles.fineTitle}>Tagihan Praktikum</Text>
-          <Text style={styles.mutedText}>{fine.practicalName}</Text>
+          <Text style={styles.mutedText}>{className}</Text>
         </View>
         <View style={[styles.statusBadge, isPending ? styles.pendingBadge : styles.paidBadge]}>
           <Text style={[styles.statusText, { color: isPending ? AppColors.warning : AppColors.success }]}>
@@ -170,10 +203,14 @@ function FineCard({ fine, busy, onPay }: { fine: FineRecord; busy: boolean; onPa
       <View style={styles.details}>
         <Detail label="Tanggal sesi" value={fine.sessionDate ? formatDate(fine.sessionDate) : '—'} />
         <Detail label="Keterlambatan" value={`${fine.lateMinutes} menit`} />
-        <Detail label="Dibuat" value={fine.createdAt ? formatDateTime(fine.createdAt) : '—'} />
       </View>
       <View style={styles.cardBottomRow}>
-        <Text style={styles.amount}>{formatRupiah(fine.amount)}</Text>
+        <View style={styles.amountBlock}>
+          <Text style={styles.amount}>{formatRupiah(fine.amount)}</Text>
+          {!isPending && fine.paidAt ? (
+            <Text style={styles.paidAt}>Dibayar {formatDateTime(fine.paidAt)}</Text>
+          ) : null}
+        </View>
         {isPending ? (
           <AppButton
             title={busy ? 'Membuka...' : 'Bayar'}
@@ -181,8 +218,6 @@ function FineCard({ fine, busy, onPay }: { fine: FineRecord; busy: boolean; onPa
             onPress={onPay}
             style={styles.payButton}
           />
-        ) : fine.paidAt ? (
-          <Text style={styles.paidAt}>Dibayar {formatDateTime(fine.paidAt)}</Text>
         ) : null}
       </View>
     </View>
@@ -220,8 +255,9 @@ const styles = StyleSheet.create({
   detailLabel: { color: AppColors.textMuted, fontSize: 12 },
   detailValue: { color: AppColors.text, fontSize: 12, fontWeight: '600', textAlign: 'right', flexShrink: 1 },
   cardBottomRow: { borderTopWidth: 1, borderTopColor: AppColors.border, paddingTop: Spacing.three, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
-  amount: { color: AppColors.text, fontSize: 18, fontWeight: '800', flexShrink: 1 },
+  amountBlock: { flex: 1, gap: 4 },
+  amount: { color: AppColors.text, fontSize: 18, fontWeight: '800' },
   payButton: { minWidth: 112 },
-  paidAt: { color: AppColors.success, fontSize: 11, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
+  paidAt: { color: AppColors.success, fontSize: 12, fontWeight: '600' },
   separator: { height: Spacing.three },
 });
