@@ -8,11 +8,15 @@ const MONTHS = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ];
+const SHORT_MONTHS = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+];
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
-/** Mengganti nama hari untuk tanggal sekitar hari ini dan memakai nama bulan lengkap. */
-export function formatDate(date: string): string {
+/** Mengganti nama hari untuk tanggal sekitar hari ini dan memakai nama bulan lengkap/singkat. */
+export function formatDate(date: string, options?: { shortMonth?: boolean }): string {
   const [year, month, day] = date.split('-').map(Number);
   const parsed = new Date(year, month - 1, day);
   const today = new Date();
@@ -26,8 +30,9 @@ export function formatDate(date: string): string {
       : dayDifference === 1
         ? 'Besok'
         : DAYS[parsed.getDay()];
+  const monthNames = options?.shortMonth ? SHORT_MONTHS : MONTHS;
 
-  return `${dayLabel}, ${day} ${MONTHS[month - 1]} ${year}`;
+  return `${dayLabel}, ${day} ${monthNames[month - 1]} ${year}`;
 }
 
 /** "08:00", "10:00" -> "08:00 – 10:00 WIB" */
@@ -40,15 +45,18 @@ export function formatClock(dateTime: string): string {
   return dateTime.split('T')[1]?.slice(0, 5) ?? '-';
 }
 
-/** "2026-10-21T08:07:12" -> "Rabu, 21 Okt 2026 • 08:07 WIB" */
-export function formatDateTime(dateTime: string): string {
+/** "2026-10-21T08:07:12" -> "Rabu, 21 Okt 2026, 08:07 WIB" */
+export function formatDateTime(dateTime: string, options?: { shortMonth?: boolean }): string {
   const [datePart] = dateTime.split('T');
-  return `${formatDate(datePart)} • ${formatClock(dateTime)} WIB`;
+  return `${formatDate(datePart, options)}, ${formatClock(dateTime)} WIB`;
 }
 
-export function formatActivityDateTime(dateTime: string | null | undefined): string {
+export function formatActivityDateTime(
+  dateTime: string | null | undefined,
+  options?: { shortMonth?: boolean },
+): string {
   if (!dateTime) return 'Waktu tidak tersedia';
-  return formatDateTime(dateTime);
+  return formatDateTime(dateTime, options);
 }
 
 /** Format tanggal dan jam absolut pada zona WIB dengan label hari relatif. */
@@ -66,7 +74,7 @@ export function formatJakartaDateTime(dateTime: Date): string {
     parts.find((part) => part.type === type)?.value ?? '00';
   const date = `${value('year')}-${value('month')}-${value('day')}`;
 
-  return `${formatDate(date)} • ${value('hour')}:${value('minute')} WIB`;
+  return `${formatDate(date)}, ${value('hour')}:${value('minute')} WIB`;
 }
 
 /** Waktu lokal saat ini dalam format YYYY-MM-DDTHH:mm:ss */

@@ -4,7 +4,7 @@
     "slug": "sprint-1",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/logo-TAKTIS.png",
+    "icon": "./assets/images/icon-TAKTIS.png",
     "scheme": "ppkrnexpo58",
     "userInterfaceStyle": "light",
     "ios": {
@@ -16,17 +16,18 @@
       }
     },
     "android": {
+      "icon": "./assets/images/icon-TAKTIS.png",
       "adaptiveIcon": {
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/images/icon-TAKTIS.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.sirielfahri.ppkrnexpo58"
+      "package": "com.sirielfahri.ppkrnexpo58",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "server",
-      "favicon": "./assets/images/logo-TAKTIS.png"
+      "favicon": "./assets/images/icon-TAKTIS.png"
     },
     "plugins": [
       "expo-router",

@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
+import { GradientFill } from '@/components/GradientFill';
 import { ConfirmActionModal } from '@/components/ConfirmActionModal';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { EmptyState } from '@/components/EmptyState';
@@ -138,8 +139,8 @@ export default function AssistantSessionManagementScreen() {
       );
       const baseMessage =
         pendingAction === 'open'
-          ? 'Sesi berhasil dibuka. Praktikan sekarang dapat melakukan presensi secara real-time.'
-          : 'Sesi berhasil ditutup. Praktikan tidak dapat lagi melakukan presensi untuk sesi ini.';
+          ? 'Sesi dibuka. Praktikan sudah dapat melakukan presensi.'
+          : 'Sesi ditutup.';
       setFeedback(
         buildNotificationFeedback(
           pendingAction === 'open' ? 'Sesi Dibuka' : 'Sesi Ditutup',
@@ -214,15 +215,7 @@ export default function AssistantSessionManagementScreen() {
           </View>
 
           {records.length > 0 ? (
-            records.map((record) => {
-              const hasCoords =
-                record.latitude !== undefined &&
-                record.longitude !== undefined &&
-                record.distanceMeters !== undefined;
-              const isInsideRadius =
-                hasCoords && (!linkedLab || record.distanceMeters! <= linkedLab.radiusMeters);
-
-              return (
+            records.map((record) => (
                 <View key={record.id} style={styles.attendanceRow}>
                   <View style={styles.studentAvatar}>
                     <Text style={styles.studentInitial}>
@@ -239,32 +232,16 @@ export default function AssistantSessionManagementScreen() {
                       {record.studentIdentifier ? `NIM ${record.studentIdentifier}` : record.studentId}
                     </Text>
                     {record.attendanceStatus === 'late' ? (
-                      <Text style={styles.lateStatus}>Terlambat · tidak dihitung sebagai hadir</Text>
+                      <Text style={styles.lateStatus}>Terlambat (tidak dihitung sebagai hadir)</Text>
                     ) : record.attendanceStatus === 'excused_absence' ? (
                       <Text style={styles.excusedStatus}>Izin disetujui</Text>
                     ) : null}
-                    {hasCoords ? (
-                      <Text
-                        style={[
-                          styles.locationMeta,
-                          !isInsideRadius && styles.locationMetaWarning,
-                        ]}>
-                        📍 {Math.round(record.distanceMeters!)} m (
-                        {isInsideRadius ? '✓ Dalam radius' : '⚠️ Di luar radius saat ini'}) •{' '}
-                        {record.latitude!.toFixed(5)}, {record.longitude!.toFixed(5)}
-                      </Text>
-                    ) : (
-                      <Text style={styles.locationMetaMuted}>
-                        Lokasi tidak tercatat (data sebelum Sprint 3)
-                      </Text>
-                    )}
                   </View>
                   <Text style={styles.time}>
                     {record.attendanceTime ? `${formatClock(record.attendanceTime)} WIB` : '—'}
                   </Text>
                 </View>
-              );
-            })
+            ))
           ) : (
             <Text style={styles.emptyAttendance}>
               Belum ada praktikan yang tercatat hadir pada sesi ini.
@@ -316,6 +293,7 @@ export default function AssistantSessionManagementScreen() {
             }
             onPress={() => setPendingAction(action)}
             disabled={!canChangeStatus}
+            icon={effectiveStatus === 'open' ? undefined : null}
             variant={effectiveStatus === 'open' ? 'danger' : 'primary'}
             style={styles.statusAction}
           />
@@ -332,6 +310,7 @@ export default function AssistantSessionManagementScreen() {
             effectiveStatus !== 'open' && styles.qrActionDisabled,
             pressed && styles.qrFabPressed,
           ]}>
+          <GradientFill variant="primary" />
           <AppIcon name="qr" size={20} color={AppColors.textOnPrimary} />
           <Text style={styles.qrFabText}>QR</Text>
         </Pressable>
@@ -342,7 +321,7 @@ export default function AssistantSessionManagementScreen() {
         key={`${session.id}:${pendingAction ?? 'hidden'}:${defaultGracePeriodMinutes}`}
         visible={pendingAction !== null}
         action={pendingAction ?? 'open'}
-        sessionName={`${session.className} · ${session.practicalName}`}
+        sessionName={`${session.className} (${session.practicalName})`}
         defaultGracePeriodMinutes={defaultGracePeriodMinutes}
         classGracePeriodMinutes={classGracePeriodMinutes}
         onCancel={() => setPendingAction(null)}
@@ -398,12 +377,14 @@ const styles = StyleSheet.create({
   statusActionShadow: { flex: 1, borderRadius: Radius.pill, elevation: 8, ...CardShadow },
   statusAction: { flex: 1 },
   qrAction: {
-    minHeight: 48, borderRadius: Radius.pill, paddingHorizontal: Spacing.three,
+    minHeight: 48, overflow: 'hidden', borderRadius: Radius.pill, paddingHorizontal: Spacing.three,
     flexDirection: 'row', alignItems: 'center', gap: 8,
     backgroundColor: AppColors.primary,
+    borderWidth: 1.5,
+    borderColor: AppColors.modalSurface,
     elevation: 8,
-    shadowColor: '#3971BB',
-    shadowOpacity: 0.22,
+    shadowColor: '#16274B',
+    shadowOpacity: 0.24,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
   },

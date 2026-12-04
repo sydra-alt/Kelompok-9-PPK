@@ -128,6 +128,5 @@ const styles = StyleSheet.create({
   },
   deleteButton: {
     flex: 1,
-    backgroundColor: AppColors.danger,
   },
 });

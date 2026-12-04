@@ -13,14 +13,18 @@ import { FlatList,
 import { AppText as Text } from '@/components/app-text';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { AppIcon } from '@/components/AppIcon';
+import { CheckCircleBadge } from '@/components/CheckCircleBadge';
 import { EmptyState } from '@/components/EmptyState';
+import { GradientFill, type GradientVariant } from '@/components/GradientFill';
 import { LoadingState } from '@/components/LoadingState';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useStudentData } from '@/context/StudentDataContext';
+import { useStudentBillingData } from '@/hooks/use-student-billing-data';
 import { navigateTo } from '@/navigation/AppNavigator';
 import type { AttendanceRecord, PermissionRequest, PracticeSession } from '@/types';
+import type { FineRecord } from '@/types/payments';
 import { formatClock, formatDate } from '@/utils/format';
 import { getJakartaNowParts } from '@/utils/session-time';
 
@@ -37,9 +41,12 @@ function getHistoryStatus(
   record: AttendanceRecord | undefined,
   permission: PermissionRequest | undefined,
   session: PracticeSession,
+  fine?: FineRecord,
 ): HistoryStatus {
   if (record?.attendanceStatus === 'excused_absence') return 'excused';
-  if (record?.attendanceStatus === 'late') return 'late';
+  if (record?.attendanceStatus === 'late') {
+    return fine && fine.status !== 'paid' ? 'pending' : 'late';
+  }
   if (record) return 'present';
   if (permission?.status === 'approved') return 'excused';
   return session.status === 'closed' ? 'absent' : 'pending';
@@ -47,37 +54,42 @@ function getHistoryStatus(
 
 const HISTORY_META: Record<
   HistoryStatus,
-  { label: string; color: string; background: string; icon: string }
+  { label: string; color: string; background: string; icon: string; gradient?: GradientVariant }
 > = {
   present: {
     label: 'Hadir',
     color: AppColors.success,
     background: AppColors.successSoft,
     icon: 'success',
+    gradient: 'success',
   },
   late: {
     label: 'Terlambat',
     color: AppColors.warning,
     background: AppColors.warningSoft,
     icon: 'time',
+    gradient: 'warning',
   },
   excused: {
     label: 'Izin Disetujui',
     color: AppColors.primaryDark,
     background: AppColors.primarySoft,
     icon: 'permission',
+    gradient: 'primary',
   },
   absent: {
     label: 'Tidak Hadir',
     color: AppColors.danger,
     background: AppColors.dangerSoft,
     icon: 'close',
+    gradient: 'danger',
   },
   pending: {
-    label: 'Belum Presensi',
+    label: 'Belum Tercatat',
     color: AppColors.warning,
     background: AppColors.warningSoft,
     icon: 'pending',
+    gradient: 'warning',
   },
 };
 
@@ -107,13 +119,13 @@ export default function StudentAttendanceHistoryScreen() {
     sessions,
     attendance,
     permissionRequests,
-    classNamesLabel,
     loading,
     error,
     fromCache,
     isOffline,
     retry,
   } = useStudentData();
+  const { fines } = useStudentBillingData(profile?.role === 'praktikan' ? profile.uid : undefined);
   const [classFilterState, setClassFilterState] = useState(() => ({
     routeClassId,
     value: routeClassId ?? 'all',
@@ -131,6 +143,7 @@ export default function StudentAttendanceHistoryScreen() {
     if (!profile || profile.role !== 'praktikan') return [];
     const recordBySession = new Map(attendance.map((r) => [r.sessionId, r]));
     const permissionBySession = new Map(permissionRequests.map((p) => [p.sessionId, p]));
+    const fineBySession = new Map(fines.map((f) => [f.sessionId, f]));
 
     return sessions
       .filter(
@@ -142,7 +155,8 @@ export default function StudentAttendanceHistoryScreen() {
       .map((session) => {
         const record = recordBySession.get(session.id);
         const permission = permissionBySession.get(session.id);
-        const status = getHistoryStatus(record, permission, session);
+        const fine = fineBySession.get(session.id);
+        const status = getHistoryStatus(record, permission, session, fine);
         return { session, record, permission, status };
       })
       .sort((a, b) => {
@@ -150,7 +164,7 @@ export default function StudentAttendanceHistoryScreen() {
         const bTime = b.record?.attendanceTime ?? `${b.session.date}T${b.session.startTime}:00`;
         return bTime.localeCompare(aTime);
       });
-  }, [profile, sessions, attendance, permissionRequests]);
+  }, [profile, sessions, attendance, permissionRequests, fines]);
 
   const classOptions = useMemo(
     () => memberships.filter(
@@ -159,9 +173,6 @@ export default function StudentAttendanceHistoryScreen() {
     ),
     [memberships],
   );
-  const summaryClassName = selectedClassId === 'all'
-    ? classNamesLabel
-    : classOptions.find((item) => item.classId === selectedClassId)?.className ?? classNamesLabel;
   const today = getJakartaNowParts().date;
   const [year, month, day] = today.split('-').map(Number);
   const todayDate = new Date(Date.UTC(year, month - 1, day));
@@ -186,7 +197,7 @@ export default function StudentAttendanceHistoryScreen() {
   if (!profile || profile.role !== 'praktikan') {
     return (
       <EmptyState
-        icon="🔍"
+        icon="search"
         title="Akses Praktikan Diperlukan"
         message="Silakan masuk menggunakan akun praktikan untuk melihat riwayat kehadiran."
         actionLabel="Kembali ke Login"
@@ -207,7 +218,7 @@ export default function StudentAttendanceHistoryScreen() {
   if (error && sessions.length === 0 && attendance.length === 0) {
     return (
       <EmptyState
-        icon="⚠️"
+        icon="warning"
         title="Gagal memuat riwayat"
         message={error}
         actionLabel="Coba Lagi"
@@ -242,9 +253,6 @@ export default function StudentAttendanceHistoryScreen() {
           {entries.length > 0 ? (
             <View style={styles.summaryCard}>
               <Text style={styles.summaryTitle}>Ringkasan Kehadiran</Text>
-              <Text style={styles.summarySubtitle}>
-                {profile.name} ({profile.identifier}) • {summaryClassName}
-              </Text>
               <View style={styles.summaryRow}>
                 <SummaryItem value={String(presentCount)} label="Hadir" color={AppColors.success} />
                 <SummaryItem
@@ -370,7 +378,7 @@ function HistoryItem({ entry, onPress }: { entry: HistoryEntry; onPress: () => v
     ? entry.record.attendanceStatus === 'excused_absence'
       ? 'Izin ketidakhadiran disetujui; tidak dikenai denda'
       : entry.record.attendanceTime
-        ? `${entry.record.attendanceStatus === 'late' ? `Terlambat ${entry.record.lateMinutes ?? 0} menit · ` : ''}Presensi pukul ${formatClock(entry.record.attendanceTime)} WIB`
+        ? `${entry.record.attendanceStatus === 'late' ? `Terlambat ${entry.record.lateMinutes ?? 0} menit, ` : ''}Presensi pukul ${formatClock(entry.record.attendanceTime)} WIB`
         : 'Data waktu presensi tidak tersedia'
     : entry.status === 'excused'
       ? 'Izin ketidakhadiran disetujui asisten'
@@ -385,13 +393,18 @@ function HistoryItem({ entry, onPress }: { entry: HistoryEntry; onPress: () => v
       testID={`history-item-${entry.session.id}`}
       onPress={onPress}
       style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
-      <View style={[styles.itemIcon, { backgroundColor: meta.background }]}>
-        <AppIcon name={meta.icon} size={18} color={meta.color} />
-      </View>
+      {entry.status === 'present' ? (
+        <CheckCircleBadge size={40} iconSize={18} />
+      ) : (
+        <View style={[styles.itemIcon, { backgroundColor: meta.color }]}>
+          {meta.gradient ? <GradientFill variant={meta.gradient} /> : null}
+          <AppIcon name={meta.icon} size={18} color={AppColors.textOnPrimary} />
+        </View>
+      )}
       <View style={styles.itemBody}>
         <Text style={styles.itemTitle}>{entry.session.className}</Text>
         <Text style={styles.itemMeta}>
-          {formatDate(entry.session.date)}
+          {formatDate(entry.session.date, { shortMonth: true })}
         </Text>
         <Text style={styles.itemTime}>{detailText}</Text>
       </View>
@@ -518,6 +531,7 @@ const styles = StyleSheet.create({
     opacity: 0.88,
   },
   itemIcon: {
+    overflow: 'hidden',
     width: 40,
     height: 40,
     borderRadius: Radius.pill,

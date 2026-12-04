@@ -39,7 +39,6 @@ backend/service-account*.json
 service-account*.json
 GoogleService-Info.plist
 *.apk
-google-services.json
 
 # typescript
 *.tsbuildinfo

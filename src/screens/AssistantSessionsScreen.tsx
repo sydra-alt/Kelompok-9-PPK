@@ -54,14 +54,17 @@ export default function AssistantSessionsScreen() {
               <SummaryItem label="Kelas diampu" value={classes.length} />
               <SummaryItem label="Total pertemuan" value={sessions.length} />
             </View>
-            <TextInput
-              accessibilityLabel="Cari kelas praktikum"
-              placeholder="Cari nama kelas atau praktikum"
-              placeholderTextColor={AppColors.textMuted}
-              value={search}
-              onChangeText={setSearch}
-              style={styles.search}
-            />
+            <View style={styles.searchWrap}>
+              <AppIcon name="search" size={18} color={AppColors.textMuted} />
+              <TextInput
+                accessibilityLabel="Cari kelas praktikum"
+                placeholder="Cari nama kelas atau praktikum"
+                placeholderTextColor={AppColors.textMuted}
+                value={search}
+                onChangeText={setSearch}
+                style={styles.searchInput}
+              />
+            </View>
             <View style={styles.sectionHeading}>
               <Text style={styles.sectionTitle}>Kelas yang Diampu</Text>
               <Text style={styles.muted}>{classRows.length} kelas</Text>
@@ -147,7 +150,22 @@ const styles = StyleSheet.create({
   summaryItem: { flex: 1, alignItems: 'center', gap: 3 },
   summaryValue: { color: AppColors.primary, fontSize: 20, fontWeight: '800' },
   summaryLabel: { color: AppColors.textMuted, fontSize: 11 },
-  search: { minHeight: 48, paddingHorizontal: Spacing.three, borderRadius: Radius.md, borderWidth: 1, borderColor: AppColors.border, backgroundColor: AppColors.surface, color: AppColors.text },
+  searchWrap: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: AppColors.border,
+    backgroundColor: AppColors.surface,
+  },
+  searchInput: {
+    flex: 1,
+    minHeight: 46,
+    color: AppColors.text,
+  },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { color: AppColors.text, fontSize: 17, fontWeight: '800' },
   muted: { color: AppColors.textMuted, fontSize: 12 },

@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText as Text, AppTextInput as TextInput } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
+import { AppIcon } from '@/components/AppIcon';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { AppColors, Radius } from '@/constants/app-theme';
@@ -34,8 +35,6 @@ interface LabFormModalProps {
   onClose: () => void;
   onSubmit: (data: LabInput) => Promise<void>;
 }
-
-const RADIUS_PRESETS = [50, 100, 200, 300];
 
 export function LabFormModal({ visible, initialData, onClose, onSubmit }: LabFormModalProps) {
   return (
@@ -68,7 +67,6 @@ function LabFormContent({
   onSubmit: (data: LabInput) => Promise<void>;
 }) {
   const [name, setName] = useState(initialData?.name ?? '');
-  const [courseName, setCourseName] = useState(initialData?.courseName ?? '');
   const [building, setBuilding] = useState(initialData?.building ?? '');
   const [latitudeText, setLatitudeText] = useState(
     initialData ? String(initialData.latitude) : '',
@@ -125,8 +123,8 @@ function LabFormContent({
   const handleSubmit = async () => {
     const payload: LabInput = {
       name: name.trim(),
-      courseName: courseName.trim() || undefined,
-      building: building.trim() || undefined,
+      courseName: initialData?.courseName,
+      building: building.trim(),
       latitude: parseCoordinateInput(latitudeText),
       longitude: parseCoordinateInput(longitudeText),
       radiusMeters: parseCoordinateInput(radiusText),
@@ -163,12 +161,20 @@ function LabFormContent({
       style={styles.keyboardView}>
       <View style={styles.card} accessibilityViewIsModal>
         <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
-          <Text style={styles.title}>
-            {initialData ? 'Ubah Data Laboratorium' : 'Tambah Laboratorium'}
-          </Text>
-          <Text style={styles.subtitle}>
-            Koordinat dan radius dipakai sebagai acuan validasi presensi lokasi dan marker peta.
-          </Text>
+          <View style={styles.headerRow}>
+            <Text style={styles.title}>
+              {initialData ? 'Ubah Data Laboratorium' : 'Tambah Laboratorium'}
+            </Text>
+            <Pressable
+              onPress={onClose}
+              disabled={submitting}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Tutup"
+              style={styles.closeButton}>
+              <AppIcon name="close" size={20} color={AppColors.textMuted} />
+            </Pressable>
+          </View>
 
           {error ? (
             <FeedbackBanner type="error" title="Aksi laboratorium gagal" message={error} />
@@ -192,32 +198,17 @@ function LabFormContent({
           </View>
 
           <View style={styles.field}>
-            <Text style={styles.label}>Mata Kuliah (Opsional)</Text>
-            <TextInput
-              value={courseName}
-              editable={!submitting}
-              onChangeText={(text) => {
-                setCourseName(text);
-                clearFieldError();
-              }}
-              placeholder="Contoh: Pengembangan Platform Khusus"
-              placeholderTextColor={AppColors.textMuted}
-              style={[styles.input, invalidField === 'latitude' && styles.invalidInput]}
-            />
-          </View>
-
-          <View style={styles.field}>
-            <Text style={styles.label}>Gedung / Lokasi (Opsional)</Text>
+            <Text style={styles.label}>Gedung / Lokasi</Text>
             <TextInput
               value={building}
               editable={!submitting}
               onChangeText={(text) => {
                 setBuilding(text);
-                clearFieldError();
+                clearFieldError('building');
               }}
               placeholder="Contoh: Gedung E FSM Lantai 2"
               placeholderTextColor={AppColors.textMuted}
-              style={[styles.input, invalidField === 'longitude' && styles.invalidInput]}
+              style={[styles.input, invalidField === 'building' && styles.invalidInput]}
             />
           </View>
 
@@ -276,30 +267,8 @@ function LabFormContent({
               keyboardType="numeric"
               placeholder="100"
               placeholderTextColor={AppColors.textMuted}
-              style={styles.input}
+              style={[styles.input, invalidField === 'radiusMeters' && styles.invalidInput]}
             />
-            <View style={styles.presetRow}>
-              {RADIUS_PRESETS.map((preset) => {
-                const active = Number(radiusText.trim()) === preset;
-                return (
-                  <Pressable
-                    key={preset}
-                    onPress={() => {
-                      setRadiusText(String(preset));
-                      clearFieldError('radiusMeters');
-                    }}
-                    style={[
-                      styles.presetChip,
-                      invalidField === 'radiusMeters' && styles.invalidInput,
-                      active && styles.presetChipActive,
-                    ]}>
-                    <Text style={[styles.presetText, active && styles.presetTextActive]}>
-                      {preset} m
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
           </View>
 
           <View style={styles.row}>
@@ -350,15 +319,9 @@ function LabFormContent({
           </View>
 
           <View style={styles.actions}>
-            <Pressable
-              onPress={onClose}
-              disabled={submitting}
-              style={styles.cancelButton}
-              accessibilityRole="button">
-              <Text style={styles.cancelText}>Batal</Text>
-            </Pressable>
             <AppButton
               title={submitting ? 'Menyimpan...' : 'Simpan Lab'}
+              icon={null}
               onPress={() => void handleSubmit()}
               disabled={submitting || locating}
               style={styles.submitButton}
@@ -392,16 +355,25 @@ const styles = StyleSheet.create({
   scroll: {
     gap: Spacing.three,
   },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
   title: {
+    flex: 1,
     color: AppColors.text,
     fontSize: 20,
     fontWeight: '800',
   },
-  subtitle: {
-    color: AppColors.textMuted,
-    fontSize: 13,
-    marginTop: -Spacing.one,
-    lineHeight: 18,
+  closeButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: AppColors.neutralSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   field: {
     gap: 6,
@@ -451,54 +423,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: AppColors.primaryDark,
   },
-  presetRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.one + 2,
-    marginTop: 2,
-  },
-  presetChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-    borderColor: AppColors.border,
-    backgroundColor: AppColors.background,
-  },
-  presetChipActive: {
-    backgroundColor: AppColors.primary,
-    borderColor: AppColors.primary,
-  },
-  presetText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: AppColors.text,
-  },
-  presetTextActive: {
-    color: AppColors.textOnPrimary,
-  },
   actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
     marginTop: Spacing.two,
   },
-  cancelButton: {
-    flex: 1,
-    minHeight: 50,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    borderColor: AppColors.border,
-  },
-  cancelText: {
-    color: AppColors.text,
-    fontSize: 15,
-    fontWeight: '700',
-  },
   submitButton: {
-    flex: 1,
+    width: '100%',
   },
   disabled: {
     opacity: 0.6,

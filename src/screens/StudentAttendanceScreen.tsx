@@ -18,10 +18,12 @@ import { WebView } from 'react-native-webview';
 import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
+import { AttendanceResultModal } from '@/components/AttendanceResultModal';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
-import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
+import { DevicePromptModal } from '@/components/DevicePromptModal';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
+import { GradientFill } from '@/components/GradientFill';
 import { LoadingState } from '@/components/LoadingState';
 import { StatusBadge } from '@/components/StatusBadge';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
@@ -33,6 +35,7 @@ import { getErrorMessage } from '@/services/errors';
 import { getCurrentDeviceLocation, watchDeviceLocation } from '@/services/location-service';
 import { subscribeLab, subscribeSession } from '@/services/student-data-service';
 import type { Lab, PracticeSession } from '@/types';
+import type { AttendanceSubmissionResult } from '@/types/attendance-api';
 import type { Coordinates } from '@/utils/distance';
 import { distanceInMeters } from '@/utils/distance';
 import { formatDate, formatTimeRange } from '@/utils/format';
@@ -61,10 +64,11 @@ export default function StudentAttendanceScreen() {
   } | null>(null);
   const [deviceLocation, setDeviceLocation] = useState<Coordinates | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
+  const [dismissedLocationError, setDismissedLocationError] = useState<string | null>(null);
   const [checkingLocation, setCheckingLocation] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [successModalMessage, setSuccessModalMessage] = useState<string | null>(null);
+  const [attendanceResult, setAttendanceResult] = useState<AttendanceSubmissionResult | null>(null);
   const mapRef = useRef<WebView<object> | null>(null);
   const [mapError, setMapError] = useState<string | null>(null);
 
@@ -181,14 +185,7 @@ export default function StudentAttendanceScreen() {
     setFeedback(null);
     try {
       const result = await submitAttendance(session.id);
-      if (result.attendanceStatus === 'late') {
-        const fine = result.fineAmount
-          ? ` Tagihan denda ${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(result.fineAmount)} akan muncul di halaman Tagihan.`
-          : ' Periksa halaman Tagihan untuk melihat denda yang dibuat backend.';
-        setSuccessModalMessage(`Presensi tercatat terlambat ${result.lateMinutes} menit.${fine}`);
-      } else {
-        setSuccessModalMessage('Presensi berhasil dicatat tepat waktu. Data kehadiranmu sudah tersimpan.');
-      }
+      setAttendanceResult(result);
     } catch (error) {
       setFeedback(getErrorMessage(error, 'Presensi gagal. Periksa koneksi dan coba lagi.'));
     } finally {
@@ -199,7 +196,7 @@ export default function StudentAttendanceScreen() {
   if (!profile || profile.role !== 'praktikan') {
     return (
       <EmptyState
-        icon="📍"
+        icon="location"
         title="Akses Praktikan Diperlukan"
         message="Masuk dengan akun praktikan untuk melakukan presensi."
         actionLabel="Kembali"
@@ -232,7 +229,21 @@ export default function StudentAttendanceScreen() {
     <ScrollView contentContainerStyle={styles.content}>
       <ConnectionBanner isOffline={isOffline} fromCache={fromCache} error={null} />
       {activeError ? <FeedbackBanner type="error" {...activeError} /> : null}
-      {locationError?.includes('Pengaturan') ? <AppButton title="Buka Pengaturan Aplikasi" variant="ghost" onPress={() => void Linking.openSettings()} /> : null}
+      {locationError?.includes('Pengaturan') ? (
+        <DevicePromptModal
+          visible={dismissedLocationError !== locationError}
+          icon="location"
+          tone="warning"
+          title="Lokasi Belum Aktif"
+          message={locationError}
+          primaryLabel="Buka Pengaturan"
+          onPrimaryPress={() => {
+            setDismissedLocationError(locationError);
+            void Linking.openSettings();
+          }}
+          onDismiss={() => setDismissedLocationError(locationError)}
+        />
+      ) : null}
 
       <View style={styles.card}>
         <View style={styles.titleRow}>
@@ -308,30 +319,24 @@ export default function StudentAttendanceScreen() {
       accessibilityLabel="Scan QR presensi"
       onPress={() => router.push({ pathname: '/student/scan' as any, params: { sessionId } })}
       style={({ pressed }) => [styles.qrFab, pressed && styles.qrFabPressed]}>
+      <GradientFill variant="primary" />
       <AppIcon name="qr" size={22} color={AppColors.textOnPrimary} />
       <Text style={styles.qrFabText}>Scan QR</Text>
     </Pressable>
-    <AnimatedModal
-      visible={successModalMessage !== null}
-      variant="popup"
-      onRequestClose={() => setSuccessModalMessage(null)}>
-      <View style={styles.modalBackdrop}>
-        <ModalMotion variant="popup" style={styles.successModal}>
-        <View accessibilityViewIsModal>
-          <View style={styles.successIcon}><AppIcon name="success" size={30} color={AppColors.success} /></View>
-          <Text style={styles.successTitle}>Presensi Berhasil</Text>
-          <Text style={styles.successMessage}>{successModalMessage}</Text>
-          <AppButton
-            title="Kembali ke Beranda"
-            onPress={() => {
-              setSuccessModalMessage(null);
-              router.replace('/student');
-            }}
-          />
-        </View>
-        </ModalMotion>
-      </View>
-    </AnimatedModal>
+    <AttendanceResultModal
+      visible={attendanceResult !== null}
+      isLate={attendanceResult?.attendanceStatus === 'late'}
+      fineAmount={attendanceResult?.fineAmount}
+      onClose={() => setAttendanceResult(null)}
+      onGoHome={() => {
+        setAttendanceResult(null);
+        router.replace('/student');
+      }}
+      onGoToFines={() => {
+        setAttendanceResult(null);
+        router.replace('/student/fines' as any);
+      }}
+    />
     </View>
   );
 }
@@ -356,7 +361,7 @@ function Notice({ message, tone }: { message: string; tone: 'success' | 'warning
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: AppColors.background },
-  qrFab: { position: 'absolute', right: Spacing.three, bottom: Spacing.three, minHeight: 54, borderRadius: Radius.pill, paddingHorizontal: Spacing.four, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: AppColors.primary, ...CardShadow },
+  qrFab: { position: 'absolute', right: Spacing.three, bottom: Spacing.three, minHeight: 52, overflow: 'hidden', borderRadius: Radius.pill, paddingHorizontal: Spacing.four, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: AppColors.primary, borderWidth: 1.5, borderColor: AppColors.modalSurface, elevation: 6, ...CardShadow },
   qrFabPressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
   qrFabIcon: { color: AppColors.textOnPrimary, fontSize: 22, fontWeight: '800' },
   qrFabText: { color: AppColors.textOnPrimary, fontSize: 14, fontWeight: '800' },
@@ -399,7 +404,7 @@ const styles = StyleSheet.create({
   danger: { backgroundColor: AppColors.dangerSoft },
   noticeText: { color: AppColors.text, fontSize: 13, lineHeight: 19 },
   modalBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.four, backgroundColor: AppColors.overlay },
-  successModal: { width: '100%', maxWidth: 420, backgroundColor: AppColors.surface, borderRadius: Radius.xl, padding: Spacing.five, alignItems: 'center', gap: Spacing.three, ...CardShadow },
+  successModal: { width: '100%', maxWidth: 420, backgroundColor: AppColors.modalSurface, borderRadius: Radius.xl, padding: Spacing.five, alignItems: 'center', gap: Spacing.three, ...CardShadow },
   successIcon: { width: 58, height: 58, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: AppColors.successSoft },
   successIconText: { color: AppColors.success, fontSize: 30, fontWeight: '800' },
   successTitle: { color: AppColors.text, fontSize: 20, fontWeight: '800', textAlign: 'center' },

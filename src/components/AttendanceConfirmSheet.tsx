@@ -112,7 +112,7 @@ export function AttendanceConfirmSheet({
                 setShowValidation(false);
               }}
               trackColor={{ true: AppColors.primary, false: AppColors.neutralSoft }}
-              thumbColor={AppColors.surface}
+              thumbColor={AppColors.modalSurface}
             />
           </Pressable>
           <View style={styles.actions}>
@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 5,
     borderRadius: Radius.pill,
-    backgroundColor: AppColors.border,
+    backgroundColor: '#B8C6D9',
     marginBottom: Spacing.one,
   },
   title: {

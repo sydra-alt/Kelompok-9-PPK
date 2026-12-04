@@ -15,14 +15,16 @@ import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { DevicePromptModal } from '@/components/DevicePromptModal';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
+import { GradientFill } from '@/components/GradientFill';
 import { LoadingState } from '@/components/LoadingState';
 import { PermissionDecisionModal } from '@/components/PermissionDecisionModal';
 import { AiSentimentChip, PermissionStatusBadge } from '@/components/PermissionStatusBadge';
 import { SessionCard } from '@/components/SessionCard';
 import { SessionFormModal } from '@/components/SessionFormModal';
-import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
+import { AppColors, CardShadow, DangerGradient, HeroGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAssistantData } from '@/context/AssistantDataContext';
 import { useAuth } from '@/context/AuthContext';
@@ -98,6 +100,7 @@ export default function AssistantHomeScreen() {
   const [notificationFeedback, setNotificationFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [notificationSettingsAvailable, setNotificationSettingsAvailable] = useState(false);
   const [notificationPermissionGranted, setNotificationPermissionGranted] = useState<boolean | null>(null);
+  const [notificationPromptDismissed, setNotificationPromptDismissed] = useState(false);
   const visibleFeedback = feedback ?? (notificationFeedback
     ? {
         type: notificationFeedback.type,
@@ -124,7 +127,7 @@ export default function AssistantHomeScreen() {
     try {
       await registerPushToken(profile.uid);
       setNotificationPermissionGranted(true);
-      setNotificationFeedback({ type: 'success', message: 'Token notifikasi asisten berhasil didaftarkan pada perangkat ini.' });
+      setNotificationFeedback({ type: 'success', message: 'Notifikasi berhasil diaktifkan di perangkat ini.' });
     } catch (error) {
       const message = getErrorMessage(error, 'Pendaftaran notifikasi gagal. Coba lagi.');
       setNotificationFeedback({ type: 'error', message });
@@ -146,10 +149,18 @@ export default function AssistantHomeScreen() {
   const [selectedPermission, setSelectedPermission] = useState<PermissionRequest | null>(null);
 
 
-  // Filtered Sessions
+  // Filtered Sessions (berlangsung/belum dibuka diprioritaskan, selesai di bawah, urut terbaru)
   const filteredSessions = useMemo(() => {
-    if (sessionFilter === 'all') return sessions;
-    return sessions.filter((s) => s.status === sessionFilter);
+    const statusOrder = { open: 0, scheduled: 1, closed: 2 } as const;
+    const base = sessionFilter === 'all'
+      ? [...sessions]
+      : sessions.filter((s) => s.status === sessionFilter);
+    return base.sort((a, b) => {
+      const orderDiff =
+        statusOrder[getEffectiveSessionStatus(a)] - statusOrder[getEffectiveSessionStatus(b)];
+      if (orderDiff !== 0) return orderDiff;
+      return `${b.date}T${b.startTime}`.localeCompare(`${a.date}T${a.startTime}`);
+    });
   }, [sessions, sessionFilter]);
   const featuredSessionId = useMemo(
     () =>
@@ -163,10 +174,12 @@ export default function AssistantHomeScreen() {
     [sessions],
   );
 
-  // Filtered Permissions
+  // Filtered Permissions (urut terbaru)
   const filteredPermissions = useMemo(() => {
-    if (permissionFilter === 'all') return permissionRequests;
-    return permissionRequests.filter((p) => p.status === permissionFilter);
+    const base = permissionFilter === 'all'
+      ? [...permissionRequests]
+      : permissionRequests.filter((p) => p.status === permissionFilter);
+    return base.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
   }, [permissionRequests, permissionFilter]);
 
   // Counts
@@ -197,6 +210,7 @@ export default function AssistantHomeScreen() {
           <View style={styles.header}>
             {/* Profil Asisten */}
             <View style={styles.profileCard}>
+              <GradientFill variant="primary" />
               <View style={styles.profileRow}>
                 <View style={styles.avatar}>
                   <Text style={styles.avatarText}>{getInitials(assistantName)}</Text>
@@ -205,7 +219,10 @@ export default function AssistantHomeScreen() {
                   <Text style={styles.greeting}>Halo, Asisten</Text>
                   <Text style={styles.name}>{assistantName}</Text>
                   <Text style={styles.meta}>
-                    {assistantIdentifier} • {assistantEmail}
+                    NIM {assistantIdentifier}
+                  </Text>
+                  <Text style={styles.meta}>
+                    {assistantEmail}
                   </Text>
                 </View>
                 <Pressable
@@ -213,7 +230,7 @@ export default function AssistantHomeScreen() {
                   style={styles.logoutButton}
                   accessibilityRole="button"
                   accessibilityLabel="Keluar Akun">
-                  <View pointerEvents="none" style={styles.logoutGradient} />
+                  <GradientFill variant="danger" />
                   <AppIcon name="logout" size={14} color={AppColors.textOnPrimary} />
                   <Text style={styles.logoutText}>Keluar</Text>
                 </Pressable>
@@ -259,29 +276,30 @@ export default function AssistantHomeScreen() {
               onPress={navigateTo.labsMap}
             />
 
-            <View style={styles.notificationCard}>
-              <Text style={styles.notificationTitle}>Notifikasi Asisten</Text>
-              <Text style={styles.notificationHint}>
-                {notificationPermissionGranted === true
-                  ? 'Notifikasi aktif di perangkat ini dan token akan terdaftar otomatis setiap login.'
-                  : 'Notifikasi akan aktif otomatis setelah izin perangkat diberikan.'}
-              </Text>
-              {notificationPermissionGranted === false ? (
-                <AppButton
-                  title={registeringNotifications ? 'Mendaftarkan...' : 'Aktifkan Notifikasi Asisten'}
-                  variant="secondary"
-                  disabled={registeringNotifications}
-                  onPress={() => void handleRegisterNotifications()}
-                />
-              ) : null}
-              {notificationSettingsAvailable ? (
-                <AppButton
-                  title="Buka Pengaturan Aplikasi"
-                  variant="ghost"
-                  onPress={() => void Linking.openSettings()}
-                />
-              ) : null}
-            </View>
+            <DevicePromptModal
+              visible={notificationPermissionGranted === false && !notificationPromptDismissed}
+              icon="notifications"
+              title="Aktifkan Notifikasi Asisten"
+              message="Aktifkan notifikasi agar pembaruan sesi, presensi, dan pengajuan izin praktikan diterima tepat waktu."
+              primaryLabel={
+                notificationSettingsAvailable
+                  ? 'Buka Pengaturan'
+                  : registeringNotifications
+                    ? 'Mendaftarkan...'
+                    : 'Aktifkan Notifikasi'
+              }
+              primaryDisabled={registeringNotifications}
+              onPrimaryPress={() => {
+                if (notificationSettingsAvailable) {
+                  setNotificationPromptDismissed(true);
+                  void Linking.openSettings();
+                } else {
+                  void handleRegisterNotifications();
+                }
+              }}
+              secondaryLabel="Nanti Saja"
+              onDismiss={() => setNotificationPromptDismissed(true)}
+            />
 
             {/* Tab Navigation */}
             <View style={styles.tabBar}>
@@ -350,7 +368,7 @@ export default function AssistantHomeScreen() {
 
                 {filteredSessions.length === 0 ? (
                   <EmptyState
-                    icon="🗓️"
+                    icon="schedule"
                     title="Belum Ada Sesi Praktikum"
                     message="Belum ada sesi praktikum yang dijadwalkan. Klik '+ Sesi Baru' untuk membuat sesi."
                     actionLabel="+ Buat Sesi Baru"
@@ -423,7 +441,7 @@ export default function AssistantHomeScreen() {
 
                 {filteredPermissions.length === 0 ? (
                   <EmptyState
-                    icon="📋"
+                    icon="checklist"
                     title="Tidak Ada Pengajuan Izin"
                     message="Belum ada permohonan izin praktikan pada filter ini."
                   />
@@ -435,7 +453,7 @@ export default function AssistantHomeScreen() {
                           <View style={styles.permStudentInfo}>
                             <Text style={styles.permStudentName}>{req.studentName}</Text>
                             <Text style={styles.permStudentMeta}>
-                              NIM: {req.studentIdentifier} • {req.className}
+                              NIM {req.studentIdentifier} ({req.className})
                             </Text>
                             <Text style={styles.permSessionMeta}>
                               {req.practicalName} ({formatDate(req.sessionDate)})
@@ -579,8 +597,8 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   profileCard: {
+    overflow: 'hidden',
     backgroundColor: AppColors.primary,
-    experimental_backgroundImage: HeroGradient,
     borderRadius: Radius.xl,
     padding: Spacing.four,
     gap: Spacing.four,
@@ -641,10 +659,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: Radius.pill,
-  },
-  logoutGradient: {
-    ...StyleSheet.absoluteFill,
-    experimental_backgroundImage: `linear-gradient(135deg, ${AppColors.dangerGradientStart} 0%, ${AppColors.dangerGradientEnd} 100%)`,
+    backgroundColor: AppColors.danger,
   },
   logoutText: {
     color: AppColors.textOnPrimary,
@@ -700,6 +715,7 @@ const styles = StyleSheet.create({
   },
   tabItemActive: {
     backgroundColor: AppColors.primary,
+    experimental_backgroundImage: HeroGradient,
   },
   tabLabel: {
     fontSize: 11.5,
@@ -711,6 +727,7 @@ const styles = StyleSheet.create({
   },
   tabBadge: {
     backgroundColor: AppColors.danger,
+    experimental_backgroundImage: DangerGradient,
     borderRadius: Radius.pill,
     paddingHorizontal: 6,
     paddingVertical: 2,
@@ -719,6 +736,8 @@ const styles = StyleSheet.create({
     color: AppColors.textOnPrimary,
     fontSize: 10,
     fontWeight: '800',
+    textAlign: 'center',
+    includeFontPadding: false,
   },
   section: {
     gap: Spacing.three,
@@ -748,6 +767,7 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: Radius.md,
     backgroundColor: AppColors.primary,
+    experimental_backgroundImage: HeroGradient,
   },
   addButtonText: {
     color: AppColors.textOnPrimary,
@@ -769,6 +789,7 @@ const styles = StyleSheet.create({
   },
   filterChipActive: {
     backgroundColor: AppColors.primary,
+    experimental_backgroundImage: HeroGradient,
     borderColor: AppColors.primary,
   },
   filterText: {

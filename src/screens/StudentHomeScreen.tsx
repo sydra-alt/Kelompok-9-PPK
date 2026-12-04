@@ -10,15 +10,18 @@ import { Pressable,
 
 import { AppText as Text } from '@/components/app-text';
 import { AppIcon } from '@/components/AppIcon';
+import { CheckCircleBadge } from '@/components/CheckCircleBadge';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { EmptyState } from '@/components/EmptyState';
+import { GradientFill } from '@/components/GradientFill';
 import { LoadingState } from '@/components/LoadingState';
 import { RolePageHeader } from '@/components/RolePageHeader';
 import { SessionCard } from '@/components/SessionCard';
-import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
+import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useStudentData } from '@/context/StudentDataContext';
+import { useStudentBillingData } from '@/hooks/use-student-billing-data';
 import { navigateTo } from '@/navigation/AppNavigator';
 import { formatActivityDateTime, getInitials } from '@/utils/format';
 import { getEffectiveSessionStatus, getTimeBasedGreeting } from '@/utils/session-time';
@@ -36,6 +39,12 @@ export default function StudentHomeScreen() {
     isOffline,
     retry,
   } = useStudentData();
+  const studentId = profile?.role === 'praktikan' ? profile.uid : undefined;
+  const { fines } = useStudentBillingData(studentId);
+  const unpaidFineCount = useMemo(
+    () => fines.filter((fine) => fine.status === 'pending').length,
+    [fines],
+  );
   const [clockNow, setClockNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -59,24 +68,28 @@ export default function StudentHomeScreen() {
     () => [
       ...attendance.filter((record) => sessionIds.has(record.sessionId)).map((record) => {
         const session = sessions.find((item) => item.id === record.sessionId);
+        const fine = fines.find((item) => item.sessionId === record.sessionId);
+        const isUnpaidLate = record.attendanceStatus === 'late' && fine && fine.status !== 'paid';
         return {
           id: `attendance-${record.id}`,
           kind: 'attendance' as const,
           title: session?.className ?? 'Sesi praktikum',
-          detail: formatActivityDateTime(record.attendanceTime),
+          detail: formatActivityDateTime(record.attendanceTime, { shortMonth: true }),
           timestamp: record.attendanceTime ?? '',
-          status: record.attendanceStatus === 'late'
-            ? 'Terlambat'
-            : record.attendanceStatus === 'excused_absence'
-              ? 'Izin'
-              : 'Hadir',
+          status: isUnpaidLate
+            ? 'Belum Lunas'
+            : record.attendanceStatus === 'late'
+              ? 'Terlambat'
+              : record.attendanceStatus === 'excused_absence'
+                ? 'Izin'
+                : 'Hadir',
         };
       }),
       ...permissionRequests.map((request) => ({
         id: `permission-${request.id}`,
         kind: 'permission' as const,
         title: request.className,
-        detail: formatActivityDateTime(request.createdAt),
+        detail: formatActivityDateTime(request.createdAt, { shortMonth: true }),
         timestamp: request.createdAt ?? '',
         status: request.status === 'pending'
           ? 'Menunggu'
@@ -87,7 +100,7 @@ export default function StudentHomeScreen() {
     ]
       .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
       .slice(0, 3),
-    [attendance, permissionRequests, sessions, sessionIds],
+    [attendance, fines, permissionRequests, sessions, sessionIds],
   );
   const presentCount = attendance.filter((record) =>
     sessionIds.has(record.sessionId) &&
@@ -117,6 +130,7 @@ export default function StudentHomeScreen() {
         />
 
         <View style={styles.greetingCard}>
+          <GradientFill variant="primary" />
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{getInitials(profile?.name ?? 'P')}</Text>
           </View>
@@ -126,6 +140,35 @@ export default function StudentHomeScreen() {
             <Text style={styles.identity}>NIM {profile?.identifier ?? '-'}</Text>
           </View>
         </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Buka halaman tagihan denda"
+          onPress={navigateTo.studentFines}
+          style={({ pressed }) => [
+            styles.billingCard,
+            unpaidFineCount > 0 && styles.billingCardHighlight,
+            pressed && styles.billingCardPressed,
+          ]}>
+          <View style={[styles.billingIcon, unpaidFineCount > 0 && styles.billingIconHighlight]}>
+            <AppIcon name="receipt" size={18} color={AppColors.primary} />
+          </View>
+          <View style={styles.billingCopy}>
+            <Text style={styles.billingTitle}>Tagihan Denda</Text>
+            <Text style={styles.sectionHint}>
+              {unpaidFineCount > 0
+                ? `${unpaidFineCount} tagihan belum dibayar`
+                : 'Tidak ada tagihan yang belum dibayar'}
+            </Text>
+            <Text style={styles.billingActionHint}>Ketuk untuk lihat</Text>
+          </View>
+          {unpaidFineCount > 0 ? (
+            <View style={styles.billingBadge}>
+              <GradientFill variant="danger" />
+              <Text style={styles.billingBadgeText}>{unpaidFineCount}</Text>
+            </View>
+          ) : null}
+        </Pressable>
 
         <View style={styles.summaryCard}>
           <SummaryItem icon="schedule" label="Total sesi" value={sessions.length} />
@@ -142,30 +185,36 @@ export default function StudentHomeScreen() {
         <View style={styles.sectionHeading}>
           <View>
             <Text style={styles.sectionTitle}>Praktikum Berikutnya</Text>
-            <Text style={styles.sectionHint}>Jadwal terdekat dari kelas yang kamu ikuti.</Text>
           </View>
           {upcomingSession?.status === 'open' ? (
             <View style={styles.openPill}>
-              <View style={styles.openDot} />
               <Text style={styles.openText}>Berlangsung</Text>
             </View>
           ) : null}
         </View>
 
-        {upcomingSession && profile ? (
-          <SessionCard
-            session={upcomingSession}
-            highlighted
-            attendanceStatus={attendance.find((record) => record.sessionId === upcomingSession.id)?.attendanceStatus}
-            attended={attendance.some((record) =>
-              record.sessionId === upcomingSession.id &&
-              record.attendanceStatus !== 'late' &&
-              record.attendanceStatus !== 'excused_absence',
-            )}
-            permissionStatus={permissionRequests.find((request) => request.sessionId === upcomingSession.id)?.status}
-            onPress={() => navigateTo.studentSessionDetail(profile.uid, upcomingSession.id)}
-          />
-        ) : (
+        {upcomingSession && profile ? (() => {
+          const upcomingRecord = attendance.find((record) => record.sessionId === upcomingSession.id);
+          const upcomingFine = fines.find((fine) => fine.sessionId === upcomingSession.id);
+          const upcomingAttendanceStatus =
+            upcomingRecord?.attendanceStatus === 'late' && upcomingFine && upcomingFine.status !== 'paid'
+              ? undefined
+              : upcomingRecord?.attendanceStatus;
+          return (
+            <SessionCard
+              session={upcomingSession}
+              highlighted
+              attendanceStatus={upcomingAttendanceStatus}
+              attended={attendance.some((record) =>
+                record.sessionId === upcomingSession.id &&
+                record.attendanceStatus !== 'late' &&
+                record.attendanceStatus !== 'excused_absence',
+              )}
+              permissionStatus={permissionRequests.find((request) => request.sessionId === upcomingSession.id)?.status}
+              onPress={() => navigateTo.studentSessionDetail(profile.uid, upcomingSession.id)}
+            />
+          );
+        })() : (
           <View style={styles.emptyCard}>
             <EmptyState
               icon="schedule"
@@ -183,7 +232,6 @@ export default function StudentHomeScreen() {
           <View style={styles.activityHeader}>
             <View>
               <Text style={styles.sectionTitle}>Aktivitas Terbaru</Text>
-              <Text style={styles.sectionHint}>Catatan presensi dan izinmu.</Text>
             </View>
             <Pressable
               accessibilityRole="button"
@@ -194,37 +242,52 @@ export default function StudentHomeScreen() {
             </Pressable>
           </View>
           {recentActivities.length ? (
-            recentActivities.map((activity) => (
+            recentActivities.map((activity) => {
+              const isPresentCheck =
+                activity.kind !== 'permission' &&
+                activity.status !== 'Terlambat' &&
+                activity.status !== 'Belum Lunas' &&
+                activity.status !== 'Izin';
+              const iconVariant =
+                activity.status === 'Terlambat' || activity.status === 'Belum Lunas'
+                  ? 'warning'
+                  : activity.status === 'Ditolak'
+                    ? 'danger'
+                    : activity.kind === 'permission' || activity.status === 'Izin'
+                      ? 'primary'
+                      : 'success';
+              const iconName =
+                activity.kind === 'permission'
+                  ? 'permission'
+                  : activity.status === 'Terlambat' || activity.status === 'Belum Lunas'
+                    ? 'time'
+                    : activity.status === 'Izin'
+                      ? 'permission'
+                      : 'check';
+              return (
                 <View key={activity.id} style={styles.activityRow}>
-                <View style={[
-                  styles.activityIcon,
-                  activity.kind === 'permission' && styles.permissionActivityIcon,
-                  activity.status === 'Terlambat' && styles.lateActivityIcon,
-                  activity.status === 'Izin' && styles.excusedActivityIcon,
-                ]}>
-                  <AppIcon
-                    name={activity.kind === 'permission' ? 'permission' : 'check'}
-                    size={15}
-                    color={activity.kind === 'permission' || activity.status === 'Izin'
-                      ? AppColors.info
-                      : activity.status === 'Terlambat'
-                        ? AppColors.warning
-                        : AppColors.success}
-                    />
-                  </View>
+                  {isPresentCheck ? (
+                    <CheckCircleBadge size={34} iconSize={16} />
+                  ) : (
+                    <View style={styles.activityIcon}>
+                      <GradientFill variant={iconVariant} />
+                      <AppIcon name={iconName} size={16} color={AppColors.textOnPrimary} />
+                    </View>
+                  )}
                   <View style={styles.activityCopy}>
                     <Text style={styles.activityTitle} numberOfLines={1}>{activity.title}</Text>
                     <Text style={styles.activityMeta}>{activity.detail}</Text>
                   </View>
                   <Text style={[
                     styles.attendedLabel,
-                    activity.status === 'Terlambat' && styles.lateActivityLabel,
+                    (activity.status === 'Terlambat' || activity.status === 'Belum Lunas') && styles.lateActivityLabel,
                     activity.status === 'Izin' && styles.excusedActivityLabel,
                     activity.kind === 'permission' && styles.permissionActivityLabel,
                     activity.status === 'Ditolak' && styles.rejectedActivityLabel,
                   ]}>{activity.status}</Text>
                 </View>
-            ))
+              );
+            })
           ) : (
             <Text style={styles.emptyActivity}>Aktivitas presensimu akan muncul di sini.</Text>
           )}
@@ -281,6 +344,7 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   greetingCard: {
+    overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-start',
@@ -288,7 +352,6 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     borderRadius: Radius.lg,
     backgroundColor: AppColors.primary,
-    experimental_backgroundImage: HeroGradient,
     ...CardShadow,
   },
   greetingCopy: { flex: 1, gap: 3 },
@@ -305,7 +368,56 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.45)',
   },
-  avatarText: { color: AppColors.textOnPrimary, fontSize: 17, fontWeight: '800' },
+  avatarText: { color: AppColors.textOnPrimary, fontSize: 17, fontWeight: '800', textAlign: 'center', includeFontPadding: false },
+  billingCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    padding: Spacing.two + 4,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: AppColors.border,
+    backgroundColor: AppColors.modalSurface,
+    ...CardShadow,
+  },
+  billingCardHighlight: {
+    borderColor: 'rgba(255, 42, 97, 0.35)',
+    backgroundColor: AppColors.modalSurface,
+  },
+  billingCardPressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.99 }],
+  },
+  billingActionHint: {
+    marginTop: 2,
+    color: AppColors.primary,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  billingIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.md,
+    backgroundColor: AppColors.primarySoft,
+  },
+  billingIconHighlight: {
+    backgroundColor: '#FFFFFF',
+  },
+  billingCopy: { flex: 1 },
+  billingTitle: { color: AppColors.text, fontSize: 13, fontWeight: '800' },
+  billingBadge: {
+    overflow: 'hidden',
+    minWidth: 22,
+    height: 22,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.pill,
+    backgroundColor: AppColors.danger,
+  },
+  billingBadgeText: { color: AppColors.textOnPrimary, fontSize: 11, fontWeight: '800', textAlign: 'center', includeFontPadding: false },
   summaryCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -331,13 +443,11 @@ const styles = StyleSheet.create({
   openPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
     paddingHorizontal: 9,
     paddingVertical: 6,
     borderRadius: Radius.pill,
     backgroundColor: AppColors.successSoft,
   },
-  openDot: { width: 6, height: 6, borderRadius: Radius.pill, backgroundColor: AppColors.success },
   openText: { color: AppColors.success, fontSize: 10, fontWeight: '800' },
   emptyCard: {
     padding: Spacing.two,
@@ -364,12 +474,13 @@ const styles = StyleSheet.create({
   historyLinkText: { color: AppColors.primary, fontSize: 12, fontWeight: '700' },
   activityRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   activityIcon: {
-    width: 32,
-    height: 32,
+    overflow: 'hidden',
+    width: 34,
+    height: 34,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Radius.pill,
-    backgroundColor: AppColors.successSoft,
+    backgroundColor: AppColors.primary,
   },
   activityCopy: { flex: 1, gap: 3 },
   activityTitle: { color: AppColors.text, fontSize: 12, fontWeight: '700' },

@@ -10,6 +10,7 @@ import { Alert,
 import { AppText as Text } from '@/components/app-text';
 import { AppIcon } from '@/components/AppIcon';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
+import { GradientFill } from '@/components/GradientFill';
 import { RolePageHeader } from '@/components/RolePageHeader';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
@@ -64,7 +65,7 @@ export default function RoleProfileScreen() {
           disabled={loggingOut}
           onPress={() => setLogoutConfirmationVisible(true)}
           style={({ pressed }) => [styles.logoutButton, pressed && styles.pressed]}>
-          <View pointerEvents="none" style={styles.logoutGradient} />
+          <GradientFill variant="danger" />
           <AppIcon name="logout" size={18} color={AppColors.textOnPrimary} />
           <Text style={styles.logoutText}>{loggingOut ? 'Keluar...' : 'Keluar dari akun'}</Text>
         </Pressable>
@@ -99,7 +100,7 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three, paddingBottom: 36 },
   profileCard: { alignItems: 'center', padding: Spacing.four, borderRadius: Radius.lg, backgroundColor: AppColors.surface, borderWidth: 1, borderColor: AppColors.border, ...CardShadow },
   avatar: { width: 76, height: 76, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: AppColors.primarySoft },
-  avatarText: { color: AppColors.primary, fontSize: 26, fontWeight: '800' },
+  avatarText: { color: AppColors.primary, fontSize: 26, fontWeight: '800', textAlign: 'center', includeFontPadding: false },
   name: { marginTop: Spacing.two, color: AppColors.text, fontSize: 20, fontWeight: '800' },
   role: { marginTop: 4, paddingHorizontal: 12, paddingVertical: 5, borderRadius: Radius.pill, color: AppColors.primaryDark, backgroundColor: AppColors.primarySoft, fontSize: 12, fontWeight: '700' },
   identifier: { marginTop: Spacing.two, color: AppColors.textMuted, fontSize: 13 },
@@ -108,8 +109,7 @@ const styles = StyleSheet.create({
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   infoLabel: { width: 76, color: AppColors.textMuted, fontSize: 13 },
   infoValue: { flex: 1, color: AppColors.text, fontSize: 13, fontWeight: '600' },
-  logoutButton: { position: 'relative', overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two, minHeight: 48, borderRadius: Radius.md },
-  logoutGradient: { ...StyleSheet.absoluteFill, experimental_backgroundImage: `linear-gradient(135deg, ${AppColors.dangerGradientStart} 0%, ${AppColors.dangerGradientEnd} 100%)` },
+  logoutButton: { position: 'relative', overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two, minHeight: 48, borderRadius: Radius.md, backgroundColor: AppColors.danger },
   logoutText: { color: AppColors.textOnPrimary, fontSize: 14, fontWeight: '700' },
   pressed: { opacity: 0.75 },
 });

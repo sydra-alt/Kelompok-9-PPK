@@ -19,6 +19,7 @@ import { useNetInfo } from '@react-native-community/netinfo';
 
 import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
+import { DevicePromptModal } from '@/components/DevicePromptModal';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
@@ -186,6 +187,7 @@ export default function StudentLabsMapScreen() {
   const [selectedLabId, setSelectedLabId] = useState<string | null>(null);
   const [deviceLocation, setDeviceLocation] = useState<Coordinates | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
+  const [dismissedLocationError, setDismissedLocationError] = useState<string | null>(null);
   const [locationRetryKey, setLocationRetryKey] = useState(0);
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
@@ -310,7 +312,7 @@ export default function StudentLabsMapScreen() {
   if (!profile) {
     return (
       <EmptyState
-        icon="🗺️"
+        icon="map"
         title={authStatus === 'error' ? 'Profil akun gagal dimuat' : 'Profil akun belum tersedia'}
         message={authError ?? 'Akun belum memiliki dokumen users/{uid} yang valid di Firestore.'}
         actionLabel="Coba Lagi"
@@ -354,24 +356,35 @@ export default function StudentLabsMapScreen() {
             <Text style={styles.statusPillText}>Memuat laboratorium...</Text>
           </View>
         ) : null}
-        {locationError ? (
-          <View style={styles.locationNotice}>
-            <Text style={styles.noticeText}>{locationError}</Text>
-            <View style={styles.noticeActions}>
-              <AppButton
-                title="Coba Lagi"
-                variant="secondary"
-                onPress={() => setLocationRetryKey((key) => key + 1)}
-              />
-              <AppButton
-                title="Pengaturan"
-                variant="ghost"
-                onPress={() => void Linking.openSettings()}
-              />
-            </View>
-          </View>
-        ) : null}
       </View>
+
+      <DevicePromptModal
+        visible={Boolean(locationError) && dismissedLocationError !== locationError}
+        icon="location"
+        tone="warning"
+        title="Lokasi Belum Aktif"
+        message={locationError ?? ''}
+        primaryLabel={locationError?.includes('Pengaturan') ? 'Buka Pengaturan' : 'Coba Lagi'}
+        onPrimaryPress={() => {
+          if (locationError?.includes('Pengaturan')) {
+            setDismissedLocationError(locationError);
+            void Linking.openSettings();
+          } else {
+            setDismissedLocationError(null);
+            setLocationRetryKey((key) => key + 1);
+          }
+        }}
+        secondaryLabel={locationError?.includes('Pengaturan') ? 'Coba Lagi' : 'Tutup'}
+        onSecondaryPress={() => {
+          if (locationError?.includes('Pengaturan')) {
+            setDismissedLocationError(null);
+            setLocationRetryKey((key) => key + 1);
+          } else {
+            setDismissedLocationError(locationError);
+          }
+        }}
+        onDismiss={() => setDismissedLocationError(locationError)}
+      />
 
       {!labsLoading && labs.length === 0 ? (
         <View style={styles.emptyLabs}>
@@ -419,8 +432,10 @@ export default function StudentLabsMapScreen() {
               <View style={styles.sheetHeader}>
                 <View style={styles.sheetTitleBlock}>
                   <Text style={styles.sectionTitle}>{selectedLab.name}</Text>
+                  {selectedLab.building ? (
+                    <Text style={styles.bodyText}>{selectedLab.building}</Text>
+                  ) : null}
                   <Text style={styles.bodyText}>
-                    {selectedLab.building ? `${selectedLab.building} · ` : ''}
                     Radius presensi {selectedLab.radiusMeters} m
                   </Text>
                 </View>
@@ -505,7 +520,10 @@ function ActivityRow({
         <Text style={styles.activityName}>{session.className}</Text>
         <Text style={styles.bodyText}>{session.practicalName}</Text>
         <Text style={styles.bodyText}>
-          {formatDate(session.date)} · {formatTimeRange(session.startTime, session.endTime)}
+          {formatDate(session.date)}
+        </Text>
+        <Text style={styles.bodyText}>
+          {formatTimeRange(session.startTime, session.endTime)}
         </Text>
       </View>
       <Text style={styles.sessionStatusText}>{statusLabel}</Text>
@@ -532,7 +550,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     borderRadius: Radius.pill,
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
+    borderWidth: 1,
+    borderColor: 'rgba(22, 39, 75, 0.12)',
     ...CardShadow,
   },
   statusPillText: { color: AppColors.text, fontSize: 12, fontWeight: '700' },
@@ -543,7 +563,9 @@ const styles = StyleSheet.create({
     bottom: Spacing.three,
     padding: Spacing.three,
     gap: Spacing.one,
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
+    borderWidth: 1,
+    borderColor: 'rgba(22, 39, 75, 0.12)',
     borderRadius: Radius.lg,
     ...CardShadow,
   },
@@ -554,7 +576,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     borderRadius: Radius.pill,
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
+    borderWidth: 1,
+    borderColor: 'rgba(22, 39, 75, 0.12)',
     ...CardShadow,
   },
   mapHintText: { color: AppColors.text, fontSize: 12, fontWeight: '700' },
@@ -565,7 +589,9 @@ const styles = StyleSheet.create({
     top: '40%',
     padding: Spacing.three,
     gap: Spacing.two,
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
+    borderWidth: 1,
+    borderColor: 'rgba(22, 39, 75, 0.12)',
     borderRadius: Radius.lg,
     ...CardShadow,
   },
@@ -581,7 +607,9 @@ const styles = StyleSheet.create({
   locationNotice: {
     gap: Spacing.two,
     padding: Spacing.three,
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.modalSurface,
+    borderWidth: 1,
+    borderColor: 'rgba(22, 39, 75, 0.12)',
     borderRadius: Radius.md,
     ...CardShadow,
   },
@@ -594,6 +622,9 @@ const styles = StyleSheet.create({
     backgroundColor: AppColors.overlay,
   },
   sheet: {
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
     maxHeight: '78%',
     backgroundColor: AppColors.modalSurface,
     borderTopLeftRadius: Radius.xl,

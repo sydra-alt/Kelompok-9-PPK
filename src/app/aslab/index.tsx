@@ -3,7 +3,7 @@ import AslabHomeScreen from '@/screens/AslabHomeScreen';
 
 export default function AslabHomeRoute() {
   return (
-    <SafeAreaScreen>
+    <SafeAreaScreen edges={['top', 'left', 'right']}>
       <AslabHomeScreen />
     </SafeAreaScreen>
   );

@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { AppText as Text } from '@/components/app-text';
+import { GradientFill } from '@/components/GradientFill';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 
@@ -16,7 +17,7 @@ interface AppButtonProps {
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
-  icon?: AppIconName;
+  icon?: AppIconName | null;
 }
 
 /** Tombol standar aplikasi. */
@@ -33,7 +34,7 @@ export function AppButton({
   const pressStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
-  const resolvedIcon = icon ?? getActionIcon(title);
+  const resolvedIcon = icon === null ? undefined : (icon ?? getActionIcon(title));
 
   return (
     <AnimatedPressable
@@ -56,10 +57,7 @@ export function AppButton({
         style,
       ]}>
       {(variant === 'primary' || variant === 'danger') && !disabled ? (
-        <View
-          pointerEvents="none"
-          style={[styles.gradientBackground, variant === 'danger' && styles.dangerGradientBackground]}
-        />
+        <GradientFill variant={variant === 'danger' ? 'danger' : 'primary'} />
       ) : null}
       <View style={styles.content}>
         {resolvedIcon ? (
@@ -89,18 +87,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-  },
-  gradientBackground: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    borderRadius: Radius.pill,
-    experimental_backgroundImage: 'linear-gradient(135deg, #9B72FF 0%, #658EFF 55%, #51A7FF 100%)',
-  },
-  dangerGradientBackground: {
-    experimental_backgroundImage: `linear-gradient(135deg, ${AppColors.dangerGradientStart} 0%, ${AppColors.dangerGradientEnd} 100%)`,
   },
   disabled: {
     backgroundColor: AppColors.neutralSoft,

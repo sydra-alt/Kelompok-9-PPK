@@ -11,9 +11,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText as Text, AppTextInput as TextInput } from '@/components/app-text';
+import { AppIcon } from '@/components/AppIcon';
 import { AiSentimentChip, PermissionStatusBadge } from '@/components/PermissionStatusBadge';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
+import { GradientFill } from '@/components/GradientFill';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import type { PermissionRequest, PermissionStatus } from '@/types';
@@ -37,7 +39,7 @@ export function PermissionDecisionModal({
   const displayRequest = request ?? lastRequest;
 
   return (
-    <AnimatedModal visible={visible && Boolean(displayRequest)} variant="sheet" onRequestClose={onClose}>
+    <AnimatedModal visible={visible && Boolean(displayRequest)} variant="popup" onRequestClose={onClose}>
       <SafeAreaView style={styles.backdrop} edges={['top', 'bottom', 'left', 'right']}>
         {displayRequest ? (
           <PermissionDecisionContent
@@ -82,7 +84,7 @@ function PermissionDecisionContent({
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.keyboardView}>
-      <ModalMotion variant="sheet" style={styles.card}>
+      <ModalMotion variant="popup" style={styles.card}>
         <ScrollView
           style={styles.contentScroll}
           contentContainerStyle={styles.content}
@@ -91,14 +93,25 @@ function PermissionDecisionContent({
           accessibilityViewIsModal>
           <View style={styles.headerRow}>
             <Text style={styles.title}>Pengajuan izin</Text>
-            <PermissionStatusBadge status={request.status} />
+            {request.status !== 'pending' ? <PermissionStatusBadge status={request.status} /> : null}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Tutup"
+              disabled={submitting}
+              onPress={onClose}
+              style={styles.closeIconButton}>
+              <AppIcon name="close" size={18} color={AppColors.textMuted} />
+            </Pressable>
           </View>
 
           {error ? <FeedbackBanner type="error" title="Keputusan gagal disimpan" message={error} /> : null}
 
           <View style={styles.metaRow}>
-            <Text style={styles.metaText}>{request.studentName} · {request.studentIdentifier}</Text>
-            <Text style={styles.metaText}>{request.className} · {formatDate(request.sessionDate)}</Text>
+            <Text style={styles.metaText}>{request.studentName} (NIM {request.studentIdentifier})</Text>
+            <View style={styles.metaBottomRow}>
+              <Text style={styles.metaText}>{request.className}</Text>
+              <Text style={styles.metaText}>{formatDate(request.sessionDate)}</Text>
+            </View>
           </View>
 
           <View style={styles.reasonCard}>
@@ -135,14 +148,12 @@ function PermissionDecisionContent({
           <View style={styles.actions}>
             {request.status === 'pending' ? (
               <>
-                <Pressable onPress={onClose} disabled={submitting} style={styles.cancelButton} accessibilityRole="button">
-                  <Text style={styles.cancelText}>Batal</Text>
-                </Pressable>
                 <Pressable
                   onPress={() => void handleDecision('rejected')}
                   disabled={submitting}
                   style={[styles.rejectButton, submitting && styles.disabled]}
                   accessibilityRole="button">
+                  <GradientFill variant="danger" />
                   <Text style={styles.rejectText}>{submitting ? 'Menyimpan...' : 'Tolak'}</Text>
                 </Pressable>
                 <Pressable
@@ -150,14 +161,11 @@ function PermissionDecisionContent({
                   disabled={submitting}
                   style={[styles.approveButton, submitting && styles.disabled]}
                   accessibilityRole="button">
+                  <GradientFill variant="success" />
                   <Text style={styles.approveText}>{submitting ? 'Menyimpan...' : 'Setujui'}</Text>
                 </Pressable>
               </>
-            ) : (
-              <Pressable onPress={onClose} style={styles.closeButton} accessibilityRole="button">
-                <Text style={styles.cancelText}>Tutup</Text>
-              </Pressable>
-            )}
+            ) : null}
           </View>
         </ScrollView>
       </ModalMotion>
@@ -166,14 +174,16 @@ function PermissionDecisionContent({
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: AppColors.overlay },
-  keyboardView: { width: '100%', maxWidth: 640, maxHeight: '92%', flexShrink: 1 },
-  card: { width: '100%', maxHeight: '100%', flexShrink: 1, padding: Spacing.three, borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, backgroundColor: AppColors.modalSurface },
+  backdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.three, backgroundColor: AppColors.overlay },
+  keyboardView: { width: '100%', maxWidth: 480, maxHeight: '88%', flexShrink: 1 },
+  card: { width: '100%', maxHeight: '100%', flexShrink: 1, padding: Spacing.four, borderRadius: Radius.xl, backgroundColor: AppColors.modalSurface },
   contentScroll: { flexShrink: 1 },
-  content: { gap: Spacing.two + 2 },
+  content: { gap: Spacing.three },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
+  closeIconButton: { width: 32, height: 32, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: AppColors.background },
   title: { flex: 1, color: AppColors.text, fontSize: 18, fontWeight: '800' },
-  metaRow: { gap: 3 },
+  metaRow: { gap: 4 },
+  metaBottomRow: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.two },
   metaText: { color: AppColors.textMuted, fontSize: 12 },
   reasonCard: { padding: Spacing.two + 2, borderRadius: Radius.md, backgroundColor: AppColors.background, gap: 4 },
   reasonLabel: { color: AppColors.textMuted, fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
@@ -186,13 +196,10 @@ const styles = StyleSheet.create({
   label: { color: AppColors.text, fontSize: 12, fontWeight: '700' },
   textArea: { minHeight: 58, maxHeight: 76, borderWidth: 1, borderColor: AppColors.border, borderRadius: Radius.md, padding: Spacing.two, color: AppColors.text, textAlignVertical: 'top', backgroundColor: AppColors.background },
   decisionNote: { color: AppColors.textMuted, fontSize: 12 },
-  actions: { flexDirection: 'row', gap: Spacing.two },
-  cancelButton: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, borderWidth: 1, borderColor: AppColors.border },
-  closeButton: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, borderWidth: 1, borderColor: AppColors.border },
-  cancelText: { color: AppColors.text, fontSize: 13, fontWeight: '700' },
-  rejectButton: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, backgroundColor: AppColors.dangerSoft },
-  rejectText: { color: AppColors.danger, fontSize: 13, fontWeight: '800' },
-  approveButton: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, backgroundColor: AppColors.success },
+  actions: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.one },
+  rejectButton: { flex: 1, minHeight: 48, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderRadius: Radius.pill, backgroundColor: AppColors.danger },
+  rejectText: { color: AppColors.textOnPrimary, fontSize: 14, fontWeight: '800' },
+  approveButton: { flex: 1, minHeight: 48, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderRadius: Radius.pill, backgroundColor: AppColors.success },
   approveText: { color: AppColors.textOnPrimary, fontSize: 13, fontWeight: '800' },
   disabled: { opacity: 0.6 },
 });

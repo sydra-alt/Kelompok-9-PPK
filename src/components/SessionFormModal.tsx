@@ -21,7 +21,7 @@ import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { AppIcon } from '@/components/AppIcon';
 import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
 
-import { AppColors, Radius } from '@/constants/app-theme';
+import { AppColors, HeroGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import type { Lab, PracticeClass, PracticeSession } from '@/types';
 import { formatDate } from '@/utils/format';
@@ -446,35 +446,22 @@ function SessionFormContent({
               {canEditGrace ? (
                 <>
                   <Pressable
-                    onPress={() => adjustGraceBy(-5)}
+                    onPress={() => adjustGraceBy(-1)}
                     accessibilityRole="button"
-                    accessibilityLabel="Kurangi 5 menit"
+                    accessibilityLabel="Kurangi 1 menit"
                     style={styles.stepperButton}>
-                    <Text style={styles.stepperText}>-5</Text>
+                    <AppIcon name="remove" size={18} color={AppColors.primary} />
                   </Pressable>
                   <Pressable
-                    onPress={() => adjustGraceBy(5)}
+                    onPress={() => adjustGraceBy(1)}
                     accessibilityRole="button"
-                    accessibilityLabel="Tambah 5 menit"
+                    accessibilityLabel="Tambah 1 menit"
                     style={styles.stepperButton}>
-                    <Text style={styles.stepperText}>+5</Text>
+                    <AppIcon name="add" size={18} color={AppColors.primary} />
                   </Pressable>
                 </>
               ) : null}
             </View>
-            {canEditGrace ? (
-              <View style={styles.chipRow}>
-                {[0, 5, 10, 15, 20, 30].map((preset) => (
-                  <Pressable
-                    key={preset}
-                    onPress={() => setGraceValue(String(preset))}
-                    accessibilityRole="button"
-                    style={styles.presetChip}>
-                    <Text style={styles.presetChipText}>{preset} mnt</Text>
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
           </View>
 
           <View style={styles.field}>
@@ -608,7 +595,7 @@ function SessionDateCalendar({
           disabled={isCreating && isBeforeCurrentMonth}
           onPress={() => setMonth((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))}
           style={[styles.monthButton, isCreating && isBeforeCurrentMonth && styles.calendarDayDisabled]}>
-          <Text style={styles.monthButtonText}>‹</Text>
+          <AppIcon name="arrowLeft" size={20} color={AppColors.text} />
         </Pressable>
         <Text style={styles.monthTitle}>
           {month.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}
@@ -618,7 +605,7 @@ function SessionDateCalendar({
           accessibilityLabel="Bulan berikutnya"
           onPress={() => setMonth((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))}
           style={styles.monthButton}>
-          <Text style={styles.monthButtonText}>›</Text>
+          <AppIcon name="arrowRight" size={20} color={AppColors.text} />
         </Pressable>
       </View>
       <View style={styles.calendarGrid}>
@@ -665,18 +652,23 @@ function WheelColumn({
   onChange: (value: number) => void;
 }) {
   const listRef = useRef<FlatList<number>>(null);
+  const draggingRef = useRef(false);
+  const lastCommittedRef = useRef(value);
 
   useEffect(() => {
-    listRef.current?.scrollToOffset({ offset: value * WHEEL_ITEM_HEIGHT, animated: false });
+    if (draggingRef.current) return;
+    if (lastCommittedRef.current !== value) {
+      lastCommittedRef.current = value;
+      listRef.current?.scrollToOffset({ offset: value * WHEEL_ITEM_HEIGHT, animated: true });
+    }
   }, [value]);
 
-  const handleScrollEnd = (offset: number) => {
-    const desiredIndex = Math.max(0, Math.min(values.length - 1, Math.round(offset / WHEEL_ITEM_HEIGHT)));
-    let selectedIndex = desiredIndex;
+  const commitIndex = (desiredIndex: number, forceScroll = false) => {
+    let selectedIndex = Math.max(0, Math.min(values.length - 1, desiredIndex));
     if (isDisabled(values[selectedIndex])) {
       for (let distance = 1; distance < values.length; distance += 1) {
-        const before = desiredIndex - distance;
-        const after = desiredIndex + distance;
+        const before = selectedIndex - distance;
+        const after = selectedIndex + distance;
         if (before >= 0 && !isDisabled(values[before])) {
           selectedIndex = before;
           break;
@@ -687,8 +679,13 @@ function WheelColumn({
         }
       }
     }
-    listRef.current?.scrollToOffset({ offset: selectedIndex * WHEEL_ITEM_HEIGHT, animated: selectedIndex !== desiredIndex });
-    if (!isDisabled(values[selectedIndex])) onChange(values[selectedIndex]);
+    if (forceScroll || selectedIndex !== desiredIndex) {
+      listRef.current?.scrollToOffset({ offset: selectedIndex * WHEEL_ITEM_HEIGHT, animated: true });
+    }
+    if (!isDisabled(values[selectedIndex])) {
+      lastCommittedRef.current = values[selectedIndex];
+      onChange(values[selectedIndex]);
+    }
   };
 
   return (
@@ -705,17 +702,32 @@ function WheelColumn({
         snapToInterval={WHEEL_ITEM_HEIGHT}
         decelerationRate="fast"
         getItemLayout={(_, index) => ({ length: WHEEL_ITEM_HEIGHT, offset: index * WHEEL_ITEM_HEIGHT, index })}
-        onMomentumScrollEnd={(event) => handleScrollEnd(event.nativeEvent.contentOffset.y)}
-        onScrollEndDrag={(event) => handleScrollEnd(event.nativeEvent.contentOffset.y)}
-        renderItem={({ item }) => {
+        onScrollBeginDrag={() => {
+          draggingRef.current = true;
+        }}
+        onScrollEndDrag={(event) => {
+          const velocityY = event.nativeEvent.velocity?.y ?? 0;
+          if (Math.abs(velocityY) < 0.05) {
+            draggingRef.current = false;
+            commitIndex(Math.round(event.nativeEvent.contentOffset.y / WHEEL_ITEM_HEIGHT));
+          }
+        }}
+        onMomentumScrollEnd={(event) => {
+          draggingRef.current = false;
+          commitIndex(Math.round(event.nativeEvent.contentOffset.y / WHEEL_ITEM_HEIGHT));
+        }}
+        renderItem={({ item, index }) => {
           const disabled = isDisabled(item);
           const selected = item === value;
           return (
-            <View style={styles.wheelItem}>
+            <Pressable
+              disabled={disabled}
+              onPress={() => commitIndex(index, true)}
+              style={styles.wheelItem}>
               <Text style={[styles.wheelItemText, selected && styles.wheelItemSelected, disabled && styles.wheelItemDisabled]}>
                 {String(item).padStart(2, '0')}
               </Text>
-            </View>
+            </Pressable>
           );
         }}
       />
@@ -925,24 +937,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing.two,
   },
-  stepperText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: AppColors.primary,
-  },
-  presetChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-    borderColor: AppColors.border,
-    backgroundColor: AppColors.background,
-  },
-  presetChipText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: AppColors.textMuted,
-  },
   clearInputButton: {
     width: 44,
     height: 48,
@@ -982,7 +976,7 @@ const styles = StyleSheet.create({
   calendarGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   weekday: { width: '14.2857%', textAlign: 'center', paddingVertical: 8, fontSize: 11, color: AppColors.textMuted, fontWeight: '700' },
   calendarDay: { width: '14.2857%', height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.pill },
-  calendarDaySelected: { backgroundColor: AppColors.primary },
+  calendarDaySelected: { backgroundColor: AppColors.primary, experimental_backgroundImage: HeroGradient },
   calendarDayDisabled: { opacity: 0.35 },
   calendarDayText: { color: AppColors.text, fontSize: 13, fontWeight: '600' },
   calendarDayTextSelected: { color: AppColors.textOnPrimary, fontWeight: '800' },
@@ -1021,6 +1015,7 @@ const styles = StyleSheet.create({
   },
   chipSelected: {
     backgroundColor: AppColors.primary,
+    experimental_backgroundImage: HeroGradient,
     borderColor: AppColors.primary,
   },
   chipText: {

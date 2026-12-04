@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
+import { GradientFill } from '@/components/GradientFill';
 import { AppColors, AppFonts } from '@/constants/app-theme';
 import { AppIcon } from '@/components/AppIcon';
 import { useAuth } from '@/context/AuthContext';
@@ -59,6 +60,11 @@ export const navigateTo = {
     router.push({ pathname: '/student/class/[classId]', params: { classId } }),
   notificationInbox: () => router.push('/notifications'),
   aslabHome: () => router.push('/aslab'),
+  aslabClasses: () => router.push('/aslab/classes' as any),
+  aslabLabs: () => router.push('/aslab/labs' as any),
+  aslabProfile: () => router.push('/aslab/profile' as any),
+  aslabFinance: () => router.push('/aslab/finance' as any),
+  aslabHistory: () => router.push('/aslab/history' as any),
   aslabClass: (classId: string) =>
     router.push({ pathname: '/aslab/class/[classId]', params: { classId } }),
   aslabSession: (sessionId: string) =>
@@ -70,7 +76,6 @@ const PAGE_TRANSITION = {
   animationTypeForReplace: 'push',
   contentStyle: {
     backgroundColor: '#E2F1FF',
-    experimental_backgroundImage: 'linear-gradient(180deg, #BFE4FF 0%, #E2F1FF 50%, #C7E5FF 100%)',
   },
 } as const;
 
@@ -98,6 +103,7 @@ export default function AppNavigator() {
 
   const isStudentTabRoute = isStudent && ['/student', '/student/praktikum', '/student/permissions', '/student/profile'].includes(pathname);
   const isAssistantTabRoute = isAssistant && ['/assistant', '/assistant/sessions', '/assistant/permissions', '/assistant/profile'].includes(pathname);
+  const isAslabTabRoute = isLabAssistant && ['/aslab', '/aslab/classes', '/aslab/labs', '/aslab/profile'].includes(pathname);
 
   useEffect(() => {
     if (resetAnimationTimer.current) clearTimeout(resetAnimationTimer.current);
@@ -112,8 +118,8 @@ export default function AppNavigator() {
       style={{
         flex: 1,
         backgroundColor: '#E2F1FF',
-        experimental_backgroundImage: 'linear-gradient(180deg, #BFE4FF 0%, #E2F1FF 50%, #C7E5FF 100%)',
       }}>
+      <GradientFill variant="page" />
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
@@ -122,6 +128,7 @@ export default function AppNavigator() {
           animationTypeForReplace: tabReplacementAnimation,
           headerStyle: { backgroundColor: '#E2F1FF' },
           headerTintColor: AppColors.primary,
+          headerTitleAlign: 'center',
           headerTitleStyle: { color: AppColors.text, fontFamily: AppFonts.bold, fontWeight: '700' },
           headerShadowVisible: false,
           contentStyle: PAGE_TRANSITION.contentStyle,
@@ -184,7 +191,7 @@ export default function AppNavigator() {
         <Stack.Screen name="assistant/profile" options={{ headerShown: false, animation: 'slide_from_right', animationDuration: 560, contentStyle: MAIN_NAVIGATION_CONTENT }} />
         <Stack.Screen name="assistant/session/[sessionId]" options={{ title: 'Kelola Sesi', ...PAGE_TRANSITION }} />
         <Stack.Screen name="assistant/recap" options={{ title: 'Rekap Kehadiran', ...PAGE_TRANSITION }} />
-        <Stack.Screen name="assistant/qr" options={{ title: 'QR Presensi Sesi', ...PAGE_TRANSITION }} />
+        <Stack.Screen name="assistant/qr" options={{ title: 'QR Presensi', ...PAGE_TRANSITION }} />
       </Stack.Protected>
 
       {/* Aslab adalah role tersendiri dan berada di atas asisten. */}
@@ -193,8 +200,22 @@ export default function AppNavigator() {
         redirectTo={isStudent ? '/student' : isAssistant ? '/assistant' : '/'}>
         <Stack.Screen
           name="aslab/index"
-          options={{ title: 'Dashboard Aslab', headerBackVisible: false }}
+          options={{ headerShown: false, animation: 'slide_from_right', animationDuration: 560, contentStyle: MAIN_NAVIGATION_CONTENT }}
         />
+        <Stack.Screen
+          name="aslab/classes"
+          options={{ headerShown: false, animation: 'slide_from_right', animationDuration: 560, contentStyle: MAIN_NAVIGATION_CONTENT }}
+        />
+        <Stack.Screen
+          name="aslab/labs"
+          options={{ headerShown: false, animation: 'slide_from_right', animationDuration: 560, contentStyle: MAIN_NAVIGATION_CONTENT }}
+        />
+        <Stack.Screen
+          name="aslab/profile"
+          options={{ headerShown: false, animation: 'slide_from_right', animationDuration: 560, contentStyle: MAIN_NAVIGATION_CONTENT }}
+        />
+        <Stack.Screen name="aslab/finance" options={{ title: 'Riwayat Keuangan', ...PAGE_TRANSITION }} />
+        <Stack.Screen name="aslab/history" options={{ title: 'Riwayat Aktivitas', ...PAGE_TRANSITION }} />
         <Stack.Screen name="aslab/class/[classId]" options={{ title: 'Detail Kelas', ...PAGE_TRANSITION }} />
         <Stack.Screen name="aslab/session/[sessionId]" options={{ title: 'Detail Sesi', ...PAGE_TRANSITION }} />
       </Stack.Protected>
@@ -209,6 +230,13 @@ export default function AppNavigator() {
       {isAssistantTabRoute ? (
         <RoleBottomNavigation
           role="asisten"
+          pathname={pathname}
+          onNavigate={setTabReplacementAnimation}
+        />
+      ) : null}
+      {isAslabTabRoute ? (
+        <RoleBottomNavigation
+          role="aslab"
           pathname={pathname}
           onNavigate={setTabReplacementAnimation}
         />

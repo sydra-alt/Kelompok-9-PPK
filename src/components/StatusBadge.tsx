@@ -22,7 +22,6 @@ export function StatusBadge({ status }: StatusBadgeProps) {
   const meta = SESSION_STATUS_META[status];
   return (
     <View style={[styles.badge, { backgroundColor: meta.background }]}>
-      <View style={[styles.dot, { backgroundColor: meta.color }]} />
       <Text style={[styles.label, { color: meta.color }]}>{meta.label}</Text>
     </View>
   );
@@ -33,14 +32,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    gap: 6,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: Radius.pill,
-  },
-  dot: {
-    width: 7,
-    height: 7,
     borderRadius: Radius.pill,
   },
   label: {

@@ -6,6 +6,7 @@ import { AppText as Text } from '@/components/app-text';
 import { PERMISSION_STATUS_META } from '@/components/PermissionStatusBadge';
 import { AppIcon } from '@/components/AppIcon';
 import { StatusBadge } from '@/components/StatusBadge';
+import { GradientFill } from '@/components/GradientFill';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import type { AttendanceStatus, PermissionStatus, PracticeSession } from '@/types';
@@ -64,7 +65,9 @@ export function SessionCard({
         (highlighted || effectiveStatus === 'open') && styles.cardHighlighted,
         pressStyle,
       ]}>
-      <View style={[styles.accentBar, (highlighted || effectiveStatus === 'open') && styles.accentBarOpen]} />
+      <View style={[styles.accentBar, (highlighted || effectiveStatus === 'open') && styles.accentBarOpen]}>
+        {(highlighted || effectiveStatus === 'open') ? <GradientFill variant="primary" /> : null}
+      </View>
       <View style={styles.body}>
         <View style={styles.headerRow}>
           <View style={styles.titleBlock}>
@@ -102,12 +105,12 @@ export function SessionCard({
           </View>
         ) : attended ? (
           <View style={styles.attendedPill}>
-            <Text style={styles.attendedText}>✓ Sudah presensi</Text>
+            <Text style={styles.attendedText}>Sudah presensi</Text>
           </View>
         ) : permissionMeta ? (
           <View style={[styles.attendedPill, { backgroundColor: permissionMeta.background }]}>
             <Text style={[styles.attendedText, { color: permissionMeta.color }]}>
-              {permissionMeta.icon} Izin: {permissionMeta.label}
+              Izin: {permissionMeta.label}
             </Text>
           </View>
         ) : null}

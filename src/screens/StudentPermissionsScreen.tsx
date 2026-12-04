@@ -15,7 +15,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner, type FeedbackType } from '@/components/FeedbackBanner';
 import { LoadingState } from '@/components/LoadingState';
 import { AiSentimentChip, PermissionStatusBadge } from '@/components/PermissionStatusBadge';
-import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
+import { AppColors, CardShadow, HeroGradient, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useStudentData } from '@/context/StudentDataContext';
@@ -44,13 +44,12 @@ export default function StudentPermissionsScreen() {
   const [retryingAiId, setRetryingAiId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: FeedbackType; title: string; message: string } | null>(null);
 
-  const filtered = useMemo(
-    () =>
-      filter === 'all'
-        ? permissionRequests
-        : permissionRequests.filter((item) => item.status === filter),
-    [permissionRequests, filter],
-  );
+  const filtered = useMemo(() => {
+    const base = filter === 'all'
+      ? [...permissionRequests]
+      : permissionRequests.filter((item) => item.status === filter);
+    return base.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
+  }, [permissionRequests, filter]);
 
   if (loading && permissionRequests.length === 0) {
     return (
@@ -64,7 +63,7 @@ export default function StudentPermissionsScreen() {
   if (error && permissionRequests.length === 0) {
     return (
       <EmptyState
-        icon="⚠️"
+        icon="warning"
         title="Gagal memuat pengajuan izin"
         message={error}
         actionLabel="Coba Lagi"
@@ -107,9 +106,6 @@ export default function StudentPermissionsScreen() {
 
           <View style={styles.summaryCard}>
             <Text style={styles.summaryTitle}>Status Pengajuan Izin</Text>
-            <Text style={styles.summarySubtitle}>
-              Perubahan keputusan oleh asisten akan langsung tampil secara real-time.
-            </Text>
             <View style={styles.summaryRow}>
               <SummaryCell value={pendingCount} label="Menunggu" color={AppColors.warning} />
               <SummaryCell value={approvedCount} label="Disetujui" color={AppColors.success} />
@@ -152,7 +148,7 @@ export default function StudentPermissionsScreen() {
       ListEmptyComponent={
         permissionRequests.length === 0 ? (
           <EmptyState
-            icon="📝"
+            icon="permission"
             title="Belum ada pengajuan izin"
             message="Kamu dapat mengajukan izin melalui halaman Detail Sesi pada jadwal praktikum yang berhalangan dihadiri."
             actionLabel="Kembali ke Beranda"
@@ -160,7 +156,7 @@ export default function StudentPermissionsScreen() {
           />
         ) : (
           <EmptyState
-            icon="🔎"
+            icon="search"
             title="Tidak ada pengajuan"
             message="Tidak ada pengajuan izin dengan status ini."
             actionLabel="Tampilkan Semua"
@@ -233,8 +229,7 @@ function PermissionRequestCard({
           ]}>
           <Text style={styles.decisionTitle}>
             {item.status === 'approved' ? 'Disetujui' : 'Ditolak'}
-            {item.decidedByName ? ` oleh ${item.decidedByName}` : ''}
-            {item.decidedAt ? ` • ${formatDateTime(item.decidedAt)}` : ''}
+            {item.decidedAt ? `, ${formatDateTime(item.decidedAt)}` : ''}
           </Text>
           {item.decisionNote ? (
             <Text style={styles.decisionNote}>Catatan asisten: {item.decisionNote}</Text>
@@ -318,6 +313,7 @@ const styles = StyleSheet.create({
   },
   filterChipActive: {
     backgroundColor: AppColors.primary,
+    experimental_backgroundImage: HeroGradient,
     borderColor: AppColors.primary,
   },
   filterText: {

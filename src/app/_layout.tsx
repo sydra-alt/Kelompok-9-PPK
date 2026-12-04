@@ -16,6 +16,7 @@ import { FeedbackToastProvider } from '@/components/FeedbackToastProvider';
 import { NotificationRuntime } from '@/components/NotificationRuntime';
 import { AppColors } from '@/constants/app-theme';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AslabDataProvider } from '@/context/AslabDataContext';
 import { AssistantDataProvider } from '@/context/AssistantDataContext';
 import { AuthProvider } from '@/context/AuthContext';
 import { StudentDataProvider } from '@/context/StudentDataContext';
@@ -57,11 +58,13 @@ export default function RootLayout() {
           <AuthProvider>
             <StudentDataProvider>
               <AssistantDataProvider>
-                <AssistantStoreProvider>
-                  <AnimatedSplashOverlay />
-                  <NotificationRuntime />
-                  <AppNavigator />
-                </AssistantStoreProvider>
+                <AslabDataProvider>
+                  <AssistantStoreProvider>
+                    <AnimatedSplashOverlay />
+                    <NotificationRuntime />
+                    <AppNavigator />
+                  </AssistantStoreProvider>
+                </AslabDataProvider>
               </AssistantDataProvider>
             </StudentDataProvider>
           </AuthProvider>
