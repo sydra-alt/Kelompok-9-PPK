@@ -60,6 +60,11 @@ export const navigateTo = {
     router.push({ pathname: '/student/class/[classId]', params: { classId } }),
   notificationInbox: () => router.push('/notifications'),
   aslabHome: () => router.push('/aslab'),
+  aslabClasses: () => router.push('/aslab/classes' as any),
+  aslabLabs: () => router.push('/aslab/labs' as any),
+  aslabProfile: () => router.push('/aslab/profile' as any),
+  aslabFinance: () => router.push('/aslab/finance' as any),
+  aslabHistory: () => router.push('/aslab/history' as any),
   aslabClass: (classId: string) =>
     router.push({ pathname: '/aslab/class/[classId]', params: { classId } }),
   aslabSession: (sessionId: string) =>
@@ -98,6 +103,7 @@ export default function AppNavigator() {
 
   const isStudentTabRoute = isStudent && ['/student', '/student/praktikum', '/student/permissions', '/student/profile'].includes(pathname);
   const isAssistantTabRoute = isAssistant && ['/assistant', '/assistant/sessions', '/assistant/permissions', '/assistant/profile'].includes(pathname);
+  const isAslabTabRoute = isLabAssistant && ['/aslab', '/aslab/classes', '/aslab/labs', '/aslab/profile'].includes(pathname);
 
   useEffect(() => {
     if (resetAnimationTimer.current) clearTimeout(resetAnimationTimer.current);
@@ -194,8 +200,22 @@ export default function AppNavigator() {
         redirectTo={isStudent ? '/student' : isAssistant ? '/assistant' : '/'}>
         <Stack.Screen
           name="aslab/index"
-          options={{ title: 'Dashboard Aslab', headerBackVisible: false }}
+          options={{ headerShown: false, animation: 'slide_from_right', animationDuration: 560, contentStyle: MAIN_NAVIGATION_CONTENT }}
         />
+        <Stack.Screen
+          name="aslab/classes"
+          options={{ headerShown: false, animation: 'slide_from_right', animationDuration: 560, contentStyle: MAIN_NAVIGATION_CONTENT }}
+        />
+        <Stack.Screen
+          name="aslab/labs"
+          options={{ headerShown: false, animation: 'slide_from_right', animationDuration: 560, contentStyle: MAIN_NAVIGATION_CONTENT }}
+        />
+        <Stack.Screen
+          name="aslab/profile"
+          options={{ headerShown: false, animation: 'slide_from_right', animationDuration: 560, contentStyle: MAIN_NAVIGATION_CONTENT }}
+        />
+        <Stack.Screen name="aslab/finance" options={{ title: 'Riwayat Keuangan Denda', ...PAGE_TRANSITION }} />
+        <Stack.Screen name="aslab/history" options={{ title: 'Riwayat Aktivitas', ...PAGE_TRANSITION }} />
         <Stack.Screen name="aslab/class/[classId]" options={{ title: 'Detail Kelas', ...PAGE_TRANSITION }} />
         <Stack.Screen name="aslab/session/[sessionId]" options={{ title: 'Detail Sesi', ...PAGE_TRANSITION }} />
       </Stack.Protected>
@@ -210,6 +230,13 @@ export default function AppNavigator() {
       {isAssistantTabRoute ? (
         <RoleBottomNavigation
           role="asisten"
+          pathname={pathname}
+          onNavigate={setTabReplacementAnimation}
+        />
+      ) : null}
+      {isAslabTabRoute ? (
+        <RoleBottomNavigation
+          role="aslab"
           pathname={pathname}
           onNavigate={setTabReplacementAnimation}
         />

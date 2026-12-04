@@ -10,7 +10,7 @@ import { GradientFill } from '@/components/GradientFill';
 import { AppColors, CardShadow, Radius } from '@/constants/app-theme';
 import { Spacing } from '@/constants/theme';
 
-type Role = 'praktikan' | 'asisten';
+type Role = 'praktikan' | 'asisten' | 'aslab';
 export type TabRoute =
   | '/student'
   | '/student/praktikum'
@@ -19,7 +19,11 @@ export type TabRoute =
   | '/assistant'
   | '/assistant/sessions'
   | '/assistant/permissions'
-  | '/assistant/profile';
+  | '/assistant/profile'
+  | '/aslab'
+  | '/aslab/classes'
+  | '/aslab/labs'
+  | '/aslab/profile';
 
 interface TabItem {
   label: string;
@@ -41,6 +45,13 @@ const ASSISTANT_TABS: TabItem[] = [
   { label: 'Profil', icon: 'person', route: '/assistant/profile' },
 ];
 
+const ASLAB_TABS: TabItem[] = [
+  { label: 'Beranda', icon: 'home', route: '/aslab' },
+  { label: 'Kelas', icon: 'school', route: '/aslab/classes' },
+  { label: 'Laboratorium', icon: 'location', route: '/aslab/labs' },
+  { label: 'Profil', icon: 'person', route: '/aslab/profile' },
+];
+
 const PILL_WIDTH = 56;
 const PILL_HEIGHT = 28;
 
@@ -54,7 +65,7 @@ export function RoleBottomNavigation({
   onNavigate?: (animation: 'push' | 'pop') => void;
 }) {
   const insets = useSafeAreaInsets();
-  const tabs = role === 'praktikan' ? STUDENT_TABS : ASSISTANT_TABS;
+  const tabs = role === 'praktikan' ? STUDENT_TABS : role === 'asisten' ? ASSISTANT_TABS : ASLAB_TABS;
   const activeIndex = Math.max(0, tabs.findIndex((tab) => tab.route === pathname));
   const [rowWidth, setRowWidth] = useState(0);
   const pillX = useSharedValue(0);
