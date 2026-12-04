@@ -149,10 +149,18 @@ export default function AssistantHomeScreen() {
   const [selectedPermission, setSelectedPermission] = useState<PermissionRequest | null>(null);
 
 
-  // Filtered Sessions
+  // Filtered Sessions (berlangsung/belum dibuka diprioritaskan, selesai di bawah, urut terbaru)
   const filteredSessions = useMemo(() => {
-    if (sessionFilter === 'all') return sessions;
-    return sessions.filter((s) => s.status === sessionFilter);
+    const statusOrder = { open: 0, scheduled: 1, closed: 2 } as const;
+    const base = sessionFilter === 'all'
+      ? [...sessions]
+      : sessions.filter((s) => s.status === sessionFilter);
+    return base.sort((a, b) => {
+      const orderDiff =
+        statusOrder[getEffectiveSessionStatus(a)] - statusOrder[getEffectiveSessionStatus(b)];
+      if (orderDiff !== 0) return orderDiff;
+      return `${b.date}T${b.startTime}`.localeCompare(`${a.date}T${a.startTime}`);
+    });
   }, [sessions, sessionFilter]);
   const featuredSessionId = useMemo(
     () =>
@@ -166,10 +174,12 @@ export default function AssistantHomeScreen() {
     [sessions],
   );
 
-  // Filtered Permissions
+  // Filtered Permissions (urut terbaru)
   const filteredPermissions = useMemo(() => {
-    if (permissionFilter === 'all') return permissionRequests;
-    return permissionRequests.filter((p) => p.status === permissionFilter);
+    const base = permissionFilter === 'all'
+      ? [...permissionRequests]
+      : permissionRequests.filter((p) => p.status === permissionFilter);
+    return base.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
   }, [permissionRequests, permissionFilter]);
 
   // Counts
@@ -209,7 +219,10 @@ export default function AssistantHomeScreen() {
                   <Text style={styles.greeting}>Halo, Asisten</Text>
                   <Text style={styles.name}>{assistantName}</Text>
                   <Text style={styles.meta}>
-                    NIM {assistantIdentifier} • {assistantEmail}
+                    NIM {assistantIdentifier}
+                  </Text>
+                  <Text style={styles.meta}>
+                    {assistantEmail}
                   </Text>
                 </View>
                 <Pressable
@@ -440,7 +453,7 @@ export default function AssistantHomeScreen() {
                           <View style={styles.permStudentInfo}>
                             <Text style={styles.permStudentName}>{req.studentName}</Text>
                             <Text style={styles.permStudentMeta}>
-                              NIM: {req.studentIdentifier} • {req.className}
+                              NIM {req.studentIdentifier} ({req.className})
                             </Text>
                             <Text style={styles.permSessionMeta}>
                               {req.practicalName} ({formatDate(req.sessionDate)})

@@ -85,7 +85,7 @@ const HISTORY_META: Record<
     gradient: 'danger',
   },
   pending: {
-    label: 'Belum Presensi',
+    label: 'Belum Tercatat',
     color: AppColors.warning,
     background: AppColors.warningSoft,
     icon: 'pending',
@@ -378,7 +378,7 @@ function HistoryItem({ entry, onPress }: { entry: HistoryEntry; onPress: () => v
     ? entry.record.attendanceStatus === 'excused_absence'
       ? 'Izin ketidakhadiran disetujui; tidak dikenai denda'
       : entry.record.attendanceTime
-        ? `${entry.record.attendanceStatus === 'late' ? `Terlambat ${entry.record.lateMinutes ?? 0} menit · ` : ''}Presensi pukul ${formatClock(entry.record.attendanceTime)} WIB`
+        ? `${entry.record.attendanceStatus === 'late' ? `Terlambat ${entry.record.lateMinutes ?? 0} menit, ` : ''}Presensi pukul ${formatClock(entry.record.attendanceTime)} WIB`
         : 'Data waktu presensi tidak tersedia'
     : entry.status === 'excused'
       ? 'Izin ketidakhadiran disetujui asisten'

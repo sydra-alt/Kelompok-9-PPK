@@ -66,9 +66,13 @@ export default function StudentPaymentHistoryScreen() {
     );
   }
 
+  const sortedTransactions = [...transactions].sort((a, b) =>
+    (b.createdAt ?? '').localeCompare(a.createdAt ?? ''),
+  );
+
   return (
     <FlatList
-      data={transactions}
+      data={sortedTransactions}
       keyExtractor={(item) => item.orderId}
       contentContainerStyle={styles.listContent}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -103,7 +107,7 @@ function TransactionCard({ transaction, fine }: { transaction: PaymentTransactio
         <View style={styles.transactionHeading}>
           <Text style={styles.transactionTitle}>{fine?.practicalName || 'Pembayaran denda'}</Text>
           <Text style={styles.transactionMeta}>
-            {fine?.sessionDate ? `${formatDate(fine.sessionDate)} • ` : ''}Order {transaction.orderId}
+            {fine?.sessionDate ? `${formatDate(fine.sessionDate)}, ` : ''}Order {transaction.orderId}
           </Text>
         </View>
         <View style={[styles.badge, { backgroundColor: status.background }]}>

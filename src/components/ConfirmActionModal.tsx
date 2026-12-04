@@ -106,6 +106,7 @@ export function ConfirmActionModal({
                 </Pressable>
                 <AppButton
                   title={isOpening ? 'Ya, buka sesi' : 'Ya, tutup sesi'}
+                  variant={isOpening ? 'primary' : 'danger'}
                   onPress={handleConfirm}
                   style={styles.confirmButton}
                 />

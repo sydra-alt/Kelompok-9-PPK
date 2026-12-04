@@ -8,7 +8,7 @@ import {
   StyleSheet,
   View
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText as Text, AppTextInput as TextInput } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
@@ -50,7 +50,6 @@ export function PermissionRequestSheet({
   onCancel,
   onSubmit,
 }: PermissionRequestSheetProps) {
-  const insets = useSafeAreaInsets();
   const [reason, setReason] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
 
@@ -73,98 +72,108 @@ export function PermissionRequestSheet({
   return (
     <AnimatedModal
       visible={visible}
-      variant="sheet"
+      variant="popup"
       onShow={resetForm}
       onRequestClose={onCancel}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.root}>
+      <SafeAreaView style={styles.root} edges={['top', 'bottom', 'left', 'right']}>
         <Pressable
           style={styles.backdrop}
           onPress={submitting ? undefined : onCancel}
           accessibilityLabel="Tutup form pengajuan izin"
         />
-        <ModalMotion variant="sheet" style={[styles.sheet, { paddingBottom: insets.bottom + Spacing.four }]}>
-        <View>
-          <View style={styles.handle} />
-          <Text style={styles.title}>Ajukan Izin Praktikum</Text>
-          <Text style={styles.subtitle}>Jelaskan alasan ketidakhadiranmu untuk sesi ini.</Text>
-          {validationError ? <FeedbackBanner type="error" title="Alasan izin belum valid" message={validationError} /> : null}
-
-          <View style={styles.sessionBox}>
-            <Text style={styles.sessionTitle}>
-              Kelas {session.className}
-            </Text>
-            <Text style={styles.sessionMeta}>
-              {formatDate(session.date)} • {formatTimeRange(session.startTime, session.endTime)}
-            </Text>
-          </View>
-
-          <View style={styles.fieldGroup}>
-            <View style={styles.labelRow}>
-              <Text style={styles.label}>Alasan Izin</Text>
-              <Text style={styles.counter}>
-                {reason.trim().length}/{REASON_MAX_LENGTH} (min. {REASON_MIN_LENGTH})
-              </Text>
-            </View>
-            <TextInput
-              testID="permission-reason-input"
-              value={reason}
-              editable={!submitting}
-              onChangeText={(text) => {
-                setReason(text);
-                if (validationError) setValidationError(null);
-              }}
-              placeholder="Tuliskan alasan ketidakhadiran"
-              placeholderTextColor={AppColors.textMuted}
-              multiline
-              maxLength={REASON_MAX_LENGTH}
-              textAlignVertical="top"
-              style={[styles.input, validationError && styles.inputError]}
-            />
-          </View>
-
-          <View style={styles.templateSection}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.templateList}>
-              {QUICK_TEMPLATES.map((tpl) => (
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.keyboardView}>
+          <ModalMotion variant="popup" style={styles.sheet}>
+            <ScrollView
+              style={styles.scroll}
+              contentContainerStyle={styles.scrollContent}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              accessibilityViewIsModal>
+              <View style={styles.headerRow}>
+                <Text style={styles.title}>Ajukan Izin Praktikum</Text>
                 <Pressable
-                  key={tpl}
+                  accessibilityRole="button"
+                  accessibilityLabel="Tutup"
                   disabled={submitting}
-                  onPress={() => {
-                    setReason(tpl);
-                    setValidationError(null);
-                  }}
-                  style={({ pressed }) => [styles.templateChip, pressed && styles.pressed]}>
-                  <Text style={styles.templateText} numberOfLines={1}>{tpl}</Text>
+                  onPress={onCancel}
+                  style={styles.closeIconButton}>
+                  <AppIcon name="close" size={18} color={AppColors.textMuted} />
                 </Pressable>
-              ))}
+              </View>
+              {validationError ? <FeedbackBanner type="error" title="Alasan izin belum valid" message={validationError} /> : null}
+
+              <View style={styles.sessionBox}>
+                <Text style={styles.sessionTitle}>
+                  Kelas {session.className}
+                </Text>
+                <Text style={styles.sessionMeta}>
+                  {formatDate(session.date)}
+                </Text>
+                <Text style={styles.sessionMeta}>
+                  {formatTimeRange(session.startTime, session.endTime)}
+                </Text>
+              </View>
+
+              <View style={styles.fieldGroup}>
+                <View style={styles.labelRow}>
+                  <Text style={styles.label}>Alasan Izin</Text>
+                  <Text style={styles.counter}>
+                    {reason.trim().length}/{REASON_MAX_LENGTH} (min. {REASON_MIN_LENGTH})
+                  </Text>
+                </View>
+                <TextInput
+                  testID="permission-reason-input"
+                  value={reason}
+                  editable={!submitting}
+                  onChangeText={(text) => {
+                    setReason(text);
+                    if (validationError) setValidationError(null);
+                  }}
+                  placeholder="Tuliskan alasan ketidakhadiran"
+                  placeholderTextColor={AppColors.textMuted}
+                  multiline
+                  maxLength={REASON_MAX_LENGTH}
+                  textAlignVertical="top"
+                  style={[styles.input, validationError && styles.inputError]}
+                />
+              </View>
+
+              <View style={styles.templateSection}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.templateList}>
+                  {QUICK_TEMPLATES.map((tpl) => (
+                    <Pressable
+                      key={tpl}
+                      disabled={submitting}
+                      onPress={() => {
+                        setReason(tpl);
+                        setValidationError(null);
+                      }}
+                      style={({ pressed }) => [styles.templateChip, pressed && styles.pressed]}>
+                      <Text style={styles.templateText} numberOfLines={1}>{tpl}</Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+
+              <View style={styles.aiHintBox}>
+                <AppIcon name="robot" size={18} color={AppColors.primary} />
+                <Text style={styles.aiHintText}>EDOM hanya informasi pendukung; keputusan izin tetap oleh asisten.</Text>
+              </View>
+
+              <AppButton
+                testID="permission-submit-button"
+                title={submitting ? 'Mengirim...' : 'Kirim Pengajuan'}
+                icon={null}
+                variant="primary"
+                disabled={submitting}
+                onPress={handleSubmit}
+              />
             </ScrollView>
-          </View>
-
-          <View style={styles.aiHintBox}>
-            <AppIcon name="robot" size={18} color={AppColors.primary} />
-            <Text style={styles.aiHintText}>EDOM hanya informasi pendukung; keputusan izin tetap oleh asisten.</Text>
-          </View>
-
-          <View style={styles.actions}>
-            <AppButton
-              title="Batal"
-              variant="ghost"
-              disabled={submitting}
-              onPress={onCancel}
-              style={styles.actionButton}
-            />
-            <AppButton
-              testID="permission-submit-button"
-              title={submitting ? 'Mengirim...' : 'Kirim Pengajuan'}
-              disabled={submitting}
-              onPress={handleSubmit}
-              style={styles.actionButton}
-            />
-          </View>
-        </View>
-        </ModalMotion>
-      </KeyboardAvoidingView>
+          </ModalMotion>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
     </AnimatedModal>
   );
 }
@@ -172,44 +181,52 @@ export function PermissionRequestSheet({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    justifyContent: 'flex-end',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: Spacing.three,
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
     backgroundColor: AppColors.overlay,
   },
-  sheet: {
-    backgroundColor: AppColors.modalSurface,
-    borderTopLeftRadius: Radius.xl,
-    borderTopRightRadius: Radius.xl,
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.two + 4,
-    gap: Spacing.three,
+  keyboardView: {
     width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
+    maxWidth: 460,
+    maxHeight: '88%',
+    flexShrink: 1,
   },
-  handle: {
-    alignSelf: 'center',
-    width: 44,
-    height: 5,
+  sheet: {
+    width: '100%',
+    maxHeight: '100%',
+    flexShrink: 1,
+    backgroundColor: AppColors.modalSurface,
+    borderRadius: Radius.xl,
+    padding: Spacing.four,
+  },
+  scroll: {
+    flexShrink: 1,
+  },
+  scrollContent: {
+    gap: Spacing.three + 2,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  closeIconButton: {
+    width: 32,
+    height: 32,
     borderRadius: Radius.pill,
-    backgroundColor: '#B8C6D9',
-    marginBottom: Spacing.one,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: AppColors.background,
   },
   title: {
-    fontSize: 20,
+    flex: 1,
+    fontSize: 19,
     fontWeight: '800',
-    color: AppColors.text,
-  },
-  subtitle: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: AppColors.textMuted,
-    marginTop: -Spacing.two,
-  },
-  subtitleBold: {
-    fontWeight: '700',
     color: AppColors.text,
   },
   sessionBox: {

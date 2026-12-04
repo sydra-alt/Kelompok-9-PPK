@@ -22,7 +22,7 @@ import { useAssistantData } from '@/context/AssistantDataContext';
 import { useAuth } from '@/context/AuthContext';
 import { navigateTo } from '@/navigation/AppNavigator';
 import { formatActivityDateTime, getInitials } from '@/utils/format';
-import { getJakartaNowParts, getTimeBasedGreeting } from '@/utils/session-time';
+import { getEffectiveSessionStatus, getJakartaNowParts, getTimeBasedGreeting } from '@/utils/session-time';
 
 export default function AssistantDashboardScreen() {
   const { profile } = useAuth();
@@ -33,12 +33,18 @@ export default function AssistantDashboardScreen() {
     return () => clearInterval(timer);
   }, []);
   const today = getJakartaNowParts().date;
-  const todaysSessions = useMemo(
-    () => sessions
+  const todaysSessions = useMemo(() => {
+    const statusOrder = { open: 0, scheduled: 1, closed: 2 } as const;
+    return sessions
       .filter((session) => session.date === today)
-      .sort((a, b) => a.startTime.localeCompare(b.startTime)),
-    [sessions, today],
-  );
+      .sort((a, b) => {
+        const orderDiff =
+          statusOrder[getEffectiveSessionStatus(a, clockNow)] -
+          statusOrder[getEffectiveSessionStatus(b, clockNow)];
+        if (orderDiff !== 0) return orderDiff;
+        return a.startTime.localeCompare(b.startTime);
+      });
+  }, [sessions, today, clockNow]);
   const openCount = sessions.filter((session) => session.status === 'open').length;
   const pendingCount = permissionRequests.filter((request) => request.status === 'pending').length;
   const recentAttendance = [...attendance]
@@ -130,13 +136,13 @@ export default function AssistantDashboardScreen() {
                   key={`permission-${request.id}`}
                   icon="permission"
                   title={`${request.studentName} mengajukan izin`}
-                  subtitle={`${formatActivityDateTime(request.createdAt, { shortMonth: true })} · ${
+                  subtitle={`${formatActivityDateTime(request.createdAt, { shortMonth: true })} (${
                     request.status === 'pending'
                       ? 'Menunggu keputusan'
                       : request.status === 'approved'
                         ? 'Diterima'
                         : 'Ditolak'
-                  }`}
+                  })`}
                   color={AppColors.info}
                 />
               ))}

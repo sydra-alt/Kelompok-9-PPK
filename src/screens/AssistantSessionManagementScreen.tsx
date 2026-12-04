@@ -232,7 +232,7 @@ export default function AssistantSessionManagementScreen() {
                       {record.studentIdentifier ? `NIM ${record.studentIdentifier}` : record.studentId}
                     </Text>
                     {record.attendanceStatus === 'late' ? (
-                      <Text style={styles.lateStatus}>Terlambat · tidak dihitung sebagai hadir</Text>
+                      <Text style={styles.lateStatus}>Terlambat (tidak dihitung sebagai hadir)</Text>
                     ) : record.attendanceStatus === 'excused_absence' ? (
                       <Text style={styles.excusedStatus}>Izin disetujui</Text>
                     ) : null}
@@ -293,6 +293,7 @@ export default function AssistantSessionManagementScreen() {
             }
             onPress={() => setPendingAction(action)}
             disabled={!canChangeStatus}
+            icon={effectiveStatus === 'open' ? undefined : null}
             variant={effectiveStatus === 'open' ? 'danger' : 'primary'}
             style={styles.statusAction}
           />
@@ -320,7 +321,7 @@ export default function AssistantSessionManagementScreen() {
         key={`${session.id}:${pendingAction ?? 'hidden'}:${defaultGracePeriodMinutes}`}
         visible={pendingAction !== null}
         action={pendingAction ?? 'open'}
-        sessionName={`${session.className} · ${session.practicalName}`}
+        sessionName={`${session.className} (${session.practicalName})`}
         defaultGracePeriodMinutes={defaultGracePeriodMinutes}
         classGracePeriodMinutes={classGracePeriodMinutes}
         onCancel={() => setPendingAction(null)}

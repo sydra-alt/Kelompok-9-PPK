@@ -185,7 +185,7 @@ export default function AppNavigator() {
         <Stack.Screen name="assistant/profile" options={{ headerShown: false, animation: 'slide_from_right', animationDuration: 560, contentStyle: MAIN_NAVIGATION_CONTENT }} />
         <Stack.Screen name="assistant/session/[sessionId]" options={{ title: 'Kelola Sesi', ...PAGE_TRANSITION }} />
         <Stack.Screen name="assistant/recap" options={{ title: 'Rekap Kehadiran', ...PAGE_TRANSITION }} />
-        <Stack.Screen name="assistant/qr" options={{ title: 'QR Presensi Sesi', ...PAGE_TRANSITION }} />
+        <Stack.Screen name="assistant/qr" options={{ title: 'QR Presensi', ...PAGE_TRANSITION }} />
       </Stack.Protected>
 
       {/* Aslab adalah role tersendiri dan berada di atas asisten. */}

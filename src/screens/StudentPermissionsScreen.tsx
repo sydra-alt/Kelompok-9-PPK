@@ -44,13 +44,12 @@ export default function StudentPermissionsScreen() {
   const [retryingAiId, setRetryingAiId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: FeedbackType; title: string; message: string } | null>(null);
 
-  const filtered = useMemo(
-    () =>
-      filter === 'all'
-        ? permissionRequests
-        : permissionRequests.filter((item) => item.status === filter),
-    [permissionRequests, filter],
-  );
+  const filtered = useMemo(() => {
+    const base = filter === 'all'
+      ? [...permissionRequests]
+      : permissionRequests.filter((item) => item.status === filter);
+    return base.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
+  }, [permissionRequests, filter]);
 
   if (loading && permissionRequests.length === 0) {
     return (
@@ -230,8 +229,7 @@ function PermissionRequestCard({
           ]}>
           <Text style={styles.decisionTitle}>
             {item.status === 'approved' ? 'Disetujui' : 'Ditolak'}
-            {item.decidedByName ? ` oleh ${item.decidedByName}` : ''}
-            {item.decidedAt ? ` • ${formatDateTime(item.decidedAt)}` : ''}
+            {item.decidedAt ? `, ${formatDateTime(item.decidedAt)}` : ''}
           </Text>
           {item.decisionNote ? (
             <Text style={styles.decisionNote}>Catatan asisten: {item.decisionNote}</Text>

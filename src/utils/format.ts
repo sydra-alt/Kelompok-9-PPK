@@ -45,10 +45,10 @@ export function formatClock(dateTime: string): string {
   return dateTime.split('T')[1]?.slice(0, 5) ?? '-';
 }
 
-/** "2026-10-21T08:07:12" -> "Rabu, 21 Okt 2026 • 08:07 WIB" */
+/** "2026-10-21T08:07:12" -> "Rabu, 21 Okt 2026, 08:07 WIB" */
 export function formatDateTime(dateTime: string, options?: { shortMonth?: boolean }): string {
   const [datePart] = dateTime.split('T');
-  return `${formatDate(datePart, options)} • ${formatClock(dateTime)} WIB`;
+  return `${formatDate(datePart, options)}, ${formatClock(dateTime)} WIB`;
 }
 
 export function formatActivityDateTime(
@@ -74,7 +74,7 @@ export function formatJakartaDateTime(dateTime: Date): string {
     parts.find((part) => part.type === type)?.value ?? '00';
   const date = `${value('year')}-${value('month')}-${value('day')}`;
 
-  return `${formatDate(date)} • ${value('hour')}:${value('minute')} WIB`;
+  return `${formatDate(date)}, ${value('hour')}:${value('minute')} WIB`;
 }
 
 /** Waktu lokal saat ini dalam format YYYY-MM-DDTHH:mm:ss */

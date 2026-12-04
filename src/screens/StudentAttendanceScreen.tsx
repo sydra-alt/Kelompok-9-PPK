@@ -18,10 +18,9 @@ import { WebView } from 'react-native-webview';
 import { AppText as Text } from '@/components/app-text';
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
-import { CheckCircleBadge } from '@/components/CheckCircleBadge';
+import { AttendanceResultModal } from '@/components/AttendanceResultModal';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { DevicePromptModal } from '@/components/DevicePromptModal';
-import { AnimatedModal, ModalMotion } from '@/components/ModalMotion';
 import { EmptyState } from '@/components/EmptyState';
 import { FeedbackBanner } from '@/components/FeedbackBanner';
 import { GradientFill } from '@/components/GradientFill';
@@ -36,6 +35,7 @@ import { getErrorMessage } from '@/services/errors';
 import { getCurrentDeviceLocation, watchDeviceLocation } from '@/services/location-service';
 import { subscribeLab, subscribeSession } from '@/services/student-data-service';
 import type { Lab, PracticeSession } from '@/types';
+import type { AttendanceSubmissionResult } from '@/types/attendance-api';
 import type { Coordinates } from '@/utils/distance';
 import { distanceInMeters } from '@/utils/distance';
 import { formatDate, formatTimeRange } from '@/utils/format';
@@ -68,7 +68,7 @@ export default function StudentAttendanceScreen() {
   const [checkingLocation, setCheckingLocation] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [successModalMessage, setSuccessModalMessage] = useState<string | null>(null);
+  const [attendanceResult, setAttendanceResult] = useState<AttendanceSubmissionResult | null>(null);
   const mapRef = useRef<WebView<object> | null>(null);
   const [mapError, setMapError] = useState<string | null>(null);
 
@@ -185,14 +185,7 @@ export default function StudentAttendanceScreen() {
     setFeedback(null);
     try {
       const result = await submitAttendance(session.id);
-      if (result.attendanceStatus === 'late') {
-        const fine = result.fineAmount
-          ? ` Tagihan denda ${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(result.fineAmount)} akan muncul di halaman Tagihan.`
-          : ' Periksa halaman Tagihan untuk melihat denda yang dibuat backend.';
-        setSuccessModalMessage(`Presensi tercatat terlambat ${result.lateMinutes} menit.${fine}`);
-      } else {
-        setSuccessModalMessage('Presensi berhasil dicatat tepat waktu. Data kehadiranmu sudah tersimpan.');
-      }
+      setAttendanceResult(result);
     } catch (error) {
       setFeedback(getErrorMessage(error, 'Presensi gagal. Periksa koneksi dan coba lagi.'));
     } finally {
@@ -330,27 +323,20 @@ export default function StudentAttendanceScreen() {
       <AppIcon name="qr" size={22} color={AppColors.textOnPrimary} />
       <Text style={styles.qrFabText}>Scan QR</Text>
     </Pressable>
-    <AnimatedModal
-      visible={successModalMessage !== null}
-      variant="popup"
-      onRequestClose={() => setSuccessModalMessage(null)}>
-      <View style={styles.modalBackdrop}>
-        <ModalMotion variant="popup" style={styles.successModal}>
-        <View accessibilityViewIsModal>
-          <CheckCircleBadge size={58} iconSize={30} />
-          <Text style={styles.successTitle}>Presensi Berhasil</Text>
-          <Text style={styles.successMessage}>{successModalMessage}</Text>
-          <AppButton
-            title="Kembali ke Beranda"
-            onPress={() => {
-              setSuccessModalMessage(null);
-              router.replace('/student');
-            }}
-          />
-        </View>
-        </ModalMotion>
-      </View>
-    </AnimatedModal>
+    <AttendanceResultModal
+      visible={attendanceResult !== null}
+      isLate={attendanceResult?.attendanceStatus === 'late'}
+      fineAmount={attendanceResult?.fineAmount}
+      onClose={() => setAttendanceResult(null)}
+      onGoHome={() => {
+        setAttendanceResult(null);
+        router.replace('/student');
+      }}
+      onGoToFines={() => {
+        setAttendanceResult(null);
+        router.replace('/student/fines' as any);
+      }}
+    />
     </View>
   );
 }

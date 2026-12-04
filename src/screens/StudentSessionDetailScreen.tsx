@@ -216,7 +216,7 @@ export default function StudentSessionDetailScreen() {
   };
 
   const attendanceButtonTitle = myRecord
-    ? '✓ Sudah Presensi'
+    ? 'Sudah Presensi'
     : myPermission?.status === 'approved'
       ? 'Izin Sudah Disetujui'
       : session.status === 'scheduled'
@@ -268,12 +268,12 @@ export default function StudentSessionDetailScreen() {
                 <View style={styles.statusTextBlock}>
                   <Text style={[styles.statusTitle, { color: AppColors.warning }]}>
                     {myFine && myFine.status !== 'paid'
-                      ? 'Menunggu pembayaran denda'
+                      ? 'Presensi belum tercatat'
                       : `Kehadiran terlambat (${myRecord.lateMinutes ?? 0} menit)`}
                   </Text>
                   <Text style={styles.statusMessage}>
                     {myFine && myFine.status !== 'paid'
-                      ? `Presensi terlambat (${myRecord.lateMinutes ?? 0} menit) belum dianggap selesai sebelum denda dibayar.`
+                      ? `Presensi terlambat (${myRecord.lateMinutes ?? 0} menit) belum tercatat sebelum tagihan denda dibayar.`
                       : myRecord.attendanceTime
                         ? `Tercatat pada ${formatDateTime(myRecord.attendanceTime)}. Presensi hanya dapat dilakukan satu kali per sesi.`
                         : 'Informasi waktu presensi tidak tersedia.'}
@@ -331,6 +331,7 @@ export default function StudentSessionDetailScreen() {
           <AppButton
             testID="attendance-button"
             title={attendanceButtonTitle}
+            icon={attendanceButtonTitle === 'Sudah Presensi' ? null : undefined}
             disabled={!canAttend}
             onPress={handleOpenLocationAttendance}
           />
@@ -384,9 +385,8 @@ export default function StudentSessionDetailScreen() {
                       {myPermission.status === 'approved' ? 'Izin Disetujui' : 'Izin Ditolak'}
                     </Text>
                     <Text style={styles.statusMessage}>
-                      {myPermission.decidedByName ? `Oleh ${myPermission.decidedByName}` : ''}
                       {myPermission.decidedAt
-                        ? ` • ${formatDateTime(myPermission.decidedAt)}`
+                        ? formatDateTime(myPermission.decidedAt)
                         : ''}
                     </Text>
                     {myPermission.decisionNote ? (

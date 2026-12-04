@@ -432,8 +432,10 @@ export default function StudentLabsMapScreen() {
               <View style={styles.sheetHeader}>
                 <View style={styles.sheetTitleBlock}>
                   <Text style={styles.sectionTitle}>{selectedLab.name}</Text>
+                  {selectedLab.building ? (
+                    <Text style={styles.bodyText}>{selectedLab.building}</Text>
+                  ) : null}
                   <Text style={styles.bodyText}>
-                    {selectedLab.building ? `${selectedLab.building} · ` : ''}
                     Radius presensi {selectedLab.radiusMeters} m
                   </Text>
                 </View>
@@ -518,7 +520,10 @@ function ActivityRow({
         <Text style={styles.activityName}>{session.className}</Text>
         <Text style={styles.bodyText}>{session.practicalName}</Text>
         <Text style={styles.bodyText}>
-          {formatDate(session.date)} · {formatTimeRange(session.startTime, session.endTime)}
+          {formatDate(session.date)}
+        </Text>
+        <Text style={styles.bodyText}>
+          {formatTimeRange(session.startTime, session.endTime)}
         </Text>
       </View>
       <Text style={styles.sessionStatusText}>{statusLabel}</Text>

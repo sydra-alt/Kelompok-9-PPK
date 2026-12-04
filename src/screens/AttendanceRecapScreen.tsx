@@ -119,7 +119,8 @@ export default function AttendanceRecapScreen() {
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.heading}>
         <Text style={styles.title}>{selectedSession.className}</Text>
-        <Text style={styles.subtitle}>{selectedSession.practicalName} · {formatDate(selectedSession.date)}</Text>
+        <Text style={styles.subtitle}>{selectedSession.practicalName}</Text>
+        <Text style={styles.subtitle}>{formatDate(selectedSession.date)}</Text>
       </View>
 
       <ConnectionBanner

@@ -42,7 +42,7 @@ export default function AssistantQrScreen() {
 
   const session = sessions.find((item) => item.id === sessionId) as PracticeSession | undefined;
   if (!profile || profile.role !== 'asisten') {
-    return <View style={styles.center}><EmptyState icon="🔒" title="Fitur asisten" message="QR presensi hanya dapat dibuka oleh asisten." /></View>;
+    return <View style={styles.center}><EmptyState icon="lock" title="Fitur asisten" message="QR presensi hanya dapat dibuka oleh asisten." /></View>;
   }
   if (!session && loading) return <View style={styles.center}><Text style={styles.body}>Memuat data sesi…</Text></View>;
   if (!session) {
@@ -52,15 +52,15 @@ export default function AssistantQrScreen() {
   const qrIsValid = clock !== null && session.status === 'open' && !hasSessionEnded(session, new Date(clock));
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.title}>QR Presensi</Text>
       <View style={styles.card}>
         <Text style={styles.sessionTitle}>{session.className}</Text>
         <Text style={styles.body}>{session.practicalName}</Text>
-        <Text style={styles.body}>{formatDate(session.date)} · {formatTimeRange(session.startTime, session.endTime)}</Text>
+        <Text style={styles.body}>{formatDate(session.date)}</Text>
+        <Text style={styles.body}>{formatTimeRange(session.startTime, session.endTime)}</Text>
         {qrIsValid ? (
           <WebView key={session.id} source={{ html: svgDocument(session.id) }} style={styles.qr} scrollEnabled={false} originWhitelist={['*']} />
         ) : (
-          <EmptyState icon="⌛" title="QR belum aktif atau sudah kedaluwarsa" message="QR hanya tampil saat sesi berstatus dibuka dan sebelum waktu selesai." />
+          <EmptyState icon="pending" title="QR belum aktif atau sudah kedaluwarsa" message="QR hanya tampil saat sesi berstatus dibuka dan sebelum waktu selesai." />
         )}
         <Text style={styles.caption}>QR sesi ini akan tetap sama jika halaman dibuka ulang. QR tidak berlaku setelah sesi ditutup atau waktunya selesai.</Text>
       </View>

@@ -5,7 +5,6 @@ import { CameraView,
 import { router,
   useLocalSearchParams } from 'expo-router';
 import { Linking,
-  Modal,
   Pressable,
   StyleSheet,
   View
@@ -13,7 +12,7 @@ import { Linking,
 
 import { AppText as Text } from '@/components/app-text';
 import { AppIcon } from '@/components/AppIcon';
-import { CheckCircleBadge } from '@/components/CheckCircleBadge';
+import { AttendanceResultModal } from '@/components/AttendanceResultModal';
 import { AppColors, Radius } from '@/constants/app-theme';
 import { AppButton } from '@/components/AppButton';
 import { Spacing } from '@/constants/theme';
@@ -91,12 +90,6 @@ export default function StudentQrScannerScreen() {
     );
   }
 
-  const successMessage = attendanceResult
-    ? attendanceResult.attendanceStatus === 'late'
-      ? `Tercatat terlambat ${attendanceResult.lateMinutes} menit.${attendanceResult.fineAmount ? ` Tagihan denda Rp ${attendanceResult.fineAmount.toLocaleString('id-ID')} akan muncul di halaman Tagihan.` : ''}`
-      : 'Kehadiranmu sudah berhasil dicatat.'
-    : '';
-
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
       <CameraView
@@ -124,27 +117,14 @@ export default function StudentQrScannerScreen() {
       <View style={styles.bottom}>
         <Text style={styles.hint}>Setelah QR sesi terbaca, aplikasi akan memeriksa lokasi dan langsung mengirim presensi.</Text>
       </View>
-      <Modal
+      <AttendanceResultModal
         visible={Boolean(attendanceResult)}
-        transparent
-        animationType="fade"
-        onRequestClose={() => router.back()}>
-        <View style={styles.successBackdrop}>
-          <View
-            accessibilityViewIsModal
-            accessibilityRole="alert"
-            style={styles.successPopup}>
-            <CheckCircleBadge size={64} iconSize={34} />
-            <Text style={styles.successTitle}>Presensi Berhasil</Text>
-            <Text style={styles.successMessage}>{successMessage}</Text>
-            <AppButton
-              title="Kembali"
-              onPress={() => router.back()}
-              style={styles.successButton}
-            />
-          </View>
-        </View>
-      </Modal>
+        isLate={attendanceResult?.attendanceStatus === 'late'}
+        fineAmount={attendanceResult?.fineAmount}
+        onClose={() => router.back()}
+        onGoHome={() => router.replace('/student')}
+        onGoToFines={() => router.replace('/student/fines' as any)}
+      />
     </SafeAreaView>
   );
 }

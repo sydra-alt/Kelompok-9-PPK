@@ -1029,7 +1029,7 @@ export default function AslabHomeScreen() {
                   <Text style={styles.greeting}>Halo, Aslab</Text>
                   <Text style={styles.name}>{profile.name}</Text>
                   <Text style={styles.meta}>
-                    NIM {profile.identifier} · Pengelola lab & operasional
+                    NIM {profile.identifier}
                   </Text>
                 </View>
                 <Pressable onPress={() => void logout()} style={styles.logout}>
@@ -1107,12 +1107,11 @@ export default function AslabHomeScreen() {
                     closedCount,
                   }) => (
                     <View key={lab.id} style={styles.card}>
-                      <Text style={styles.itemTitle}>
-                        {lab.name} · {lab.building ?? 'Gedung belum diisi'}
-                      </Text>
+                      <Text style={styles.itemTitle}>{lab.name}</Text>
+                      <Text style={styles.muted}>{lab.building ?? 'Gedung belum diisi'}</Text>
+                      {lab.courseName ? <Text style={styles.muted}>{lab.courseName}</Text> : null}
                       <Text style={styles.muted}>
-                        {lab.courseName ? `${lab.courseName} · ` : ''}
-                        Radius {lab.radiusMeters} m · Toleransi {lab.gracePeriodMinutes ?? 15} menit
+                        Radius {lab.radiusMeters} m, Toleransi {lab.gracePeriodMinutes ?? 15} menit
                       </Text>
                       <Text style={styles.muted}>
                         {activeSession
@@ -1126,7 +1125,7 @@ export default function AslabHomeScreen() {
                         {nextSession
                           ? `Berikutnya: ${nextSession.className}, ${formatDate(
                               nextSession.date,
-                            )} · ${formatTimeRange(nextSession.startTime, nextSession.endTime)}`
+                            )} (${formatTimeRange(nextSession.startTime, nextSession.endTime)})`
                           : 'Berikutnya: Belum terjadwal'}
                       </Text>
                       <View style={styles.periodCountsRow}>
@@ -1328,16 +1327,13 @@ export default function AslabHomeScreen() {
                   </View>
                 </View>
                 <Text style={styles.muted}>
-                  Tempat: {item.labName ?? lab?.name ?? 'Belum dipilih'} · Radius presensi:{' '}
-                  {lab?.radiusMeters ?? '—'} m
+                  Tempat: {item.labName ?? lab?.name ?? 'Belum dipilih'} (Radius {lab?.radiusMeters ?? '—'} m)
                 </Text>
                 <Text style={styles.muted}>
-                  Batas keterlambatan: {item.gracePeriodMinutes ?? 15} menit · Denda:{' '}
-                  {rupiah(classFine)}
+                  Batas keterlambatan: {item.gracePeriodMinutes ?? 15} menit, Denda: {rupiah(classFine)}
                 </Text>
                 <Text style={styles.muted}>
-                  Praktikan: {members.filter((member) => member.classId === item.id).length} ·
-                  Asisten: {item.assistantIds.length}
+                  Praktikan: {members.filter((member) => member.classId === item.id).length}, Asisten: {item.assistantIds.length}
                 </Text>
               </Pressable>
             );
@@ -1348,10 +1344,8 @@ export default function AslabHomeScreen() {
                 <View style={styles.row}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.itemTitle}>{item.name}</Text>
-                    <Text style={styles.muted}>
-                      {item.courseName ? `${item.courseName} · ` : ''}
-                      {item.building ?? 'Gedung belum diisi'}
-                    </Text>
+                    {item.courseName ? <Text style={styles.muted}>{item.courseName}</Text> : null}
+                    <Text style={styles.muted}>{item.building ?? 'Gedung belum diisi'}</Text>
                   </View>
                   <Pressable
                     onPress={() => {
@@ -1372,11 +1366,10 @@ export default function AslabHomeScreen() {
                   </Pressable>
                 </View>
                 <Text style={styles.muted}>
-                  Koordinat {item.latitude.toFixed(5)}, {item.longitude.toFixed(5)} · Radius{' '}
-                  {item.radiusMeters} m
+                  Koordinat {item.latitude.toFixed(5)}, {item.longitude.toFixed(5)} (Radius {item.radiusMeters} m)
                 </Text>
                 <Text style={styles.muted}>
-                  Toleransi {item.gracePeriodMinutes ?? DEFAULT_GRACE_PERIOD_MINUTES} menit · Denda{' '}
+                  Toleransi {item.gracePeriodMinutes ?? DEFAULT_GRACE_PERIOD_MINUTES} menit, Denda{' '}
                   {rupiah(item.lateFineAmount ?? DEFAULT_LATE_FINE_AMOUNT)}
                 </Text>
               </View>

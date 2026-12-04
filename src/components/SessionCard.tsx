@@ -110,7 +110,7 @@ export function SessionCard({
         ) : permissionMeta ? (
           <View style={[styles.attendedPill, { backgroundColor: permissionMeta.background }]}>
             <Text style={[styles.attendedText, { color: permissionMeta.color }]}>
-              {permissionMeta.icon} Izin: {permissionMeta.label}
+              Izin: {permissionMeta.label}
             </Text>
           </View>
         ) : null}

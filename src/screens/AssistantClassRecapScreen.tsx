@@ -38,7 +38,7 @@ export default function AssistantClassRecapScreen() {
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
       <View style={styles.heading}>
         <Text style={styles.title}>{classInfo.name}</Text>
-        <Text style={styles.subtitle}>{classInfo.practicalName} · {classSessions.length} pertemuan</Text>
+        <Text style={styles.subtitle}>{classInfo.practicalName} ({classSessions.length} pertemuan)</Text>
       </View>
       {classSessions.length ? classSessions.map((session) => {
         const records = attendance.filter((record) => record.sessionId === session.id);

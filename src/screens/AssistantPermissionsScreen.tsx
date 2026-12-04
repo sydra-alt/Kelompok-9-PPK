@@ -37,12 +37,12 @@ export default function AssistantPermissionsScreen() {
   const [filter, setFilter] = useState<Filter>('pending');
   const [selectedRequest, setSelectedRequest] = useState<PermissionRequest | null>(null);
   const [feedback, setFeedback] = useState<{ type: FeedbackType; title: string; message: string } | null>(null);
-  const filteredRequests = useMemo(
-    () => (filter === 'all'
-      ? permissionRequests
-      : permissionRequests.filter((request) => request.status === filter)),
-    [permissionRequests, filter],
-  );
+  const filteredRequests = useMemo(() => {
+    const base = filter === 'all'
+      ? [...permissionRequests]
+      : permissionRequests.filter((request) => request.status === filter);
+    return base.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
+  }, [permissionRequests, filter]);
   const pendingCount = permissionRequests.filter((request) => request.status === 'pending').length;
 
   const onDecide = async (requestId: string, decision: PermissionStatus, note?: string) => {
@@ -101,11 +101,14 @@ export default function AssistantPermissionsScreen() {
             <View style={styles.cardHeader}>
               <View style={styles.studentInfo}>
                 <Text style={styles.studentName}>{item.studentName}</Text>
-                <Text style={styles.meta}>NIM {item.studentIdentifier} · {item.className}</Text>
+                <Text style={styles.meta}>NIM {item.studentIdentifier} ({item.className})</Text>
               </View>
               <PermissionStatusBadge status={item.status} />
             </View>
-            <Text style={styles.practiceName}>{item.practicalName} · {formatDate(item.sessionDate)}</Text>
+            <View style={styles.practiceRow}>
+              <Text style={styles.practiceName}>{item.practicalName}</Text>
+              <Text style={styles.meta}>{formatDate(item.sessionDate)}</Text>
+            </View>
             <View style={styles.reasonBox}>
               <Text style={styles.reasonLabel}>Alasan</Text>
               <Text style={styles.reason} numberOfLines={3}>{item.reason}</Text>
@@ -113,7 +116,6 @@ export default function AssistantPermissionsScreen() {
             <AiSentimentChip classification={item.aiClassification} />
             <View style={styles.cardFooter}>
               <Text style={styles.meta}>Diajukan {formatActivityDateTime(item.createdAt)}</Text>
-              <Text style={styles.actionText}>{item.status === 'pending' ? 'Tinjau' : 'Lihat detail'} ›</Text>
             </View>
           </Pressable>
         )}
@@ -160,11 +162,11 @@ const styles = StyleSheet.create({
   studentInfo: { flex: 1, gap: 3 },
   studentName: { color: AppColors.text, fontSize: 15, fontWeight: '800' },
   meta: { color: AppColors.textMuted, fontSize: 11 },
+  practiceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two },
   practiceName: { color: AppColors.primaryDark, fontSize: 12, fontWeight: '700' },
   reasonBox: { padding: Spacing.two, borderRadius: Radius.md, backgroundColor: AppColors.background },
   reasonLabel: { color: AppColors.textMuted, fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
   reason: { marginTop: 4, color: AppColors.text, fontSize: 12, lineHeight: 18 },
-  cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two },
-  actionText: { color: AppColors.primary, fontSize: 12, fontWeight: '800' },
+  cardFooter: { paddingTop: Spacing.one },
   pressed: { opacity: 0.8 },
 });
