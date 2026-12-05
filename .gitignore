@@ -25,6 +25,13 @@ expo-env.d.ts
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+firebase-debug.log*
+*.log
+
+# IDE & AI tooling
+.idea/
+.claude/
+.kilo/
 
 # macOS
 .DS_Store
