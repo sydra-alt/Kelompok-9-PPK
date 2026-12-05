@@ -1,4 +1,4 @@
-# TAKTIS — Sistem Presensi Praktikum Terintegrasi
+# TAKTIS — Tata Kelola Praktikum & Sesi
 
 ![Expo](https://img.shields.io/badge/Expo-SDK%2058-000020?style=flat-square&logo=expo&logoColor=white)
 ![React Native](https://img.shields.io/badge/React%20Native-0.88.1-61DAFB?style=flat-square&logo=react&logoColor=black)
